@@ -49,7 +49,7 @@
     const m = Store.mode, saved = Store.LS.get('run'), played = Object.keys(S().nights).length, b = [];
     if (saved) b.push(['Tiếp tục ca dở', 'Vào lại đúng vị khách đang chờ ở quầy.', () => resume(saved)]);
     b.push([played || S().nick ? 'Chơi một mình' : 'Nhận việc', 'Bảy đêm thử việc ở quầy thất lạc của bến xe.', enter], ['Chơi hai người', 'Mỗi người thấy một nửa. Rủ bạn bằng link.', duoOpen]);
-    if (m === 'server' && !Store.user) b.push(['Đăng nhập', 'Lưu điểm và chơi tiếp trên máy khác.', authDialog]);
+    if (m === 'server' && !Store.user) b.push(['Đăng nhập', 'Lưu điểm và chơi tiếp trên máy khác.', () => authDialog()]);
     b.push(['Bảng xếp hạng', 'Ai trực giỏi nhất, một mình và ca đôi.', () => board('story')], ['Cài đặt', 'Âm thanh, cảnh giật mình và phím tắt.', settings]);
     const was = $('#titleBtns .on')?.textContent, pick = e => { for (const x of $('#titleBtns').children) x.classList.toggle('on', x === e); $('#mHint').textContent = e.title2; };
     $('#titleBtns').replaceChildren(...b.map(([t, h, f]) => { const e = document.createElement('button'); e.textContent = t; e.title2 = h; e.onclick = () => { pick(e); Sound.boot(); Sound.play('pick'); f(); }; e.onpointerenter = e.onfocus = () => { if (!e.classList.contains('on')) Sound.play('hover'); pick(e); }; return e; }));
@@ -85,7 +85,7 @@
     switch (Store.mode) {
       case 'claude-wait': return 'Đang mở sổ nhân viên…';
       case 'claude': return Store.online ? 'Đã đăng nhập bằng tài khoản Claude của bạn. Tiến độ và điểm được lưu trên database.' : 'Bạn đang xem với quyền khách, nên điểm chỉ lưu trong trình duyệt này.';
-      case 'server': return Store.user ? `Đã đăng nhập: ${Store.user.name}. Tiến độ và điểm được lưu trên máy chủ.` : 'Chơi thử được ngay. Đăng nhập để lưu điểm và lên bảng xếp hạng.';
+      case 'server': return Store.user ? `Đã đăng nhập${Store.user.ext ? '' : `: ${Store.user.name}`}. Tiến độ và điểm được lưu trên máy chủ.` : 'Chơi thử được ngay. Đăng nhập để lưu điểm và lên bảng xếp hạng.';
       default: return 'Chế độ chơi thử: tiến độ chỉ lưu trong trình duyệt này.';
     }
   }
@@ -106,23 +106,47 @@
     };
     $('#nOk').onclick = ok; $('#nick').onkeydown = e => { if (e.key === 'Enter') ok(); };
   }
-  function authDialog() {
-    let kind = 'login';
+  // Google không cho đăng nhập trong trình duyệt nhúng của Messenger, Zalo..., nên chỗ đó chỉ chỉ đường
+  const inApp = /FBAN|FBAV|FB_IAB|Messenger|Instagram|Zalo|TikTok|musical_ly|BytedanceWebview|Line\//i.test(navigator.userAgent);
+  const gBtn = () => !Store.google ? '' : `${inApp ? '<p class="gNote">Bạn đang mở game bên trong một app khác, ở đây Google không cho đăng nhập. Mở link này bằng Safari hoặc Chrome là được.</p>' : `<button type="button" class="gbtn" id="aG"><svg viewBox="0 0 48 48" width="20" height="20" aria-hidden="true"><path fill="#EA4335" d="M24 9.500c3.540 0 6.710 1.220 9.210 3.600l6.850-6.850C35.900 2.380 30.470 0 24 0 14.620 0 6.510 5.380 2.560 13.220l7.980 6.190C12.430 13.720 17.740 9.500 24 9.500z"/><path fill="#4285F4" d="M46.980 24.550c0-1.570-.15-3.090-.38-4.550H24v9.020h12.940c-.58 2.960-2.260 5.480-4.780 7.180l7.730 6c4.510-4.180 7.090-10.360 7.090-17.650z"/><path fill="#FBBC05" d="M10.530 28.590c-.48-1.450-.76-2.990-.76-4.590s.27-3.140.76-4.590l-7.980-6.190C.92 16.460 0 20.120 0 24c0 3.880.92 7.540 2.560 10.780l7.970-6.190z"/><path fill="#34A853" d="M24 48c6.480 0 11.930-2.130 15.890-5.810l-7.730-6c-2.150 1.450-4.920 2.300-8.160 2.300-6.260 0-11.570-4.220-13.470-9.910l-7.980 6.190C6.510 42.620 14.620 48 24 48z"/></svg>Tiếp tục với Google</button><p class="small">Người chơi khác không thấy tên thật hay email của bạn, chỉ thấy tên trên thẻ.</p>`}<p class="gOr"><span>hoặc dùng tên đăng nhập</span></p>`;
+  // sau khi điền email, tên, mật khẩu: nhập mã trong email, đúng mã thì tài khoản mới được tạo
+  function codeDialog(f) {
+    const fail = x => { $('#mErr').hidden = false; $('#mErr').textContent = x.message; }, back = m => authDialog(m, 'register', f);
+    dialog('Nhập mã', `<form id="mc" style="display:grid;gap:14px"><p>Đã gửi mã tới <b>${esc(f.mail)}</b>. Chưa thấy thì xem trong mục Spam.</p><label>Mã trong email<input id="mCode" class="code1" inputmode="numeric" autocomplete="one-time-code" maxlength="12" required></label>
+      <p class="err" id="mErr" hidden></p><div class="row"><button class="btn red">Tạo tài khoản</button><button type="button" class="link" id="mAgain" disabled></button><button type="button" class="link" id="mBack">Sửa thông tin</button></div></form>`);
+    const box = $('#mc'), here = () => box.isConnected && $('#dlg').open; let left = 60, busy = 0; $('#mCode').focus(); $('#mBack').onclick = () => back();
+    const tick2 = () => { const b = $('#mAgain'); if (!here()) return clearInterval(wait); if (busy) return; b.disabled = left > 0; b.textContent = left > 0 ? `Gửi lại sau ${left} giây` : 'Gửi lại mã'; if (left > 0) left--; }, wait = setInterval(tick2, 1000); tick2();
+    $('#mAgain').onclick = async () => { busy = 1; $('#mAgain').disabled = true; try { await Store.askCode(f.mail, f.name, f.pass); left = 60; if (here()) $('#mErr').hidden = true; } catch (x) { if (here()) fail(x); } busy = 0; tick2(); };
+    box.onsubmit = async e => {
+      e.preventDefault(); const b = $('#mc .btn'), v = $('#mCode').value.replace(/\D/g, ''); if (v.length < 6) return fail({ message: 'Mã có ít nhất 6 chữ số.' }); b.disabled = true;
+      try { await Store.proveCode(f.mail, v); } catch (x) { if (here()) { fail(x); b.disabled = false; $('#mCode').select(); } return; }
+      try { await Store.signup(f.name, f.pass); close(); hub(); } catch (x) { if (here()) back(x.message); }
+    };
+  }
+  function authDialog(err = '', kind = 'login', f = {}) {
+    const bad = m => { $('#aErr').hidden = false; $('#aErr').textContent = m; };
     const draw = () => {
-      const b = dialog(kind === 'login' ? 'Đăng nhập' : 'Đăng ký', `<div class="tabs" role="tablist"><button role="tab" aria-selected="${kind === 'login'}" data-k="login">Đăng nhập</button><button role="tab" aria-selected="${kind === 'register'}" data-k="register">Tạo tài khoản</button></div>
-        <form id="af" style="display:grid;gap:14px"><label>Tên đăng nhập<input id="aName" name="username" autocomplete="username" maxlength="20" required></label>
-        <label>Mật khẩu<input id="aPass" name="password" type="password" autocomplete="${kind === 'login' ? 'current-password' : 'new-password'}" minlength="8" maxlength="100" required></label>
-        <p class="small">${kind === 'login' ? 'Tiến độ đang chơi thử sẽ được gộp vào tài khoản.' : 'Tên 3 đến 20 ký tự: chữ không dấu, số, dấu gạch dưới. Mật khẩu từ 8 ký tự.'}</p>
-        <p class="err" id="aErr" hidden></p><div><button class="btn red">${kind === 'login' ? 'Đăng nhập' : 'Tạo tài khoản'}</button></div></form>`);
-      b.querySelectorAll('[data-k]').forEach(t => t.onclick = () => { kind = t.dataset.k; draw(); });
+      const reg = kind === 'register', mail = reg && Store.mail, go = mail ? 'Gửi mã' : reg ? 'Tạo tài khoản' : 'Đăng nhập';
+      const b = dialog(reg ? 'Tạo tài khoản' : 'Đăng nhập', `<div class="tabs" role="tablist"><button role="tab" aria-selected="${!reg}" data-k="login">Đăng nhập</button><button role="tab" aria-selected="${reg}" data-k="register">Tạo tài khoản</button></div>
+        ${reg ? '' : gBtn()}<form id="af" style="display:grid;gap:14px">${mail ? `<label>Gmail hoặc email khác<input id="aMail" type="email" autocomplete="email" maxlength="120" required value="${esc(f.mail || '')}" placeholder="ten@gmail.com"></label>` : ''}<label>Tên đăng nhập<input id="aName" name="username" autocomplete="username" maxlength="20" required value="${esc(f.name || '')}"></label>
+        <label>Mật khẩu<input id="aPass" name="password" type="password" autocomplete="${reg ? 'new-password' : 'current-password'}" minlength="8" maxlength="100" required value="${esc(f.pass || '')}"></label>
+        <p class="small">${reg ? 'Tên 3 đến 20 ký tự: chữ không dấu, số, dấu gạch dưới. Mật khẩu từ 8 ký tự.' : 'Tiến độ đang chơi thử sẽ được gộp vào tài khoản.'}${mail ? ' Game gửi mã xác nhận tới email, nhập đúng mã thì tài khoản mới được tạo. Người chơi khác không thấy email của bạn.' : ''}</p>
+        <p class="err" id="aErr" hidden></p><div><button class="btn red">${go}</button></div></form>`);
+      b.querySelectorAll('[data-k]').forEach(t => t.onclick = () => { kind = t.dataset.k; err = ''; f = {}; draw(); }); if (err) bad(err);
+      if ($('#aG')) $('#aG').onclick = async () => { const g = $('#aG'); g.disabled = true; try { await Store.goGoogle(); } catch (x) { g.disabled = false; bad(x.message); } };
       $('#af').onsubmit = async e => {
-        e.preventDefault(); const btn = e.submitter || $('#af button'); btn.disabled = true;
-        try { await Store.auth(kind, $('#aName').value.trim(), $('#aPass').value); close(); hub(); }
-        catch (x) { $('#aErr').hidden = false; $('#aErr').textContent = x.message; btn.disabled = false; }
+        e.preventDefault(); const box = $('#af'), btn = $('#af .btn'), name = $('#aName').value.trim(), pass = $('#aPass').value; btn.disabled = true; if (mail) btn.textContent = 'Đang gửi…';
+        try {
+          if (mail) { const n = { mail: $('#aMail').value.trim(), name, pass }, sent = await Store.askCode(n.mail, name, pass); if (sent) { if (box.isConnected && $('#dlg').open) codeDialog(n); return; } await Store.signup(name, pass); }
+          else await Store.auth(kind, name, pass);
+          close(); hub();
+        } catch (x) { if (!box.isConnected) return; bad(x.message); btn.disabled = false; btn.textContent = go; }
       };
     };
     draw();
+    const was = Store.google; Store.ready?.then(() => Store.google !== was && kind === 'login' && $('#af') && !$('#aName').value && !$('#aPass').value && draw()); // câu trả lời "có bật Google không" về sau khi hộp thoại đã mở
   }
+  addEventListener('pageshow', e => { if (e.persisted && $('#aG')) $('#aG').disabled = false; }); // bấm quay lại từ trang Google
 
   /* ---------- bảng chấm công ---------- */
   function hub() {
@@ -140,7 +164,7 @@
     $('#s-hub').onclick = e => {
       const t = e.target.closest('button'); if (!t) return; Sound.boot(); Sound.play('click');
       if (t.dataset.n) return startNight(+t.dataset.n);
-      ({ profile: () => profile(hub), settings, logout: async () => { await Store.logout(); show('title'); drawTitle(); }, auth: authDialog, title: () => { show('title'); drawTitle(); }, endless: startEndless, duo: duoOpen, board: () => board('story'), how: howTo, book, ends, hist })[t.dataset.a]?.();
+      ({ profile: () => profile(hub), settings, logout: async () => { await Store.logout(); show('title'); drawTitle(); }, auth: () => authDialog(), title: () => { show('title'); drawTitle(); }, endless: startEndless, duo: duoOpen, board: () => board('story'), how: howTo, book, ends, hist })[t.dataset.a]?.();
     };
   }
   async function board(kind) {
@@ -725,7 +749,7 @@ new ResizeObserver(frame).observe($('#stage'));
     drawTitle(); if (!set.sound) openUp(1); else Sound.auto().then(ok => { if (ok) openUp(); else if (shutUp) $('#gateBtn').hidden = false; }); if (d?.run && d.scr === 'game' && !d.run.duo) resume(d.run); // ca đôi: bấm tải lại thì vào thẳng quầy, vì đồng nghiệp đang đợi
     const kept = Store.LS.get('run'), again = d?.run?.duo && d.scr === 'game' ? d.run : kept?.duo && Store.LS.get('duo') && performance.getEntriesByType('navigation')[0]?.type === 'reload' ? kept : null;
     const inv = /^#ca-([a-z0-9]{5})$/i.exec(location.hash)?.[1]; let asked = 0;
-    Store.init(() => { if (inv && !asked && !run && Store.mode !== 'claude-wait') { asked = 1; const go = () => duoDoor('', inv.toUpperCase()); S().nick ? go() : profile(go); } if (scr === 'duo' && door && !Duo.live && Duo.can() && !$('#dNew')) duoDoor('', $('#dCode')?.value || (inv || '').toUpperCase()); if (scr === 'title') drawTitle(); if (scr === 'hub' && Store.error) hub(); }).then(() => { if (again) return resume(again); if (scr === 'title' && d?.scr === 'hub') hub(); if (d?.nick && scr !== 'game') { profile(hub); $('#nick').value = d.nick; } });
+    Store.init(() => { if (inv && !asked && !run && Store.mode !== 'claude-wait') { asked = 1; const go = () => duoDoor('', inv.toUpperCase()); S().nick ? go() : profile(go); } if (scr === 'duo' && door && !Duo.live && Duo.can() && !$('#dNew')) duoDoor('', $('#dCode')?.value || (inv || '').toUpperCase()); if (scr === 'title') drawTitle(); if (scr === 'hub' && Store.error) hub(); if (Store.gFail && !modal()) { const m = Store.gFail; Store.gFail = ''; authDialog(m); } if (Store.justIn) { Store.justIn = false; if (scr === 'title' && !modal()) enter(); } }).then(() => { if (again) return resume(again); if (scr === 'title' && d?.scr === 'hub') hub(); if (d?.nick && scr !== 'game') { profile(hub); $('#nick').value = d.nick; } });
   };
   hot?.ready ? hot.ready(start) : start(hot?.data);
   window.__game = { get run() { return run; }, hub, begin, get seat() { return seat; }, get pend() { return pend; }, get cur() { return cur; }, get chore() { return chore; } }; // tiện cho kiểm thử

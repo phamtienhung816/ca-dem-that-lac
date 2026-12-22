@@ -30,8 +30,8 @@ const Store = (() => {
 
   /* ---------- Supabase ---------- */
   const Q = window.QTL || {}, cloud = !window.claude?.use && /^https?:\/\//.test(Q.url || '') && !!Q.key;
-  async function rpc(fn, args) {
-    const h = { 'Content-Type': 'application/json', apikey: Q.key }; if (!Q.key.startsWith('sb_')) h.Authorization = 'Bearer ' + Q.key;
+  async function rpc(fn, args, jwt) {
+    const h = { 'Content-Type': 'application/json', apikey: Q.key }; if (jwt) h.Authorization = 'Bearer ' + jwt; else if (!Q.key.startsWith('sb_')) h.Authorization = 'Bearer ' + Q.key;
     const r = await fetch(`${Q.url.replace(/\/+$/, '')}/rest/v1/rpc/q_${fn}`, { method: 'POST', headers: h, body: JSON.stringify(args), signal: AbortSignal.timeout(12000) });
     const j = r.status === 204 ? {} : await r.json().catch(() => null);
     if (!r.ok) throw new Error('Database không phản hồi. Thử lại sau nhé.');
@@ -43,13 +43,52 @@ const Store = (() => {
     const b = await crypto.subtle.deriveBits({ name: 'PBKDF2', hash: 'SHA-256', salt: e.encode('quay-that-lac:' + name.toLowerCase()), iterations: 300000 }, k, 256);
     return Array.from(new Uint8Array(b), x => x.toString(16).padStart(2, '0')).join('');
   }
+  /* Đăng nhập Google: đi qua Supabase Auth rồi quay lại đúng trang này với ?code=..., đổi lấy phiên của game và bỏ phiên Google đi.
+     Nút chỉ hiện khi project đã bật Google. Mã phòng trong link mời được giữ lại qua lượt đi về. */
+  const SS = { get: k => { try { return sessionStorage.getItem('qtl:' + k); } catch { return null; } }, set: (k, v) => { try { sessionStorage.setItem('qtl:' + k, v); } catch { } }, del: k => { try { sessionStorage.removeItem('qtl:' + k); } catch { } } };
+  let google = false, back = null, lib = null;
+  if (cloud && SS.get('go') !== null) {
+    const u = new URL(location.href), code = u.searchParams.get('code'), bad = u.searchParams.get('error') || /[#&]error=/.test(u.hash);
+    if (code || bad) { back = { code, bad }; history.replaceState(null, '', u.pathname + SS.get('go')); } SS.del('go');
+  }
+  const sdk = () => lib ||= new Promise((ok, no) => {
+    if (window.supabase) return ok(); const s = document.createElement('script'); s.src = 'js/vendor/supabase.js'; s.onload = ok; s.onerror = () => { lib = null; s.remove(); no(new Error('Chưa tải được phần kết nối. Kiểm tra mạng rồi thử lại.')); }; document.head.append(s);
+  });
+  const authc = async () => { await sdk(); return window.supabase.createClient(Q.url, Q.key, { auth: { flowType: 'pkce', persistSession: true, autoRefreshToken: false, detectSessionInUrl: false, storageKey: 'qtl-g', storage: { getItem: SS.get, setItem: SS.set, removeItem: SS.del } } }).auth; };
+  const askGoogle = () => fetch(`${Q.url.replace(/\/+$/, '')}/auth/v1/settings`, { headers: { apikey: Q.key }, signal: AbortSignal.timeout(8000) }).then(r => r.json()).then(j => { google = !!j.external?.google; }).catch(() => { });
+  async function goGoogle() {
+    const a = await authc(); SS.set('go', /^#ca-/i.test(location.hash) ? location.hash : '');
+    const { error } = await a.signInWithOAuth({ provider: 'google', options: { redirectTo: location.origin + location.pathname, queryParams: { prompt: 'select_account' } } });
+    if (error) { SS.del('go'); throw new Error('Chưa mở được trang đăng nhập Google. Thử lại nhé.'); }
+  }
+  async function fromGoogle() {
+    const fail = 'Chưa đăng nhập được bằng Google. Thử lại nhé.'; if (!back.code) throw new Error(fail);
+    const a = await authc(), { data, error } = await a.exchangeCodeForSession(back.code); if (error || !data?.session) throw new Error(fail);
+    try { return await trade(a, data.session); } catch (e) { SS.del('qtl-g'); throw e; }
+  }
+  async function trade(a, s, fn = 'auth', args = {}) { const r = await rpc(fn, args, s.access_token); mail = !!r.mail; LS.set('sid', r.token); a.signOut({ scope: 'local' }).catch(() => { }).then(() => SS.del('qtl-g')); return r; }
+  /* Tạo tài khoản khi database bắt xác nhận email: hỏi tên còn trống không, gửi mã, đúng mã mới tạo.
+     Mã đã đúng mà tên vừa bị người khác lấy thì đổi tên rồi tạo tiếp, không phải xin mã lại. */
+  let mail = false, otp = null, proof = null;
+  async function askCode(email, name, pass) {
+    if (pass.length < 8 || pass.length > 100) throw new Error('Mật khẩu cần từ 8 đến 100 ký tự.');
+    await rpc('free', { name }); if (proof?.email === email && proof.s.expires_at * 1000 > Date.now() + 60000) return false;
+    proof = null; await sdk(); otp ||= window.supabase.createClient(Q.url, Q.key, { auth: { flowType: 'implicit', persistSession: false, autoRefreshToken: false, detectSessionInUrl: false, storageKey: 'qtl-m' } }).auth;
+    const { error: e } = await otp.signInWithOtp({ email, options: { shouldCreateUser: true } }); if (!e) return true;
+    throw new Error(/after \d+ sec/.test(e.message) ? 'Vừa gửi mã rồi. Đợi một phút hãy gửi lại.' : e.status === 429 || /rate_limit/.test(e.code) ? 'Đang có nhiều người xin mã quá. Đợi một lúc rồi thử lại nhé.' : /invalid|validation/.test(e.code) ? 'Email này không đúng. Kiểm tra lại nhé.' : 'Chưa gửi được mã. Thử lại sau nhé.');
+  }
+  async function proveCode(email, token) {
+    const { data, error } = await otp.verifyOtp({ email, token, type: 'email' }); if (error || !data?.session) throw new Error(error?.status === 429 ? 'Bạn thử quá nhiều lần. Đợi vài phút rồi thử lại.' : 'Mã sai hoặc đã hết hạn. Kiểm tra lại, hoặc gửi mã mới.');
+    proof = { email, s: data.session };
+  }
+  async function signup(name, pass) { const r = await trade(otp, proof.s, 'signup', { name, pass: await seal(name, pass) }); proof = null; join(r); }
   async function viaCloud(path, b) {
     const token = LS.get('sid'), [p, qs] = path.split('?'), arg = new URLSearchParams(qs);
     if (p === 'register' || p === 'login') {
       if (p === 'register' && (b.pass.length < 8 || b.pass.length > 100)) throw new Error('Mật khẩu cần từ 8 đến 100 ký tự.');
-      const r = await rpc(p, { name: b.name, pass: await seal(b.name, b.pass) }); LS.set('sid', r.token); return r;
+      const r = await rpc(p, { name: b.name, pass: await seal(b.name, b.pass) }); mail = !!r.mail; LS.set('sid', r.token); return r;
     }
-    if (p === 'me') { const r = await rpc('me', { token: token || '' }); if (!r.user) LS.del('sid'); return r; }
+    if (p === 'me') { const r = await rpc('me', { token: token || '' }); mail = !!r.mail; if (!r.user) LS.del('sid'); return r; }
     if (p === 'logout') { await rpc('logout', { token: token || '' }); LS.del('sid'); return {}; }
     if (p === 'save') return rpc('save', { token, save: b.save, card: b.card });
     if (p === 'top') return { rows: await rpc('top', { kind: arg.get('by'), token }) };
@@ -80,7 +119,9 @@ const Store = (() => {
         } else mode = 'guest';
       } catch { mode = 'guest'; }
     } else if (location.protocol.startsWith('http')) {
-      try { const me = await api('GET', 'me'); mode = 'server'; if (me.user) { user = me.user; canWrite = true; save = merge(save, me.save); LS.set('save', save); } } catch { mode = 'guest'; }
+      if (cloud) Store.ready = askGoogle();
+      let g = null; if (back) try { g = await fromGoogle(); } catch (e) { Store.gFail = e.message; }
+      if (g) { mode = 'server'; join(g); Store.justIn = true; } else try { const me = await api('GET', 'me'); mode = 'server'; if (me.user) { user = me.user; canWrite = true; save = merge(save, me.save); LS.set('save', save); } } catch { mode = 'guest'; }
     }
     cb();
   }
@@ -106,11 +147,11 @@ const Store = (() => {
     clearTimeout(timer); timer = setTimeout(() => { chain = chain.then(push); }, 400); onState();
   }
 
-  async function auth(kind, name, pass) {
-    const local = save, r = await api('POST', kind, { name, pass });
-    user = r.user; canWrite = true;
+  const auth = async (kind, name, pass) => join(await api('POST', kind, { name, pass }));
+  function join(r) { // gộp tiến độ đang chơi thử vào tài khoản vừa vào
+    const local = save; user = r.user; canWrite = true;
     save = merge(local.owner && local.owner !== user.id ? null : local, r.save);
-    if (!save.nick) save.nick = user.name; save.owner = user.id; commit();
+    if (!save.nick) save.nick = user.name || ''; save.owner = user.id; commit();
   }
   async function logout() { clearTimeout(timer); await chain; await push(); await api('POST', 'logout'); user = null; canWrite = false; save = blank(); LS.del('save'); LS.del('run'); onState(); }
 
@@ -139,5 +180,5 @@ const Store = (() => {
     else if (mode === 'server') await api('POST', 'votes', { list });
   }
 
-  return { cloud, init, commit, auth, logout, top, notes, leave, vote, story, LS, error: '', get mode() { return mode; }, get user() { return user; }, get save() { return save; }, get online() { return canWrite; } };
+  return { cloud, init, commit, auth, goGoogle, get mail() { return mail; }, askCode, proveCode, signup, justIn: false, gFail: '', ready: null, get google() { return google; }, logout, top, notes, leave, vote, story, LS, error: '', get mode() { return mode; }, get user() { return user; }, get save() { return save; }, get online() { return canWrite; } };
 })();
