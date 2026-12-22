@@ -1,10 +1,11 @@
-/* Âm thanh tổng hợp bằng WebAudio, không dùng file ngoài. */
+/* Âm thanh và nhạc nền đều tự tổng hợp bằng WebAudio, không dùng file ngoài nên không vướng bản quyền. */
 const Sound = (() => {
-  let ac, master, amb, on = true, noiseBuf;
+  let ac, master, amb, mus, hall, fxb, via = null, on = true, music = true, noiseBuf;
   function boot() {
     if (ac) { if (ac.state === 'suspended') ac.resume(); return; }
     try { ac = new (window.AudioContext || window.webkitAudioContext)(); } catch { return; }
-    master = ac.createGain(); master.gain.value = on ? .8 : 0; master.connect(ac.destination);
+    master = ac.createGain(); master.gain.value = on ? .8 : 0; const lim = ac.createDynamicsCompressor(); lim.threshold.value = -9; lim.ratio.value = 12; lim.attack.value = .002; const post = ac.createGain(); post.gain.value = .52; master.connect(lim).connect(post).connect(ac.destination); // bộ nén tự nâng tiếng lên, nên hạ lại cho khỏi vỡ
+    fxb = ac.createGain(); fxb.gain.value = 1.5; fxb.connect(master);
     noiseBuf = ac.createBuffer(1, ac.sampleRate * 2, ac.sampleRate);
     const d = noiseBuf.getChannelData(0); for (let i = 0; i < d.length; i++) d[i] = Math.random() * 2 - 1;
     amb = ac.createGain(); amb.gain.value = 0; amb.connect(master);
@@ -12,20 +13,88 @@ const Sound = (() => {
     const lp = ac.createBiquadFilter(); lp.type = 'bandpass'; lp.frequency.value = 1400; lp.Q.value = .4;
     const g = ac.createGain(); g.gain.value = .11; rain.connect(lp).connect(g).connect(amb); rain.start();
     [[100, .022, 'sawtooth'], [200.6, .008, 'square'], [49, .05, 'sine']].forEach(([f, v, t]) => { const o = ac.createOscillator(), q = ac.createGain(), l = ac.createBiquadFilter(); o.type = t; o.frequency.value = f; q.gain.value = v; l.type = 'lowpass'; l.frequency.value = 420; o.connect(l).connect(q).connect(amb); o.start(); });
-    amb.gain.linearRampToValueAtTime(1, ac.currentTime + 3);
+    amb.gain.linearRampToValueAtTime(1, ac.currentTime + 3); band();
   }
   function tone(f, t, v, type = 'sine', at = 0, to) {
     const o = ac.createOscillator(), g = ac.createGain(), s = ac.currentTime + at;
     o.type = type; o.frequency.setValueAtTime(f, s); if (to) o.frequency.exponentialRampToValueAtTime(to, s + t);
     g.gain.setValueAtTime(.0001, s); g.gain.linearRampToValueAtTime(v, s + .008); g.gain.exponentialRampToValueAtTime(.0001, s + t);
-    o.connect(g).connect(master); o.start(s); o.stop(s + t + .05);
+    o.connect(g).connect(fxb); o.start(s); o.stop(s + t + .05);
   }
   function hiss(t, v, f, type = 'lowpass', at = 0) {
     const n = ac.createBufferSource(), g = ac.createGain(), l = ac.createBiquadFilter(), s = ac.currentTime + at;
     n.buffer = noiseBuf; l.type = type; l.frequency.value = f; g.gain.setValueAtTime(v, s); g.gain.exponentialRampToValueAtTime(.0001, s + t);
-    n.connect(l).connect(g).connect(master); n.start(s, Math.random()); n.stop(s + t);
+    n.connect(l).connect(g).connect(fxb); n.start(s, Math.random()); n.stop(s + t);
   }
+  /* ---------- nhạc nền ----------
+     bìa: hộp nhạc lên dây cót chơi một điệu ru giọng rê thứ, chậm dần rồi đứt; dưới là tiếng nền trầm và dàn dây lệch nửa cung.
+     ca trực: không có giai điệu, chỉ có nền trầm, vài nốt đàn rời và tiếng động xa; càng quên nhiều tim càng đập nhanh.
+     Không dùng tiếng gõ hay tiếng chuông trong nhạc, vì trong ca đó là tín hiệu thật. */
+  const hz = n => 440 * 2 ** ((n - 69) / 12), rnd = (a, b) => a + Math.random() * (b - a), any = a => a[Math.floor(Math.random() * a.length)];
+  // mỗi ô nhịp ba phách: [phách, nốt]
+  const TUNE = [[[0, 74], [1, 77], [2, 81]], [[0, 80]], [[0, 81], [1, 77], [2, 74]], [[0, 73]], [[0, 74], [1, 77], [2, 81]], [[0, 82], [2, 81]], [[0, 79], [1, 76], [2, 73]], [[0, 74]],
+    [[0, 77], [1, 81], [2, 86]], [[0, 85]], [[0, 82], [1, 79], [2, 76]], [[0, 77]], [[0, 81], [1, 80], [2, 81]], [[0, 77], [2, 76]], [[0, 73], [1, 76], [2, 70]], [[0, 74]]];
+  const BASS = [50, 0, 45, 0, 50, 0, 45, 0, 53, 0, 55, 0, 45, 0, 45, 0], REST = 5;
+  let pads = {}, scene = '', fear = 0, tm = 0, at = { box: 0, str: 0, low: 0, far: 0, beat: 0 }, bar = 0;
+  function out(node, v, wet, pan = 0) { // ra loa khô một phần, phần còn lại vào tiếng vang
+    const g = ac.createGain(), w = ac.createGain(); g.gain.value = v; w.gain.value = wet; let n = node; if (pan && ac.createStereoPanner) { const p = ac.createStereoPanner(); p.pan.value = pan; n.connect(p); n = p; } n.connect(g); if (via) { g.connect(via); return g; } g.connect(mus); g.connect(w).connect(hall); return g;
+  }
+  function band() {
+    mus = ac.createGain(); mus.gain.value = 0; mus.connect(master); hall = ac.createConvolver(); const len = Math.floor(ac.sampleRate * 3.6), ir = ac.createBuffer(2, len, ac.sampleRate);
+    for (let c = 0; c < 2; c++) { const d = ir.getChannelData(c); let y = 0; for (let i = 0; i < len; i++) { const k = i / len; y += ((Math.random() * 2 - 1) - y) * (.62 - k * .5); d[i] = y * (1 - k) ** 3.2; } } hall.buffer = ir; hall.connect(mus);
+    const pad = (notes, v, cut) => { // tiếng nền: răng cưa lệch nhau qua bộ lọc thở chậm
+      const g = ac.createGain(), f = ac.createBiquadFilter(), l = ac.createOscillator(), a = ac.createGain(); g.gain.value = 0; f.type = 'lowpass'; f.frequency.value = cut; f.Q.value = 3; l.frequency.value = .06; a.gain.value = cut * .45; l.connect(a).connect(f.frequency); l.start();
+      notes.forEach(([h, k, t]) => { const o = ac.createOscillator(), q = ac.createGain(); o.type = t || 'sawtooth'; o.frequency.value = h; q.gain.value = k; o.connect(q).connect(f); o.start(); }); f.connect(g); out(g, v, .5); return g.gain;
+    };
+    pads = { title: pad([[73.4, .3], [73.9, .3], [110.3, .3], [146.8, .3], [147.9, .26], [220.6, .16], [36.7, .1, 'sine']], .3, 620), shift: pad([[69.3, .3], [69.9, .28], [98, .28], [138.6, .28], [139.7, .24], [196, .14], [34.6, .1, 'sine']], .26, 520), dread: pad([[554, .1], [587, .1], [622, .1], [880, .05]], .2, 1500) };
+    clearInterval(tm); tm = setInterval(plan, 180); level(); set2();
+  }
+  // một nốt hộp nhạc: âm chính và hai bồi âm lệch, tắt nhanh
+  function box(n, t, v) { const f = hz(n) * 2 ** (rnd(-13, 9) / 1200), p = rnd(-.35, .35); [[1, 1, 1.9], [3.01, .34, .8], [5.43, .16, .35]].forEach(([m, k, d]) => note(f * m, t, d, v * k, 'sine', .75, p, .003)); }
+  function note(f, t, d, v, type, wet, pan, a = .01, to) {
+    const o = ac.createOscillator(), g = ac.createGain(); o.type = type; o.frequency.setValueAtTime(f, t); if (to) o.frequency.linearRampToValueAtTime(to, t + d);
+    g.gain.setValueAtTime(0, t); g.gain.linearRampToValueAtTime(v, t + a); g.gain.setTargetAtTime(0, t + a, (d - a) / 4.5); o.connect(g); out(g, 1, wet, pan); o.start(t); o.stop(t + d + .1);
+  }
+  function swell(t, notes, d, v) { // dàn dây: rít lên rồi lịm, trượt cao dần
+    const g = ac.createGain(), f = ac.createBiquadFilter(), tr = ac.createOscillator(), td = ac.createGain(); f.type = 'bandpass'; f.Q.value = .7; f.frequency.setValueAtTime(700, t); f.frequency.linearRampToValueAtTime(1700, t + d * .55); f.frequency.linearRampToValueAtTime(600, t + d);
+    g.gain.setValueAtTime(0, t); g.gain.linearRampToValueAtTime(v, t + d * .55); g.gain.linearRampToValueAtTime(0, t + d); tr.frequency.value = 5.6; td.gain.value = v * .3; tr.connect(td).connect(g.gain); tr.start(t); tr.stop(t + d);
+    notes.forEach(n => { const o = ac.createOscillator(); o.type = 'sawtooth'; o.frequency.setValueAtTime(hz(n), t); o.frequency.linearRampToValueAtTime(hz(n + .8), t + d); o.connect(f); o.start(t); o.stop(t + d); }); f.connect(g); out(g, 1, .8, rnd(-.5, .5));
+  }
+  function gust(t, d, v, a, b, q, pan = rnd(-.7, .7)) { // luồng ồn lọc hẹp: gió, tiếng rên của cửa, hơi thở
+    const n = ac.createBufferSource(), f = ac.createBiquadFilter(), g = ac.createGain(); n.buffer = noiseBuf; n.loop = true; f.type = 'bandpass'; f.Q.value = q; f.frequency.setValueAtTime(a, t); f.frequency.linearRampToValueAtTime(b, t + d * .6); f.frequency.linearRampToValueAtTime(a * .9, t + d);
+    g.gain.setValueAtTime(0, t); g.gain.linearRampToValueAtTime(v, t + d * .45); g.gain.linearRampToValueAtTime(0, t + d); n.connect(f).connect(g); out(g, 1, .7, pan); n.start(t, Math.random()); n.stop(t + d);
+  }
+  function whisper(t, v = .5) { const p = rnd(-.8, .8); for (let i = 0, x = t; i < 9; i++) { const d = rnd(.07, .2); [[any([500, 700, 900]), 6], [any([1500, 1900, 2300]), 9], [3300, 7]].forEach(([f, q]) => gust(x, d, v, f, f * rnd(.85, 1.2), q, p)); x += d + rnd(.02, .09); } }
+  const FAR = [t => gust(t, rnd(5, 8), .16, 260, 520, 5), t => { gust(t, 1.6, .3, 380, 760, 28); gust(t + 1.1, 1.3, .24, 640, 420, 30); }, t => { for (let i = 0; i < 3; i++) note(rnd(900, 1300), t + i * rnd(.7, 1.3), .16, .07, 'sine', .9, .5, .002, rnd(1500, 2100)); }, t => whisper(t, .22), t => { note(98, t, 3.4, .12, 'sawtooth', .9, -.6, .5, 92); note(123, t, 3.4, .08, 'sawtooth', .9, -.6, .5, 116); }];
+  function plan() { // xếp trước khoảng một giây
+    const now = ac.currentTime, end = now + 1; if (ac.state !== 'running' || !on) return; for (const k in at) if (at[k] < now) at[k] = now + { box: 1.6, str: rnd(9, 15), low: rnd(2, 5), far: rnd(6, 12), beat: .4 }[k];
+    if (scene === 'title') while (at.box < end) {
+      const k = bar % (TUNE.length + REST), slow = .56 + (k > 11 ? (k - 11) * .07 : 0); if (k < TUNE.length) { TUNE[k].forEach(([b, n]) => { if (k < 2 || Math.random() > .06) box(n, at.box + b * slow + rnd(0, .018), .21); }); if (BASS[k]) note(hz(BASS[k]), at.box, 3, .13, 'triangle', .6, 0, .01); }
+      bar++; at.box += 3 * slow;
+    }
+    if (at.str < end) { if (scene) swell(at.str, scene === 'shift' ? [61, 62, 67] : [62, 63, 69, 70], rnd(7, 10), scene === 'calm' ? .07 : .13); at.str += rnd(19, 31) - fear * 9; }
+    if (at.low < end) { if (scene === 'shift' || scene === 'calm') { const n = any([37, 38, 43, 44, 49]); note(hz(n + 12), at.low, 5, .2, 'triangle', .9, rnd(-.3, .3), .008); note(hz(n + 12) * 2.01, at.low, 2.4, .08, 'sine', .9, 0, .004); } else { note(62, at.low, 2.6, .16, 'sine', .8, 0, .02, 34); note(124, at.low, 1.6, .08, 'triangle', .8, 0, .02, 70); }; at.low += rnd(6, 11); }
+    if (at.far < end) { if (scene) any(FAR)(at.far); at.far += rnd(10, 22) - fear * 5; }
+    if (scene === 'shift' && fear > .3) while (at.beat < end) { note(84, at.beat, .22, .16 + fear * .2, 'triangle', .15, 0, .01, 46); note(72, at.beat + .24, .24, .11 + fear * .15, 'triangle', .15, 0, .01, 40); at.beat += 1.5 - fear * .8; }
+  }
+  const slide = (p, v, s) => { p.cancelScheduledValues(ac.currentTime); p.setTargetAtTime(v, ac.currentTime, s); };
+  function level() { if (!ac || !pads.title) return; slide(pads.title, scene === 'title' ? 1 : scene === 'calm' ? .7 : 0, 1.2); slide(pads.shift, scene === 'shift' ? 1 : 0, 1.2); slide(pads.dread, scene === 'shift' && fear > .9 ? 1 : 0, fear > .9 ? .25 : .8); }
+  const set2 = () => { if (mus) slide(mus.gain, !music || document.hidden ? 0 : scene === 'title' ? 1.35 : 1.1, document.hidden ? .1 : .5); if (amb) slide(amb.gain, document.hidden ? 0 : scene === 'shift' ? 1 : .45, .3); };
+  document.addEventListener('visibilitychange', set2);
+
   const FX = {
+    hover: () => { tone(1240, .07, .06, 'sine'); hiss(.04, .1, 3400, 'highpass'); },
+    pick: () => { hiss(.05, .4, 900); tone(147, 1.1, .2, 'triangle'); tone(155.6, 1.1, .11, 'triangle', .02); tone(55, .7, .4, 'sine', 0, 36); },
+    steps: () => { for (let i = 0; i < 4; i++) { hiss(.09, .5 + i * .14, 480, 'lowpass', i * .21); hiss(.035, .22 + i * .06, 2600, 'bandpass', i * .21 + .02); } },
+    drag: () => { for (let i = 0; i < 3; i++) { hiss(.38, .5 + i * .1, 620, 'bandpass', i * .42); hiss(.08, .7, 300, 'lowpass', i * .42 + .3); } },
+    lamp: () => { hiss(.02, .5, 2600, 'highpass'); tone(2300, .03, .06, 'square'); tone(100, 1.6, .05, 'sawtooth', .04); },
+    zoom: () => { tone(420, .5, .05, 'sawtooth', 0, 980); hiss(.5, .14, 2600, 'bandpass'); hiss(.03, .4, 3200, 'highpass', .5); },
+    batt: () => { hiss(.03, .4, 2400, 'bandpass'); tone(520, .07, .12, 'square', .05); tone(780, .12, .1, 'square', .12); },
+    whisper: () => { via = fxb; whisper(ac.currentTime + .02, 1.1); via = null; }, // không đi qua nhạc nền, nên tắt nhạc vẫn nghe
+    thunder: () => { hiss(.12, .5, 1800, 'bandpass'); hiss(2.6, .8, 240, 'lowpass', .1); hiss(3.4, .5, 130, 'lowpass', .5); tone(48, 2.4, .35, 'sine', .1, 28); },
+    tick: () => { hiss(.02, .35, 2800, 'bandpass'); tone(1500, .02, .05, 'square'); },
+    win: () => [294, 349, 440, 587].forEach((f, i) => { tone(f, 1.8, .1, 'triangle', i * .16); tone(f * 3.01, .5, .02, 'sine', i * .16); }),
+    fail: () => { [220, 207.6, 155.6].forEach((f, i) => tone(f, 2.2, .13, 'triangle', i * .3, f * .94)); hiss(2.4, .16, 400, 'bandpass', .3); },
     type: () => hiss(.025, .05, 2600, 'highpass'),
     paper: () => { hiss(.16, .16, 2400, 'highpass'); hiss(.12, .1, 3200, 'highpass', .09); },
     click: () => { hiss(.03, .3, 1800); tone(1900, .03, .06, 'square'); },
@@ -52,7 +121,13 @@ const Sound = (() => {
     end: () => [262, 330, 392, 523].forEach((f, i) => tone(f, 2.6, .1, 'triangle', i * .32))
   };
   return {
-    boot, play(k) { if (ac && on) try { FX[k](); } catch { } },
+    boot, play(k) { // lần chạm đầu tiên loa còn đang thức dậy thì đợi một nhịp, không dồn tiếng lại
+      if (!ac || !on) return; const go = () => { try { FX[k](); } catch { } }; if (ac.state === 'running') go(); else if (navigator.userActivation?.isActive) ac.resume().then(go, () => { });
+    },
+    // thử phát ngay khi mở trang: true nếu trình duyệt cho phép, false nếu còn đợi người chơi chạm
+    async auto() { boot(); for (let i = 0; i < 6 && ac?.state !== 'running'; i++) await new Promise(r => setTimeout(r, 50)); return ac?.state === 'running'; },
+    scene(k) { if (scene === k) return; scene = k; if (k !== 'shift') fear = 0; if (k === 'title') { bar = 0; at.box = 0; } level(); set2(); },
+    fear(v) { fear = v; level(); }, music(v) { music = v; set2(); },
     set(v) { on = v; if (master) master.gain.linearRampToValueAtTime(v ? .8 : 0, ac.currentTime + .1); }, get on() { return on; }
   };
 })();

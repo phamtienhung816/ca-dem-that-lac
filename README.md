@@ -30,6 +30,8 @@ GitHub Pages phát trang game (thư mục `public/`). Supabase giữ tài khoả
        git subtree split --prefix public -b gh-pages
        git push origin gh-pages
 
+Mỗi lần cập nhật, tăng số `?v=` của các tệp trong `public/index.html`, để trình duyệt không trộn bản mới với bản cũ còn lưu.
+
 Muốn chạy bằng `server.js` thay cho Supabase thì để trống `url` và `key` trong `public/js/config.js`.
 
 Trình duyệt không đọc được bảng nào trực tiếp, chỉ gọi được các hàm `q_...` trong `schema.sql`. Mật khẩu được băm ở trình duyệt trước khi gửi, database băm thêm bằng bcrypt.
@@ -72,6 +74,11 @@ Chơi thử trên cùng mạng Wi-Fi: chạy `npm start`, rồi máy kia mở `h
 - `public/js/vendor/supabase.js`: thư viện supabase-js 2.121.0, giấy phép MIT
 - `public/js/duo.js`: phòng chơi hai người
 - `public/js/tasks.js`: năm việc làm chung trong quầy
-- `public/js/audio.js`: âm thanh
+- `public/js/guide.js`: hướng dẫn cho người mới
+- `public/js/audio.js`: nhạc nền và âm thanh
 - `public/js/store.js`: lưu điểm
 - `npm test`: kiểm tra từng khách có đúng một đáp án theo nội quy
+
+## Âm thanh
+
+Nhạc nền và tiếng động được tạo bằng WebAudio trong `public/js/audio.js`, không dùng tệp nhạc ngoài.
