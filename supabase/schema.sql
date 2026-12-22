@@ -85,23 +85,23 @@ declare t text := encode(extensions.gen_random_bytes(32), 'hex'); begin
 -- Lỗi trả về dạng {"error": "..."} để bộ đếm số lần thử không bị hoàn tác.
 -- pass là chuỗi đã băm sẵn ở trình duyệt (64 ký tự hex), database băm thêm một lần bằng bcrypt.
 create or replace function quay.wrong(name text, pass text) returns text language sql immutable set search_path = '' as $$
-  select case when coalesce(name, '') !~ '^[A-Za-z0-9_]{3,20}$' then 'Tên đăng nhập cần 3 đến 20 ký tự: chữ không dấu, số, dấu gạch dưới.' when coalesce(pass, '') !~ '^[0-9a-f]{64}$' then 'Mật khẩu không hợp lệ.' end $$;
+  select case when coalesce(name, '') !~ '^[A-Za-z0-9_]{3,20}$' then 'Tên đăng nhập: 3-20 ký tự, không dấu.' when coalesce(pass, '') !~ '^[0-9a-f]{64}$' then 'Mật khẩu không hợp lệ.' end $$;
 
 -- Tạo tài khoản không cần email, chỉ dùng được khi quay.settings.mail còn tắt.
 create or replace function public.q_register(name text, pass text) returns jsonb language plpgsql security definer set search_path = '' as $$
 declare uid bigint; e text := quay.wrong(name, pass); begin
-  if (select mail from quay.settings) then return jsonb_build_object('error', 'Tạo tài khoản cần mã gửi qua email. Tải lại trang rồi thử lại nhé.', 'mail', true); end if;
+  if (select mail from quay.settings) then return jsonb_build_object('error', 'Cần xác nhận email. Tải lại trang nhé.', 'mail', true); end if;
   if e is not null then return jsonb_build_object('error', e); end if;
-  if quay.tired('mở ' || quay.ip(), 10) then return jsonb_build_object('error', 'Bạn thử quá nhiều lần. Đợi 10 phút rồi thử lại.'); end if;
+  if quay.tired('mở ' || quay.ip(), 10) then return jsonb_build_object('error', 'Thử quá nhiều lần. Đợi 10 phút nhé.'); end if;
   insert into quay.users(name, hash) values (q_register.name, extensions.crypt(pass, extensions.gen_salt('bf', 9))) on conflict do nothing returning id into uid;
-  if uid is null then return jsonb_build_object('error', 'Tên này đã có người dùng. Chọn tên khác nhé.'); end if;
+  if uid is null then return jsonb_build_object('error', 'Tên này đã có người dùng.'); end if;
   return quay.enter(uid); end $$;
 
 -- Hỏi trước khi gửi mã: tên còn trống không.
 create or replace function public.q_free(name text) returns jsonb language plpgsql security definer set search_path = '' as $$
 declare e text := quay.wrong(name, repeat('0', 64)); begin
-  if e is null and quay.tired('hỏi ' || quay.ip(), 30) then e := 'Bạn thử quá nhiều lần. Đợi 10 phút rồi thử lại.'; end if;
-  if e is null and exists (select 1 from quay.users u where lower(u.name) = lower(q_free.name)) then e := 'Tên này đã có người dùng. Chọn tên khác nhé.'; end if;
+  if e is null and quay.tired('hỏi ' || quay.ip(), 30) then e := 'Thử quá nhiều lần. Đợi 10 phút nhé.'; end if;
+  if e is null and exists (select 1 from quay.users u where lower(u.name) = lower(q_free.name)) then e := 'Tên này đã có người dùng.'; end if;
   return case when e is null then '{}'::jsonb else jsonb_build_object('error', e) end; end $$;
 
 -- Tạo tài khoản sau khi đã nhập đúng mã. Người gọi mang phiên của Supabase Auth, mỗi email một tài khoản.
@@ -110,19 +110,19 @@ create or replace function public.q_signup(name text, pass text) returns jsonb l
 declare g uuid := auth.uid(); u quay.users; uid bigint; e text := quay.wrong(name, pass); begin
   if g is null or not exists (select 1 from auth.users a where a.id = g and a.email_confirmed_at is not null) then return jsonb_build_object('error', 'Chưa xác nhận được email. Gửi mã lại nhé.'); end if;
   if e is not null then return jsonb_build_object('error', e); end if;
-  if quay.tired('mở ' || g, 10) then return jsonb_build_object('error', 'Bạn thử quá nhiều lần. Đợi 10 phút rồi thử lại.'); end if;
+  if quay.tired('mở ' || g, 10) then return jsonb_build_object('error', 'Thử quá nhiều lần. Đợi 10 phút nhé.'); end if;
   select * into u from quay.users x where x.gid = g;
-  if u.hash is not null then return jsonb_build_object('error', format('Email này đã có tài khoản, tên đăng nhập là %s. Qua mục Đăng nhập để vào nhé.', u.name)); end if;
+  if u.hash is not null then return jsonb_build_object('error', format('Email này đã có tài khoản: %s', u.name)); end if;
   begin
     insert into quay.users(name, hash, gid) values (q_signup.name, extensions.crypt(pass, extensions.gen_salt('bf', 9)), g)
       on conflict (gid) do update set name = excluded.name, hash = excluded.hash where quay.users.hash is null returning id into uid;
-  exception when unique_violation then return jsonb_build_object('error', 'Tên này đã có người dùng. Chọn tên khác nhé.'); end;
+  exception when unique_violation then return jsonb_build_object('error', 'Tên này đã có người dùng.'); end;
   if uid is null then return jsonb_build_object('error', 'Email này đã có tài khoản.'); end if;
   return quay.enter(uid); end $$;
 
 create or replace function public.q_login(name text, pass text) returns jsonb language plpgsql security definer set search_path = '' as $$
 declare u quay.users; h text; begin
-  if quay.tired('vào ' || quay.ip(), 30) or quay.tired('tên ' || left(lower(coalesce(name, '')), 20), 20) then return jsonb_build_object('error', 'Bạn thử quá nhiều lần. Đợi 10 phút rồi thử lại.'); end if;
+  if quay.tired('vào ' || quay.ip(), 30) or quay.tired('tên ' || left(lower(coalesce(name, '')), 20), 20) then return jsonb_build_object('error', 'Thử quá nhiều lần. Đợi 10 phút nhé.'); end if;
   select * into u from quay.users x where lower(x.name) = lower(q_login.name);
   h := extensions.crypt(left(coalesce(pass, ''), 100), coalesce(u.hash, '$2a$09$abcdefghijklmnopqrstuuWc0nPq0V3s1dGqT1eJbXo1m6y0y3n2K')); -- luôn băm để thời gian trả lời không lộ tên có tồn tại hay không
   if u.id is null or u.hash is null or h is distinct from u.hash then return jsonb_build_object('error', 'Sai tên đăng nhập hoặc mật khẩu.'); end if;
@@ -132,8 +132,8 @@ declare u quay.users; h text; begin
 -- Đăng nhập Google: đổi phiên của Supabase Auth lấy phiên của game. Không chép tên thật hay email sang bảng của game.
 create or replace function public.q_auth() returns jsonb language plpgsql security definer set search_path = '' as $$
 declare g uuid := auth.uid(); id0 bigint; begin
-  if g is null or not exists (select 1 from auth.identities i where i.user_id = g and i.provider = 'google') then return jsonb_build_object('error', 'Chưa đăng nhập được bằng Google. Thử lại nhé.'); end if;
-  if quay.tired('ngoài ' || g, 30) then return jsonb_build_object('error', 'Bạn thử quá nhiều lần. Đợi 10 phút rồi thử lại.'); end if;
+  if g is null or not exists (select 1 from auth.identities i where i.user_id = g and i.provider = 'google') then return jsonb_build_object('error', 'Đăng nhập Google chưa được. Thử lại nhé.'); end if;
+  if quay.tired('ngoài ' || g, 30) then return jsonb_build_object('error', 'Thử quá nhiều lần. Đợi 10 phút nhé.'); end if;
   insert into quay.users(name, gid) values ('g_' || encode(extensions.gen_random_bytes(8), 'hex'), g) on conflict (gid) do nothing;
   select id into id0 from quay.users where gid = g;
   return quay.enter(id0); end $$;

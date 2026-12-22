@@ -7,20 +7,20 @@ const Guide = (() => {
   const wall = shade => `<svg viewBox="0 0 120 96" aria-hidden="true"><path d="M0,0h120v96H0Z" fill="#2f6b60"/><circle cx="66" cy="44" r="42" fill="#ffe9a8" opacity=".8"/>${shade ? `<path d="${body}" transform="translate(20,-7)" fill="#1c3b36" opacity=".75"/>` : ''}<path d="${body}" fill="#7c2f2a"/><circle cx="60" cy="43" r="15" fill="#e2b48f"/></svg>`;
   const basic = () => `<div class="how">
     <section><div class="cmp"><div class="doc stub"><h3>Phiếu</h3><dl>${row('Số', '0388', 'no off')}${row('Món đồ', 'Chìa khoá')}</dl></div><div class="doc book"><h3>Sổ quầy</h3><dl>${row('Số', '0338', 'no off')}${row('Món đồ', 'Chìa khoá')}</dl></div></div>
-      <h3>So phiếu với sổ</h3><p>Khách đến lấy lại đồ đã mất. Số, tên và món đồ phải giống hệt nhau, lệch một chữ cũng không trả.</p></section>
+      <h3>So phiếu với sổ</h3><p>Lệch một chữ cũng không trả.</p></section>
     <section><div class="cmp"><figure>${wall(1)}<figcaption>Có bóng</figcaption></figure><figure>${wall(0)}<figcaption>Không có bóng</figcaption></figure></div>
-      <h3>Tìm khách không phải người</h3><p>Nội quy ghi các dấu hiệu, ví dụ khách không có bóng trên tường. Soi đèn để nhìn rõ, mỗi lần tốn một viên pin.</p></section>
-    <section><h3>Chọn một trong ba nút</h3><ul><li><span class="btn green">Trả đồ</span>Phiếu khớp sổ, khách là người.</li><li><span class="btn red">Từ chối</span>Phiếu sai, hoặc nội quy không cho trả.</li><li><span class="btn brass">Bấm chuông</span>Khách không phải người, dù phiếu đúng.</li></ul></section>
-    <section><h3>Đừng để quên hết</h3><p>Mỗi lần sai, bạn quên một ký ức. Quên cả năm là hết ca.</p><p>Khách hoá quỷ ngay trước mặt thì bấm chuông liền. Bạn chỉ có vài giây.</p></section></div>`;
+      <h3>Soi bóng</h3><p>Không có bóng thì không phải người. Mỗi lần soi tốn 1 pin. Dấu hiệu khác xem trong nội quy.</p></section>
+    <section><h3>Quyết định</h3><ul><li><span class="btn green">Trả đồ</span>Phiếu khớp</li><li><span class="btn red">Từ chối</span>Phiếu sai, hoặc nội quy cấm trả</li><li><span class="btn brass">Bấm chuông</span>Không phải người</li></ul></section>
+    <section><h3>Ký ức</h3><p>Sai một lần mất một. Mất cả năm là thua. Khách hoá quỷ thì bấm chuông ngay.</p></section></div>`;
   const duo = seats => `${seats}<div class="how">
-    <section><h3>Nói cho nhau nghe</h3><p>Bấm vào một dòng trên phiếu hoặc sổ để đọc nó qua bộ đàm, hoặc tự gõ tin nhắn. Hai người chọn cùng một nút thì mới tính.</p></section>
-    <section><h3>Làm việc trong quầy</h3><p>Giữa ca có việc phải làm chung, mỗi người giữ một nửa. Kịp giờ thì mỗi người thêm một viên pin và 80 điểm. Hết giờ thì cả hai có thể quên một ký ức.</p></section></div>`;
+    <section><h3>Bộ đàm</h3><p>Bấm vào một dòng trên phiếu hoặc sổ để đọc cho đồng nghiệp. Chọn giống nhau mới tính.</p></section>
+    <section><h3>Việc chung</h3><p>Kịp giờ: +1 pin, +80 điểm. Hết giờ: mất 1 ký ức.</p></section></div>`;
 
   let on = null;
   function stop() { if (!on) return; clearInterval(on.t); removeEventListener('resize', on.place); on.d.remove(); on = null; }
   function tour(steps, done) {
     stop(); const d = document.createElement('dialog'); d.id = 'tour'; d.setAttribute('aria-labelledby', 'trT');
-    d.innerHTML = '<div class="hole"></div><div class="coach"><small></small><h2 id="trT"></h2><p></p><div class="row"><button class="btn red" id="trN"></button><button class="link" id="trX">Bỏ qua hướng dẫn</button></div></div>';
+    d.innerHTML = '<div class="hole"></div><div class="coach"><small></small><h2 id="trT"></h2><p></p><div class="row"><button class="btn red" id="trN"></button><button class="link" id="trX">Bỏ qua</button></div></div>';
     document.body.append(d); const hole = d.firstChild, tip = d.lastChild, $ = s => d.querySelector(s); let i = -1, el = null;
     const place = () => {
       if (!el) return; const r = el.getBoundingClientRect(), W = innerWidth, H = innerHeight, g = 6, w = tip.offsetWidth, h = tip.offsetHeight, m = 12;

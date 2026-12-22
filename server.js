@@ -28,8 +28,8 @@ class Bad extends Error { constructor(code, msg) { super(msg); this.code = code;
 const ipOf = req => (process.env.TRUST_PROXY && String(req.headers['x-forwarded-for'] || '').split(',').pop().trim()) || req.socket.remoteAddress;
 const hits = new Map();
 setInterval(() => { const n = Date.now(); for (const [k, v] of hits) if (v.until < n) hits.delete(k); q('DELETE FROM sessions WHERE expires<?').run(n); }, 6e5).unref();
-const tired = (ip, max) => { const h = hits.get(ip); if (h && h.until > Date.now() && h.c >= max) throw new Bad(429, 'Bạn thử quá nhiều lần. Đợi 10 phút rồi thử lại.'); };
-function limit(ip, max = 10) { const n = Date.now(), h = hits.get(ip); if (!h || h.until < n) return void hits.set(ip, { c: 1, until: n + 6e5 }); if (++h.c > max) throw new Bad(429, 'Bạn thử quá nhiều lần. Đợi 10 phút rồi thử lại.'); }
+const tired = (ip, max) => { const h = hits.get(ip); if (h && h.until > Date.now() && h.c >= max) throw new Bad(429, 'Thử quá nhiều lần. Đợi 10 phút nhé.'); };
+function limit(ip, max = 10) { const n = Date.now(), h = hits.get(ip); if (!h || h.until < n) return void hits.set(ip, { c: 1, until: n + 6e5 }); if (++h.c > max) throw new Bad(429, 'Thử quá nhiều lần. Đợi 10 phút nhé.'); }
 
 const cookie = (t, age) => `sid=${t}; HttpOnly; SameSite=Lax; Path=/; Max-Age=${age}${process.env.SECURE_COOKIE ? '; Secure' : ''}`;
 function whoIs(req) {
@@ -87,10 +87,10 @@ const routes = {
   'GET me': (_, u) => ({ user: u, save: u && readSave(u.id) }),
   async 'POST register'(b, _, res) {
     const name = String(b.name || ''), pass = String(b.pass || '');
-    if (!/^\w{3,20}$/.test(name)) throw new Bad(400, 'Tên đăng nhập cần 3 đến 20 ký tự: chữ không dấu, số, dấu gạch dưới.');
+    if (!/^\w{3,20}$/.test(name)) throw new Bad(400, 'Tên đăng nhập: 3-20 ký tự, không dấu.');
     if (pass.length < 8 || pass.length > 100) throw new Bad(400, 'Mật khẩu cần từ 8 đến 100 ký tự.');
     const salt = crypto.randomBytes(16), hash = await scrypt(pass, salt, 64);
-    try { q('INSERT INTO users(name,salt,hash,created) VALUES(?,?,?,?)').run(name, salt, hash, Date.now()); } catch (e) { if (/UNIQUE/.test(e.message)) throw new Bad(409, 'Tên này đã có người dùng. Chọn tên khác nhé.'); throw e; }
+    try { q('INSERT INTO users(name,salt,hash,created) VALUES(?,?,?,?)').run(name, salt, hash, Date.now()); } catch (e) { if (/UNIQUE/.test(e.message)) throw new Bad(409, 'Tên này đã có người dùng.'); throw e; }
     return open(res, q('SELECT id,name FROM users WHERE name=?').get(name));
   },
   async 'POST login'(b, _, res) {

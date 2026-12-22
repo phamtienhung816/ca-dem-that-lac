@@ -52,17 +52,17 @@ const Store = (() => {
     if (code || bad) { back = { code, bad }; history.replaceState(null, '', u.pathname + SS.get('go')); } SS.del('go');
   }
   const sdk = () => lib ||= new Promise((ok, no) => {
-    if (window.supabase) return ok(); const s = document.createElement('script'); s.src = 'js/vendor/supabase.js'; s.onload = ok; s.onerror = () => { lib = null; s.remove(); no(new Error('Chưa tải được phần kết nối. Kiểm tra mạng rồi thử lại.')); }; document.head.append(s);
+    if (window.supabase) return ok(); const s = document.createElement('script'); s.src = 'js/vendor/supabase.js'; s.onload = ok; s.onerror = () => { lib = null; s.remove(); no(new Error('Mất kết nối. Kiểm tra mạng nhé.')); }; document.head.append(s);
   });
   const authc = async () => { await sdk(); return window.supabase.createClient(Q.url, Q.key, { auth: { flowType: 'pkce', persistSession: true, autoRefreshToken: false, detectSessionInUrl: false, storageKey: 'qtl-g', storage: { getItem: SS.get, setItem: SS.set, removeItem: SS.del } } }).auth; };
   const askGoogle = () => fetch(`${Q.url.replace(/\/+$/, '')}/auth/v1/settings`, { headers: { apikey: Q.key }, signal: AbortSignal.timeout(8000) }).then(r => r.json()).then(j => { google = !!j.external?.google; }).catch(() => { });
   async function goGoogle() {
     const a = await authc(); SS.set('go', /^#ca-/i.test(location.hash) ? location.hash : '');
     const { error } = await a.signInWithOAuth({ provider: 'google', options: { redirectTo: location.origin + location.pathname, queryParams: { prompt: 'select_account' } } });
-    if (error) { SS.del('go'); throw new Error('Chưa mở được trang đăng nhập Google. Thử lại nhé.'); }
+    if (error) { SS.del('go'); throw new Error('Chưa mở được Google. Thử lại nhé.'); }
   }
   async function fromGoogle() {
-    const fail = 'Chưa đăng nhập được bằng Google. Thử lại nhé.'; if (!back.code) throw new Error(fail);
+    const fail = 'Đăng nhập Google chưa được. Thử lại nhé.'; if (!back.code) throw new Error(fail);
     const a = await authc(), { data, error } = await a.exchangeCodeForSession(back.code); if (error || !data?.session) throw new Error(fail);
     try { return await trade(a, data.session); } catch (e) { SS.del('qtl-g'); throw e; }
   }
@@ -71,21 +71,21 @@ const Store = (() => {
      Mã đã đúng mà tên vừa bị người khác lấy thì đổi tên rồi tạo tiếp, không phải xin mã lại. */
   let mail = false, otp = null, proof = null;
   async function askCode(email, name, pass) {
-    if (pass.length < 8 || pass.length > 100) throw new Error('Mật khẩu cần từ 8 đến 100 ký tự.');
+    if (pass.length < 8 || pass.length > 100) throw new Error('Mật khẩu từ 8 ký tự.');
     await rpc('free', { name }); if (proof?.email === email && proof.s.expires_at * 1000 > Date.now() + 60000) return false;
     proof = null; await sdk(); otp ||= window.supabase.createClient(Q.url, Q.key, { auth: { flowType: 'implicit', persistSession: false, autoRefreshToken: false, detectSessionInUrl: false, storageKey: 'qtl-m' } }).auth;
     const { error: e } = await otp.signInWithOtp({ email, options: { shouldCreateUser: true } }); if (!e) return true;
-    throw new Error(/after \d+ sec/.test(e.message) ? 'Vừa gửi mã rồi. Đợi một phút hãy gửi lại.' : e.status === 429 || /rate_limit/.test(e.code) ? 'Đang có nhiều người xin mã quá. Đợi một lúc rồi thử lại nhé.' : /invalid|validation/.test(e.code) ? 'Email này không đúng. Kiểm tra lại nhé.' : 'Chưa gửi được mã. Thử lại sau nhé.');
+    throw new Error(/after \d+ sec/.test(e.message) ? 'Đợi một phút rồi gửi lại.' : e.status === 429 || /rate_limit/.test(e.code) ? 'Chưa gửi được mã. Thử lại sau.' : /invalid|validation/.test(e.code) ? 'Email không đúng.' : 'Chưa gửi được mã. Thử lại sau.');
   }
   async function proveCode(email, token) {
-    const { data, error } = await otp.verifyOtp({ email, token, type: 'email' }); if (error || !data?.session) throw new Error(error?.status === 429 ? 'Bạn thử quá nhiều lần. Đợi vài phút rồi thử lại.' : 'Mã sai hoặc đã hết hạn. Kiểm tra lại, hoặc gửi mã mới.');
+    const { data, error } = await otp.verifyOtp({ email, token, type: 'email' }); if (error || !data?.session) throw new Error(error?.status === 429 ? 'Thử quá nhiều lần. Đợi vài phút nhé.' : 'Mã sai hoặc đã hết hạn.');
     proof = { email, s: data.session };
   }
   async function signup(name, pass) { const r = await trade(otp, proof.s, 'signup', { name, pass: await seal(name, pass) }); proof = null; join(r); }
   async function viaCloud(path, b) {
     const token = LS.get('sid'), [p, qs] = path.split('?'), arg = new URLSearchParams(qs);
     if (p === 'register' || p === 'login') {
-      if (p === 'register' && (b.pass.length < 8 || b.pass.length > 100)) throw new Error('Mật khẩu cần từ 8 đến 100 ký tự.');
+      if (p === 'register' && (b.pass.length < 8 || b.pass.length > 100)) throw new Error('Mật khẩu từ 8 ký tự.');
       const r = await rpc(p, { name: b.name, pass: await seal(b.name, b.pass) }); mail = !!r.mail; LS.set('sid', r.token); return r;
     }
     if (p === 'me') { const r = await rpc('me', { token: token || '' }); mail = !!r.mail; if (!r.user) LS.del('sid'); return r; }
