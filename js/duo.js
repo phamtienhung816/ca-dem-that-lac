@@ -16,7 +16,7 @@ const Duo = (() => {
 
   /* ---------- máy chủ riêng ---------- */
   async function post(path, b) {
-    let r; try { r = await fetch('api/duo/' + path, { method: 'POST', credentials: 'same-origin', headers: { 'Content-Type': 'application/json' }, body: JSON.stringify(b), signal: AbortSignal.timeout(8000) }); } catch { throw new Error('Không nối được tới máy chủ. Kiểm tra mạng rồi thử lại.'); }
+    let r; try { r = await fetch('api/duo/' + path, { method: 'POST', credentials: 'same-origin', headers: { 'Content-Type': 'application/json' }, body: JSON.stringify(b), signal: AbortSignal.timeout(8000) }); } catch { throw new Error('Mất kết nối. Kiểm tra mạng nhé.'); }
     const j = await r.json().catch(() => ({})); if (!r.ok) throw Object.assign(new Error(j.error || 'Máy chủ không phản hồi. Thử lại sau nhé.'), { status: r.status }); return j;
   }
   function web(code, key) {
@@ -42,8 +42,8 @@ const Duo = (() => {
   /* ---------- claude.ai ---------- */
   async function live(code) {
     const lobby = await Promise.race([window.claude.use('room'), wait(15000)]);
-    if (!lobby) throw new Error('Tài khoản này chưa vào được phòng chơi chung. Chủ trang cần mời bạn bằng nút Chia sẻ, và bạn phải đăng nhập Claude.');
-    let r; try { r = await lobby.join('ca-' + code.toLowerCase()); } catch { throw new Error('Chưa mở được phòng. Thử lại sau ít giây.'); }
+    if (!lobby) throw new Error('Tài khoản này chưa được mời vào trang.');
+    let r; try { r = await lobby.join('ca-' + code.toLowerCase()); } catch { throw new Error('Chưa mở được phòng. Thử lại nhé.'); }
     const scan = () => {
       const c = r.peers().filter(p => !p.sameTab && p.kind === 'viewer' && obj(p.presence?.s)).filter(p => { const s = p.presence.s; return me.role === 'host' ? s.role === 'guest' && (me.mate ? me.mate === s.pid : !s.bye) : s.role === 'host'; }).sort((a, b) => (b.presence.s.n || 0) - (a.presence.s.n || 0))[0];
       if (c && me.role === 'host' && !me.mate) { me.mate = c.presence.s.pid; t.send(); }
@@ -58,7 +58,7 @@ const Duo = (() => {
      Cứ 6 giây hỏi thăm một lần; im quá 18 giây thì coi như mất tín hiệu. */
   let lib = null;
   const load = () => lib ||= new Promise((ok, no) => {
-    const s = document.createElement('script'); s.src = 'js/vendor/supabase.js'; s.onload = ok; s.onerror = () => { lib = null; s.remove(); no(new Error('Chưa tải được phần kết nối. Kiểm tra mạng rồi thử lại.')); }; document.head.append(s);
+    const s = document.createElement('script'); s.src = 'js/vendor/supabase.js'; s.onload = ok; s.onerror = () => { lib = null; s.remove(); no(new Error('Mất kết nối. Kiểm tra mạng nhé.')); }; document.head.append(s);
   }).then(() => window.supabase.createClient(window.QTL.url, window.QTL.key, { auth: { persistSession: false, autoRefreshToken: false, detectSessionInUrl: false } }));
   async function cast(code) {
     const c = await load(), ch = c.channel('ca-' + code.toLowerCase(), { config: { broadcast: { self: false, ack: false }, presence: { key: me.pid } } });
@@ -79,7 +79,7 @@ const Duo = (() => {
     const t = { code, send() { plan ||= setTimeout(flush, 70); }, async bye() { flush(); await wait(350); }, close() { dead = true; clearInterval(eye); clearTimeout(plan); c.removeChannel(ch); } };
     T = t;
     await new Promise((ok, no) => {
-      const late = setTimeout(() => no(new Error('Chưa mở được phòng. Thử lại sau ít giây.')), 12000);
+      const late = setTimeout(() => no(new Error('Chưa mở được phòng. Thử lại nhé.')), 12000);
       ch.subscribe(st => { if (dead) return; up = st === 'SUBSCRIBED'; if (up) { clearTimeout(late); ch.track({ r: me.role }).catch(() => { }); flush(); ok(); } setLink(up); });
     }).catch(e => { t.close(); T = null; throw e; });
     return t;
@@ -101,7 +101,7 @@ const Duo = (() => {
     if (Store.mode === 'server' && !Store.cloud) { const r = await post('join', { code, state: me }); T = web(code, r.key); }
     else {
       await open(code); for (let i = 0; i < (Store.cloud ? 25 : 40) && !mate; i++) await wait(200);
-      const full = mate?.mate && mate.mate !== me.pid; if (!mate || full) { drop(); throw new Error(full ? 'Phòng này đã đủ hai người.' : 'Không thấy phòng nào mang mã này. Người mở phòng cần đang mở trang.'); }
+      const full = mate?.mate && mate.mate !== me.pid; if (!mate || full) { drop(); throw new Error(full ? 'Phòng đã đủ người.' : 'Không tìm thấy phòng.'); }
     }
     keep(); fn();
   }

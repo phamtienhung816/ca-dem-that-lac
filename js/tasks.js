@@ -18,7 +18,7 @@ const Tasks = (() => {
 
   const LIST = {
     fuse: {
-      t: 'Cúp điện', sec: 55, a: 'Đọc sơ đồ cho đồng nghiệp: gạt cầu dao theo thứ tự từ trái sang phải.', b: 'Bạn đứng trước tủ điện. Đồng nghiệp đang cầm sơ đồ thứ tự, hỏi xem gạt cái nào trước.',
+      t: 'Cúp điện', sec: 55, a: 'Đọc thứ tự này cho đồng nghiệp, từ trái sang phải.', b: 'Đồng nghiệp giữ sơ đồ. Hỏi gạt cái nào trước.',
       make(r) { const g = mix(r, G.map((_, i) => i)).slice(0, 8); return { box: g, order: mix(r, g).slice(0, 4) }; },
       ui(el, d, p, x) {
         if (p === 'a') { el.innerHTML = `<div class="tPaper"><b>Sơ đồ tủ điện</b><div class="gl">${d.order.map((g, i) => `<span data-g="${i}">${glyph(g)}</span>`).join('')}</div></div>`; return o => el.querySelectorAll('[data-g]').forEach((e, i) => e.classList.toggle('ok', i < (o?.q || []).length)); }
@@ -32,7 +32,7 @@ const Tasks = (() => {
       done: (d, a, b) => Array.isArray(b?.q) && b.q.length === 4 && b.q.every((g, i) => g === d.order[i])
     },
     door: {
-      t: 'Có thứ đẩy cửa', sec: 26, a: 'Đè giữ nút cùng lúc với đồng nghiệp. Một người buông là cửa lại hé ra.', b: 'Đè giữ nút cùng lúc với đồng nghiệp. Một người buông là cửa lại hé ra.', make: () => ({}),
+      t: 'Có thứ đẩy cửa', sec: 26, a: 'Cùng đè giữ nút.', b: 'Cùng đè giữ nút.', make: () => ({}),
       ui(el, d, p, x) {
         el.innerHTML = `<div class="tDoor"><div class="gap"><img alt=""></div><div class="leaf"></div></div><button class="btn red hold">Đè giữ cửa</button><p class="who2"><span>Bạn</span><span>${x.mate}</span></p>`;
         Ghost.load('claw').then(u => { const i = el.querySelector('img'); if (i && u) i.src = u; });
@@ -44,7 +44,7 @@ const Tasks = (() => {
       done(d, a, b, m, dt) { m.p = num(m.p + (a?.h && b?.h ? dt / 4500 : -dt / 5000), 0, 1); return m.p >= 1; }
     },
     tune: {
-      t: 'Đài bị nhiễu', sec: 45, a: 'Kim chỉ càng sang phải là càng đúng đài. Bảo đồng nghiệp xoay lên hay xuống.', b: 'Bạn xoay núm dò đài nhưng không thấy kim. Đồng nghiệp thấy kim, hỏi xem đang gần hay xa.',
+      t: 'Đài bị nhiễu', sec: 45, a: 'Kim càng sang phải càng đúng. Bảo đồng nghiệp xoay.', b: 'Xoay núm dò. Hỏi đồng nghiệp gần hay xa.',
       make: r => { const f = 89 + Math.round(r() * 170) / 10; return { f, s: (f > 98 ? 88 : 103) + Math.round(r() * 50) / 10 }; }, // núm luôn bắt đầu ở nửa bên kia
       ui(el, d, p, x) {
         if (p === 'a') { el.innerHTML = '<div class="tMeter"><svg viewBox="0 0 220 130" aria-hidden="true"><path d="M20,116 A92,92 0 0 1 200,116" fill="none" stroke="#1d1210" stroke-width="5"/><path d="M174,52 A92,92 0 0 1 200,116" fill="none" stroke="#d8432f" stroke-width="11"/><g id="ndl"><path d="M110,116 V34" stroke="#1d1210" stroke-width="5" stroke-linecap="round"/></g><circle cx="110" cy="116" r="10" fill="#1d1210"/></svg><b>Độ rõ của đài</b></div>'; const n = el.querySelector('#ndl'); return o => { const g = Math.max(0, 1 - Math.abs(num(o?.f ?? d.s, 88, 108) - d.f) / 7); n.style.transform = `rotate(${-76 + g * g * 152}deg)`; }; }
@@ -55,7 +55,7 @@ const Tasks = (() => {
       done(d, a, b, m, dt) { m.p = Math.abs(num(b?.f ?? d.s, 88, 108) - d.f) < .35 ? num(m.p + dt / 1300, 0, 1) : 0; return m.p >= 1; }
     },
     shelf: {
-      t: 'Lấy hộp trên kệ', sec: 50, a: 'Tả tấm thẻ này cho đồng nghiệp: màu gì, hình gì, mấy lỗ.', b: 'Hỏi đồng nghiệp tấm thẻ trông thế nào rồi lấy đúng chiếc hộp. Cần lấy hai hộp.',
+      t: 'Lấy hộp trên kệ', sec: 50, a: 'Tả thẻ này: màu, hình, mấy lỗ.', b: 'Hỏi đồng nghiệp tấm thẻ rồi lấy đúng hai hộp.',
       make(r) {
         const all = []; for (let c = 0; c < 4; c++) for (let s = 0; s < 4; s++) for (let h = 0; h < 3; h++) all.push([c, s, h]);
         const t = mix(r, all).slice(0, 2), near = mix(r, all.filter(x => !t.includes(x) && t.some(y => x.filter((v, i) => v === y[i]).length === 2)));
@@ -69,7 +69,7 @@ const Tasks = (() => {
       done: (d, a, b) => num(b?.k, 0, 2) >= 2
     },
     wipe: {
-      t: 'Chữ trên kính', sec: 55, a: 'Lau lớp hơi nước rồi đọc bốn số cho đồng nghiệp. Chữ viết từ phía bên ngoài nên bị ngược.', b: 'Két cần bốn số. Đồng nghiệp đang lau kính để tìm.',
+      t: 'Chữ trên kính', sec: 55, a: 'Lau kính, đọc bốn số cho đồng nghiệp. Chữ bị ngược.', b: 'Hỏi đồng nghiệp bốn số để mở két.',
       make: r => ({ c: Array.from({ length: 4 }, () => pick(r, '2345679')).join('') }),
       ui(el, d, p, x) {
         if (p === 'a') {

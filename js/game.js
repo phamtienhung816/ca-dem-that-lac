@@ -31,14 +31,14 @@
 
   /* hướng dẫn: tự hiện một lần cho người mới, xem lại lúc nào cũng được */
   const knows = k => Store.LS.get('guide')?.[k], learnt = k => Store.LS.set('guide', { ...Store.LS.get('guide'), [k]: 1 });
-  const howTo = () => dialog('Cách chơi', `${Guide.basic()}<h2>Khi chơi hai người</h2>${Guide.duo(SEATS())}`);
+  const howTo = () => dialog('Cách chơi', `${Guide.basic()}<h2>Hai người</h2>${Guide.duo(SEATS())}`);
   const TOUR = [
-    ['#stage', 'Khách đang đợi bạn', 'Họ đến lấy lại món đồ đã mất. Bạn quyết định có trả hay không.'],
-    ['#docs', 'So phiếu với sổ', 'Số, tên và món đồ phải giống hệt nhau. Lệch một chữ cũng không trả.'],
-    [['#rulesPane', '#bRules'], 'Đọc nội quy', ['Có khách không phải người. Nội quy ghi dấu hiệu để nhận ra họ, và mỗi đêm có thể đổi.', 'Có khách không phải người. Bấm nút này để xem dấu hiệu nhận ra họ. Nội quy có thể đổi mỗi đêm.']],
-    ['#tools', 'Soi đèn và hỏi chuyện', 'Soi đèn để xem khách có bóng trên tường không. Mỗi lần soi tốn một viên pin, hỏi chuyện thì không tốn gì.'],
-    ['#acts', 'Rồi chọn một nút', 'Trả đồ khi phiếu khớp. Từ chối khi phiếu sai hoặc nội quy không cho trả. Bấm chuông khi khách không phải người.'],
-    ['#hMem', 'Đừng để quên hết', 'Mỗi lần sai, bạn quên một ký ức. Quên cả năm là hết ca. Khách hoá quỷ trước mặt thì bấm chuông liền.']
+    ['#stage', 'Khách', 'Đến lấy lại đồ đã mất.'],
+    ['#docs', 'So phiếu với sổ', 'Lệch một chữ cũng không trả.'],
+    [['#rulesPane', '#bRules'], 'Nội quy', 'Dấu hiệu của khách không phải người.'],
+    ['#tools', 'Soi đèn', 'Xem khách có bóng không. Tốn 1 pin.'],
+    ['#acts', 'Quyết định', 'Phiếu khớp: trả đồ. Phiếu sai: từ chối. Không phải người: bấm chuông.'],
+    ['#hMem', 'Ký ức', 'Sai một lần mất một. Mất cả năm là thua.']
   ];
   const stuck = () => $('#dlgB').classList.contains('lost'); // hộp thoại phải chọn một trong hai nút
   $('#dlgX').onclick = () => stuck() || close();
@@ -47,12 +47,12 @@
 
   function drawTitle() {
     const m = Store.mode, saved = Store.LS.get('run'), played = Object.keys(S().nights).length, b = [];
-    if (saved) b.push(['Tiếp tục ca dở', 'Vào lại đúng vị khách đang chờ ở quầy.', () => resume(saved)]);
-    b.push([played || S().nick ? 'Chơi một mình' : 'Nhận việc', 'Bảy đêm thử việc ở quầy thất lạc của bến xe.', enter], ['Chơi hai người', 'Mỗi người thấy một nửa. Rủ bạn bằng link.', duoOpen]);
-    if (m === 'server' && !Store.user) b.push(['Đăng nhập', 'Lưu điểm và chơi tiếp trên máy khác.', () => authDialog()]);
-    b.push(['Bảng xếp hạng', 'Ai trực giỏi nhất, một mình và ca đôi.', () => board('story')], ['Cài đặt', 'Âm thanh, cảnh giật mình và phím tắt.', settings]);
-    const was = $('#titleBtns .on')?.textContent, pick = e => { for (const x of $('#titleBtns').children) x.classList.toggle('on', x === e); $('#mHint').textContent = e.title2; };
-    $('#titleBtns').replaceChildren(...b.map(([t, h, f]) => { const e = document.createElement('button'); e.textContent = t; e.title2 = h; e.onclick = () => { pick(e); Sound.boot(); Sound.play('pick'); f(); }; e.onpointerenter = e.onfocus = () => { if (!e.classList.contains('on')) Sound.play('hover'); pick(e); }; return e; }));
+    if (saved) b.push(['Tiếp tục ca dở', () => resume(saved)]);
+    b.push([played || S().nick ? 'Chơi một mình' : 'Nhận việc', enter], ['Chơi hai người', duoOpen]);
+    if (m === 'server' && !Store.user) b.push(['Đăng nhập', () => authDialog()]);
+    b.push(['Bảng xếp hạng', () => board('story')], ['Cài đặt', settings]);
+    const was = $('#titleBtns .on')?.textContent, pick = e => { for (const x of $('#titleBtns').children) x.classList.toggle('on', x === e); };
+    $('#titleBtns').replaceChildren(...b.map(([t, f]) => { const e = document.createElement('button'); e.textContent = t; e.onclick = () => { pick(e); Sound.boot(); Sound.play('pick'); f(); }; e.onpointerenter = e.onfocus = () => { if (!e.classList.contains('on')) Sound.play('hover'); pick(e); }; return e; }));
     pick([...$('#titleBtns').children].find(e => e.textContent === was) || $('#titleBtns').firstChild);
     $('#who-am').textContent = whoText(); lurk();
   }
@@ -83,10 +83,10 @@
   function whoText() {
     if (Store.error) return Store.error;
     switch (Store.mode) {
-      case 'claude-wait': return 'Đang mở sổ nhân viên…';
-      case 'claude': return Store.online ? 'Đã đăng nhập bằng tài khoản Claude của bạn. Tiến độ và điểm được lưu trên database.' : 'Bạn đang xem với quyền khách, nên điểm chỉ lưu trong trình duyệt này.';
-      case 'server': return Store.user ? `Đã đăng nhập${Store.user.ext ? '' : `: ${Store.user.name}`}. Tiến độ và điểm được lưu trên máy chủ.` : 'Chơi thử được ngay. Đăng nhập để lưu điểm và lên bảng xếp hạng.';
-      default: return 'Chế độ chơi thử: tiến độ chỉ lưu trong trình duyệt này.';
+      case 'claude-wait': return 'Đang tải…';
+      case 'claude': return Store.online ? S().nick || '' : 'Khách';
+      case 'server': return Store.user ? Store.user.name || S().nick || '' : 'Chưa đăng nhập';
+      default: return '';
     }
   }
   function enter() { S().nick ? hub() : profile(hub); }
@@ -94,8 +94,7 @@
   /* ---------- tài khoản ---------- */
   function profile(next) {
     let face = S().face || 0;
-    const b = dialog('Thẻ nhân viên', `<p>Tên này hiện trên bảng xếp hạng và trên lời bạn để lại cho người sau.</p>
-      <label>Tên trên thẻ<input id="nick" maxlength="16" autocomplete="off" value="${esc(S().nick || Store.user?.name || '')}" placeholder="Ví dụ: An trực đêm"></label>
+    const b = dialog('Thẻ nhân viên', `<label>Tên trên thẻ<input id="nick" maxlength="16" autocomplete="off" value="${esc(S().nick || Store.user?.name || '')}"></label>
       <div class="faces" role="group" aria-label="Ảnh thẻ">${FACES.map((f, i) => `<button aria-pressed="${i === face}" aria-label="Ảnh ${i + 1}" data-i="${i}">${Art.face(f)}</button>`).join('')}</div>
       <p class="err" id="nErr" hidden></p><div><button class="btn red" id="nOk">Lưu thẻ</button></div>`);
     b.querySelectorAll('.faces button').forEach(x => x.onclick = () => { face = +x.dataset.i; b.querySelectorAll('.faces button').forEach(y => y.setAttribute('aria-pressed', y === x)); });
@@ -108,14 +107,14 @@
   }
   // Google không cho đăng nhập trong trình duyệt nhúng của Messenger, Zalo..., nên chỗ đó chỉ chỉ đường
   const inApp = /FBAN|FBAV|FB_IAB|Messenger|Instagram|Zalo|TikTok|musical_ly|BytedanceWebview|Line\//i.test(navigator.userAgent);
-  const gBtn = () => !Store.google ? '' : `${inApp ? '<p class="gNote">Bạn đang mở game bên trong một app khác, ở đây Google không cho đăng nhập. Mở link này bằng Safari hoặc Chrome là được.</p>' : `<button type="button" class="gbtn" id="aG"><svg viewBox="0 0 48 48" width="20" height="20" aria-hidden="true"><path fill="#EA4335" d="M24 9.500c3.540 0 6.710 1.220 9.210 3.600l6.850-6.850C35.900 2.380 30.470 0 24 0 14.620 0 6.510 5.380 2.560 13.220l7.980 6.190C12.430 13.720 17.740 9.500 24 9.500z"/><path fill="#4285F4" d="M46.980 24.550c0-1.570-.15-3.090-.38-4.550H24v9.020h12.940c-.58 2.960-2.260 5.480-4.780 7.180l7.730 6c4.510-4.180 7.090-10.360 7.090-17.650z"/><path fill="#FBBC05" d="M10.530 28.590c-.48-1.450-.76-2.990-.76-4.590s.27-3.140.76-4.590l-7.980-6.190C.92 16.460 0 20.120 0 24c0 3.880.92 7.540 2.560 10.780l7.970-6.190z"/><path fill="#34A853" d="M24 48c6.480 0 11.930-2.130 15.890-5.810l-7.730-6c-2.150 1.450-4.920 2.300-8.160 2.300-6.260 0-11.570-4.220-13.470-9.910l-7.980 6.190C6.510 42.620 14.620 48 24 48z"/></svg>Tiếp tục với Google</button><p class="small">Người chơi khác không thấy tên thật hay email của bạn, chỉ thấy tên trên thẻ.</p>`}<p class="gOr"><span>hoặc dùng tên đăng nhập</span></p>`;
+  const gBtn = () => !Store.google ? '' : `${inApp ? '<p class="gNote">Mở bằng Safari hoặc Chrome để đăng nhập Google.</p>' : `<button type="button" class="gbtn" id="aG"><svg viewBox="0 0 48 48" width="20" height="20" aria-hidden="true"><path fill="#EA4335" d="M24 9.500c3.540 0 6.710 1.220 9.210 3.600l6.850-6.850C35.900 2.380 30.470 0 24 0 14.620 0 6.510 5.380 2.560 13.220l7.980 6.190C12.430 13.720 17.740 9.500 24 9.500z"/><path fill="#4285F4" d="M46.980 24.550c0-1.570-.15-3.090-.38-4.550H24v9.020h12.940c-.58 2.960-2.260 5.480-4.780 7.180l7.730 6c4.510-4.180 7.090-10.360 7.090-17.650z"/><path fill="#FBBC05" d="M10.530 28.590c-.48-1.450-.76-2.990-.76-4.590s.27-3.140.76-4.590l-7.980-6.190C.92 16.460 0 20.120 0 24c0 3.880.92 7.540 2.560 10.780l7.970-6.190z"/><path fill="#34A853" d="M24 48c6.480 0 11.930-2.130 15.890-5.810l-7.730-6c-2.150 1.450-4.920 2.300-8.160 2.300-6.260 0-11.570-4.220-13.470-9.910l-7.980 6.190C6.510 42.620 14.620 48 24 48z"/></svg>Tiếp tục với Google</button>`}<p class="gOr"><span>hoặc</span></p>`;
   // sau khi điền email, tên, mật khẩu: nhập mã trong email, đúng mã thì tài khoản mới được tạo
   function codeDialog(f) {
     const fail = x => { $('#mErr').hidden = false; $('#mErr').textContent = x.message; }, back = m => authDialog(m, 'register', f);
-    dialog('Nhập mã', `<form id="mc" style="display:grid;gap:14px"><p>Đã gửi mã tới <b>${esc(f.mail)}</b>. Chưa thấy thì xem trong mục Spam.</p><label>Mã trong email<input id="mCode" class="code1" inputmode="numeric" autocomplete="one-time-code" maxlength="12" required></label>
-      <p class="err" id="mErr" hidden></p><div class="row"><button class="btn red">Tạo tài khoản</button><button type="button" class="link" id="mAgain" disabled></button><button type="button" class="link" id="mBack">Sửa thông tin</button></div></form>`);
+    dialog('Nhập mã', `<form id="mc" style="display:grid;gap:14px"><p>Mã đã gửi tới <b>${esc(f.mail)}</b></p><label>Mã xác nhận<input id="mCode" class="code1" inputmode="numeric" autocomplete="one-time-code" maxlength="12" required></label>
+      <p class="err" id="mErr" hidden></p><div class="row"><button class="btn red">Tạo tài khoản</button><button type="button" class="link" id="mAgain" disabled></button><button type="button" class="link" id="mBack">Quay lại</button></div></form>`);
     const box = $('#mc'), here = () => box.isConnected && $('#dlg').open; let left = 60, busy = 0; $('#mCode').focus(); $('#mBack').onclick = () => back();
-    const tick2 = () => { const b = $('#mAgain'); if (!here()) return clearInterval(wait); if (busy) return; b.disabled = left > 0; b.textContent = left > 0 ? `Gửi lại sau ${left} giây` : 'Gửi lại mã'; if (left > 0) left--; }, wait = setInterval(tick2, 1000); tick2();
+    const tick2 = () => { const b = $('#mAgain'); if (!here()) return clearInterval(wait); if (busy) return; b.disabled = left > 0; b.textContent = left > 0 ? `Gửi lại (${left})` : 'Gửi lại mã'; if (left > 0) left--; }, wait = setInterval(tick2, 1000); tick2();
     $('#mAgain').onclick = async () => { busy = 1; $('#mAgain').disabled = true; try { await Store.askCode(f.mail, f.name, f.pass); left = 60; if (here()) $('#mErr').hidden = true; } catch (x) { if (here()) fail(x); } busy = 0; tick2(); };
     box.onsubmit = async e => {
       e.preventDefault(); const b = $('#mc .btn'), v = $('#mCode').value.replace(/\D/g, ''); if (v.length < 6) return fail({ message: 'Mã có ít nhất 6 chữ số.' }); b.disabled = true;
@@ -128,9 +127,8 @@
     const draw = () => {
       const reg = kind === 'register', mail = reg && Store.mail, go = mail ? 'Gửi mã' : reg ? 'Tạo tài khoản' : 'Đăng nhập';
       const b = dialog(reg ? 'Tạo tài khoản' : 'Đăng nhập', `<div class="tabs" role="tablist"><button role="tab" aria-selected="${!reg}" data-k="login">Đăng nhập</button><button role="tab" aria-selected="${reg}" data-k="register">Tạo tài khoản</button></div>
-        ${reg ? '' : gBtn()}<form id="af" style="display:grid;gap:14px">${mail ? `<label>Gmail hoặc email khác<input id="aMail" type="email" autocomplete="email" maxlength="120" required value="${esc(f.mail || '')}" placeholder="ten@gmail.com"></label>` : ''}<label>Tên đăng nhập<input id="aName" name="username" autocomplete="username" maxlength="20" required value="${esc(f.name || '')}"></label>
-        <label>Mật khẩu<input id="aPass" name="password" type="password" autocomplete="${reg ? 'new-password' : 'current-password'}" minlength="8" maxlength="100" required value="${esc(f.pass || '')}"></label>
-        <p class="small">${reg ? 'Tên 3 đến 20 ký tự: chữ không dấu, số, dấu gạch dưới. Mật khẩu từ 8 ký tự.' : 'Tiến độ đang chơi thử sẽ được gộp vào tài khoản.'}${mail ? ' Game gửi mã xác nhận tới email, nhập đúng mã thì tài khoản mới được tạo. Người chơi khác không thấy email của bạn.' : ''}</p>
+        ${reg ? '' : gBtn()}<form id="af" style="display:grid;gap:14px">${mail ? `<label>Email<input id="aMail" type="email" autocomplete="email" maxlength="120" required value="${esc(f.mail || '')}"></label>` : ''}<label><span>Tên đăng nhập${reg ? '<i>3-20 ký tự, không dấu</i>' : ''}</span><input id="aName" name="username" autocomplete="username" maxlength="20" required value="${esc(f.name || '')}"></label>
+        <label><span>Mật khẩu${reg ? '<i>Từ 8 ký tự</i>' : ''}</span><input id="aPass" name="password" type="password" autocomplete="${reg ? 'new-password' : 'current-password'}" minlength="8" maxlength="100" required value="${esc(f.pass || '')}"></label>
         <p class="err" id="aErr" hidden></p><div><button class="btn red">${go}</button></div></form>`);
       b.querySelectorAll('[data-k]').forEach(t => t.onclick = () => { kind = t.dataset.k; err = ''; f = {}; draw(); }); if (err) bad(err);
       if ($('#aG')) $('#aG').onclick = async () => { const g = $('#aG'); g.disabled = true; try { await Store.goGoogle(); } catch (x) { g.disabled = false; bad(x.message); } };
@@ -155,10 +153,10 @@
     $('#s-hub').innerHTML = `<div class="hub"><div class="badge">${Art.face(FACES[s.face] || FACES[0])}<div><h2>${esc(s.nick || 'Chưa có tên')}</h2><p>${done >= 7 ? 'Hết thử việc' : 'Nhân viên thử việc'}</p></div>
         <div class="nums"><div><b>${num(Store.story(s))}</b><span>Điểm cốt truyện</span></div><div><b>${num(s.endless)}</b><span>Ca vô tận</span></div></div>
         <div class="row"><button class="link" data-a="profile">Sửa thẻ</button><button class="link" data-a="settings">Cài đặt</button>${Store.mode === 'server' ? `<button class="link" data-a="${Store.user ? 'logout' : 'auth'}">${Store.user ? 'Đăng xuất' : 'Đăng nhập'}</button>` : ''}<button class="link" data-a="title">Trang bìa</button></div></div>
-      <div><h1>Bảng chấm công</h1><p class="lead">${nx ? `Chọn đêm ${nx} để ${done ? 'trực tiếp' : 'bắt đầu'}. Chơi lại đêm cũ để đổi lựa chọn hoặc nâng điểm.` : 'Bạn đã xong bảy đêm. Chơi lại để tìm các kết thúc khác.'}</p><p class="small" ${Store.error ? 'style="font-weight:700"' : ''}>${esc(whoText())}</p>
+      <div><h1>Bảng chấm công</h1>${Store.error ? `<p class="err">${esc(Store.error)}</p>` : ''}
       <div class="cards">${NIGHTS.map((n, i) => { const k = i + 1, r = s.nights[k]; return `<button class="card ${k === nx ? 'next' : ''}" data-n="${k}" ${open(k) ? '' : 'disabled'}><b>Đêm ${k}</b><span>${open(k) ? n.title : 'Chưa tới ca'}</span>${r ? `<span>${num(r.pts)} điểm</span><i aria-label="Hạng ${r.grade}">${r.grade}</i>` : ''}</button>`; }).join('')}</div>
-      <div class="wide"><div class="ticket ${eOpen ? '' : 'off'}"><h2>Ca vô tận</h2><p>${eOpen ? 'Khách đến không ngừng, có tính giờ. Bốn dấu hiệu bí ẩn đổi luật mỗi tuần, và chỉ người chơi khác mới có thể mách bạn.' : 'Mở khi bạn trực xong đêm 3.'}</p>${eOpen ? `<button class="btn" data-a="endless">Vào ca${s.endless ? `, kỷ lục ${num(s.endless)}` : ''}</button>` : ''}</div>
-      <div class="ticket two"><h2>Ca đôi</h2><p>Trực cùng một người bạn. Mỗi người thấy một nửa manh mối, cùng làm việc trong quầy.</p><button class="btn" data-a="duo">Chơi hai người${s.duo ? `, kỷ lục ${num(s.duo)}` : ''}</button></div>
+      <div class="wide"><div class="ticket ${eOpen ? '' : 'off'}"><h2>Ca vô tận</h2><p>${eOpen ? 'Có tính giờ' : 'Mở sau đêm 3'}</p>${eOpen ? `<button class="btn" data-a="endless">Vào ca${s.endless ? `, kỷ lục ${num(s.endless)}` : ''}</button>` : ''}</div>
+      <div class="ticket two"><h2>Ca đôi</h2><button class="btn" data-a="duo">Chơi hai người${s.duo ? `, kỷ lục ${num(s.duo)}` : ''}</button></div>
       <div class="board"><button data-a="how">Cách chơi</button><button data-a="board">Bảng xếp hạng</button><button data-a="book">Cẩm nang đời thật <span>${s.book.length}/7</span></button><button data-a="ends">Các kết thúc <span>${s.endings.length}/4</span></button><button data-a="hist">Lịch sử ca trực <span>${s.history.length}</span></button></div></div>
       </div></div>`;
     $('#s-hub').onclick = e => {
@@ -170,28 +168,28 @@
   async function board(kind) {
     const L = { story: 'Cốt truyện', endless: 'Ca vô tận', duo: 'Ca đôi' };
     const tabs = `<div class="tabs" role="tablist">${Object.entries(L).map(([k, t]) => `<button role="tab" aria-selected="${k === kind}" data-k="${k}">${t}</button>`).join('')}</div>`;
-    const b = dialog('Bảng xếp hạng', tabs + '<p id="lbW">Đang chép bảng…</p>');
+    const b = dialog('Bảng xếp hạng', tabs + '<p id="lbW">Đang tải…</p>');
     const bind = () => b.querySelectorAll('[data-k]').forEach(t => t.onclick = () => board(t.dataset.k)); bind();
     let rows, fail; const my = ++board.n;
     try { rows = await Promise.race([Store.top(kind), wait(10000).then(() => { throw 0; })]); } catch { fail = 1; }
     if (my !== board.n || !$('#dlg').open) return;
-    b.innerHTML = tabs + (fail ? '<p class="err">Chưa tải được bảng xếp hạng. Đóng rồi mở lại để thử lần nữa.</p>' : rows.length ? `<ol class="lb">${rows.map((r, i) => `<li class="${r.me ? 'me' : ''}"><span>${i + 1}</span>${Art.face(FACES[r.face] || FACES[0])}<b>${esc(r.nick)}<small>${kind === 'story' ? `${+r.nights || 0} đêm, ${+r.endings || 0} kết thúc` : kind === 'duo' ? `trực cùng ${esc(String(r.mate || 'đồng nghiệp').slice(0, 16))}` : `chuỗi dài nhất ${+r.streak || 0}`}</small></b><span>${num(r[kind])}</span></li>`).join('')}</ol>` : `<p>Chưa ai có điểm ${L[kind].toLowerCase()}. Trực xong một ca là bạn đứng đầu bảng.</p>`) + (Store.mode === 'guest' ? '<p class="small">Bạn đang chơi thử, nên bảng này chỉ có điểm của bạn.</p>' : '');
+    b.innerHTML = tabs + (fail ? '<p class="err">Chưa tải được. Thử lại sau.</p>' : rows.length ? `<ol class="lb">${rows.map((r, i) => `<li class="${r.me ? 'me' : ''}"><span>${i + 1}</span>${Art.face(FACES[r.face] || FACES[0])}<b>${esc(r.nick)}<small>${kind === 'story' ? `${+r.nights || 0} đêm, ${+r.endings || 0} kết thúc` : kind === 'duo' ? `trực cùng ${esc(String(r.mate || 'đồng nghiệp').slice(0, 16))}` : `chuỗi dài nhất ${+r.streak || 0}`}</small></b><span>${num(r[kind])}</span></li>`).join('')}</ol>` : '<p>Chưa có ai.</p>');
     bind();
   }
   board.n = 0;
-  const page = (p, h = 'h2') => `<${h}>${p.t}</${h}><small>Từ câu chuyện: ${p.from}</small><ul>${p.b.map(x => `<li>${x}</li>`).join('')}</ul><p class="quote">“${p.say}”</p><button class="link" data-copy="${esc(p.say)}">Sao chép câu này</button>`;
+  const page = (p, h = 'h2') => `<${h}>${p.t}</${h}><small>Từ câu chuyện: ${p.from}</small><ul>${p.b.map(x => `<li>${x}</li>`).join('')}</ul><p class="quote">“${p.say}”</p><button class="link" data-copy="${esc(p.say)}">Sao chép</button>`;
   document.addEventListener('click', async e => { const b = e.target.closest('[data-copy]'); if (!b) return; try { await navigator.clipboard.writeText(b.dataset.copy); b.textContent = 'Đã sao chép'; } catch { b.textContent = 'Trình duyệt không cho sao chép'; } });
   function book() {
     const got = BOOK.map((p, i) => S().book.includes(i + 1) ? p : null), all = got.filter(Boolean);
     const txt = 'NỘI QUY ĐỜI THẬT\n\n' + all.map(p => `${p.t}\n${p.b.map(x => '- ' + x).join('\n')}\nCâu mẫu: ${p.say}`).join('\n\n');
-    dialog('Nội quy đời thật', `${all.length ? `<div><button class="btn red" data-copy="${esc(txt)}">Sao chép ${all.length} trang</button></div>` : '<p>Trực xong mỗi đêm, bạn mở một trang cẩm nang về quyền của người mới đi làm.</p>'}
-      ${got.map((p, i) => p ? `<article class="page">${page(p, 'h3')}</article>` : `<p>Trang ${i + 1}: mở khi trực xong đêm ${i + 1}.</p>`).join('')}
-      <p class="small">Tóm tắt từ Bộ luật Lao động 2019, để tham khảo. Gặp tranh chấp cụ thể thì hỏi luật sư hoặc cơ quan lao động địa phương.</p>`);
+    dialog('Nội quy đời thật', `${all.length ? `<div><button class="btn red" data-copy="${esc(txt)}">Sao chép ${all.length} trang</button></div>` : ''}
+      ${got.map((p, i) => p ? `<article class="page">${page(p, 'h3')}</article>` : `<p>Trang ${i + 1}: mở sau đêm ${i + 1}</p>`).join('')}
+      <p class="small">Theo Bộ luật Lao động 2019, chỉ để tham khảo.</p>`);
   }
   function ends() { dialog('Các kết thúc', `<div class="ends">${Object.entries(ENDINGS).map(([k, v]) => S().endings.includes(k) ? `<div><h3>${v.t}</h3><p>${v.hint}</p></div>` : `<div class="no"><h3>Chưa tìm ra</h3><p>Gợi ý: ${v.hint}</p></div>`).join('')}</div>`); }
-  function hist() { const h = S().history; dialog('Lịch sử ca trực', h.length ? `<ul class="tally">${h.map(x => `<li><span>${x.night ? 'Đêm ' + x.night : 'Ca vô tận'}${x.duo ? ' với ' + esc(x.duo) : ''}, ${new Date(x.at).toLocaleString('vi-VN', { day: 'numeric', month: 'numeric', hour: '2-digit', minute: '2-digit' })}</span><b>${num(x.pts)} điểm, đúng ${x.ok}/${x.total}</b></li>`).join('')}</ul>` : '<p>Chưa có ca nào. Lịch sử sẽ ghi 20 ca gần nhất.</p>'); }
+  function hist() { const h = S().history; dialog('Lịch sử ca trực', h.length ? `<ul class="tally">${h.map(x => `<li><span>${x.night ? 'Đêm ' + x.night : 'Ca vô tận'}${x.duo ? ' với ' + esc(x.duo) : ''}, ${new Date(x.at).toLocaleString('vi-VN', { day: 'numeric', month: 'numeric', hour: '2-digit', minute: '2-digit' })}</span><b>${num(x.pts)} điểm, đúng ${x.ok}/${x.total}</b></li>`).join('')}</ul>` : '<p>Chưa có ca nào.</p>'); }
   function settings() {
-    const b = dialog('Cài đặt', `<label class="sw"><input type="checkbox" id="setSnd" ${set.sound ? 'checked' : ''}>Âm thanh</label><label class="sw"><input type="checkbox" id="setMus" ${set.music ? 'checked' : ''}>Nhạc nền</label><label class="sw"><input type="checkbox" id="setScr" ${set.scare ? 'checked' : ''}>Hiện nguyên hình ma quỷ và cảnh giật mình</label><p class="small">Phím tắt trong ca: 1 trả đồ, 2 từ chối, 3 bấm chuông, L soi đèn, phím cách để bỏ qua chữ chạy.</p>`);
+    const b = dialog('Cài đặt', `<label class="sw"><input type="checkbox" id="setSnd" ${set.sound ? 'checked' : ''}>Âm thanh</label><label class="sw"><input type="checkbox" id="setMus" ${set.music ? 'checked' : ''}>Nhạc nền</label><label class="sw"><input type="checkbox" id="setScr" ${set.scare ? 'checked' : ''}>Cảnh giật mình</label><p class="small keys2"><kbd>1</kbd> Trả đồ <kbd>2</kbd> Từ chối <kbd>3</kbd> Chuông <kbd>L</kbd> Soi đèn <kbd>Cách</kbd> Bỏ qua</p>`);
     b.onchange = () => { set.sound = $('#setSnd').checked; set.music = $('#setMus').checked; Sound.music(set.music); set.scare = $('#setScr').checked; Store.LS.set('set', set); Sound.boot(); Sound.set(set.sound); sndBtn(); if (scr === 'title') lurk(); };
   }
   const ico = d => `<svg viewBox="0 0 24 24" width="24" height="24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">${d}</svg>`;
@@ -214,17 +212,17 @@
   }
   async function startEndless() {
     const w = Story.week(); let ns = [], fail;
-    cut('<h2>Ca vô tận</h2><p class="ln">Đang tìm lời người trước để lại…</p>');
+    cut('<h2>Ca vô tận</h2><p class="ln">Đang tải…</p>');
     try { ns = await Promise.race([Store.notes(w), wait(8000).then(() => { throw 0; })]); } catch { fail = 1; }
     ns = ns.filter(n => !n.me); const show2 = [];
     for (const s of Object.keys(SIGNS).sort(() => Math.random() - .5)) { const c = ns.filter(n => n.sign === s); if (c.length && show2.length < 3) show2.push(c[Math.floor(Math.random() * c.length)]); }
-    const v = await cut(`<h2>Ca vô tận</h2><p class="ln">Mọi quy tắc thật vẫn đúng. Hôm nay là ngày ${Story.DATE}. Sai năm lần là hết ca.</p><p class="ln">Tuần này có bốn dấu hiệu không nằm trong nội quy: khách ${Object.values(SIGNS).join(', ')}. Mỗi dấu hiệu có một cách xử lý riêng, đổi vào thứ Hai.</p>
-      ${show2.length ? `<p class="ln">Người trước để lại lời. Có thể họ nói thật, có thể không.</p>${show2.map(noteHtml).join('')}` : `<p class="ln">${fail ? 'Chưa tải được lời người trước để lại.' : 'Tuần này chưa ai để lại lời nào. Bạn sẽ là người đi trước.'}</p>`}
+    const v = await cut(`<h2>Ca vô tận</h2><p class="ln">Hôm nay là ngày ${Story.DATE}. Sai năm lần là hết ca.</p><p class="ln">Dấu hiệu lạ tuần này: khách ${Object.values(SIGNS).join(', ')}.</p>
+      ${show2.length ? `<p class="ln">Lời người trước để lại, chưa chắc là thật:</p>${show2.map(noteHtml).join('')}` : ''}
       <div class="row"><button class="btn red" data-go="1">Vào ca</button><button class="btn green" data-go="0">Về bảng chấm công</button></div>`);
     if (v === '0') return hub();
     begin({ mode: 'endless', night: 0, f: {}, notes: show2, votes: {}, seen: [], week: w });
   }
-  const noteHtml = n => `<div class="note">“Khách ${SIGNS[n.sign]} thì ${ACTS[n.act]}.”<small>${esc(n.nick)} viết. Đã cứu ${n.saved} người, hại ${n.hurt} người.</small></div>`;
+  const noteHtml = n => `<div class="note">“Khách ${SIGNS[n.sign]} thì ${ACTS[n.act]}.”<small>${esc(n.nick)} viết. Cứu ${n.saved}, hại ${n.hurt}.</small></div>`;
 
   function begin(o) {
     run = { i: 0, mem: 5, pts: 0, streak: 0, best: 0, ok: 0, total: 0, batt: o.duo ? 5 : o.mode === 'story' ? NIGHTS[o.night - 1].q.length + 3 : 6, full: o.duo ? 5 : 0, pq: 0, seenR: [], marked: [], lost: 0, ...o };
@@ -263,7 +261,7 @@
       const r = RULES[k]; if (r.print) return `<li class="rule print"><b>In</b><span>${r.t}</span></li>`;
       const cutd = run.mode === 'story' && struck().includes(k), his = cutd && !S().struck.includes(k), seen = run.seenR.includes(k);
       return `<li class="rule ${cutd ? 'cut' : ''} ${seen ? (r.fake ? 'float' : 'press') : ''}"><b>${r.n}</b><span style="font-family:'${r.font}',cursive">${r.t}</span><small>${r.by === 'không ký tên' ? r.by : 'ký: ' + r.by}</small>${seen ? `<em>${r.fake ? 'Mực nằm hờ trên mặt giấy.' : 'Nét chữ lún sâu xuống giấy.'}</em>` : ''}${st ? `<div class="rb">${seen ? '' : `<button data-soi="${k}" ${run.batt ? '' : 'disabled'}>Soi chữ (1 pin)</button>`}<button data-cut="${k}" ${his ? 'disabled' : ''}>${his ? 'Đồng nghiệp đã gạch' : cutd ? 'Bỏ gạch' : 'Gạch bỏ'}</button></div>` : ''}</li>`;
-    }).join('')}</ol>${run.mode === 'endless' ? `<h3>Lời người trước để lại</h3>${run.notes.length ? run.notes.map(n => `<li class="rule"><b>?</b><span style="font-family:var(--pen)">Khách ${SIGNS[n.sign]} thì ${ACTS[n.act]}.</span><small>${esc(n.nick)}: cứu ${n.saved}, hại ${n.hurt}</small></li>`).join('') : '<p class="small">Tuần này chưa có lời nào.</p>'}` : ''}<h3>Khi có nhiều dấu hiệu</h3><p class="small">Dấu hiệu không phải người luôn xét trước, rồi mới tới thẻ đỏ, tiền cọc và phiếu. Mặt mũi đáng sợ không phải là dấu hiệu.</p>${run.duo ? '<h3>In thêm cho ca đôi</h3><p class="small">Tin nhắn ghi 02:17 không phải của đồng nghiệp. Người thật gõ tường ba tiếng. Nghe hai tiếng thì đừng gõ lại.</p>' : ''}<button class="link" data-how>Xem lại cách chơi</button>`;
+    }).join('')}</ol>${run.mode === 'endless' ? `<h3>Lời người trước để lại</h3>${run.notes.length ? run.notes.map(n => `<li class="rule"><b>?</b><span style="font-family:var(--pen)">Khách ${SIGNS[n.sign]} thì ${ACTS[n.act]}.</span><small>${esc(n.nick)}: cứu ${n.saved}, hại ${n.hurt}</small></li>`).join('') : '<p class="small">Chưa có.</p>'}` : ''}<h3>Thứ tự xét</h3><p class="small">Không phải người, thẻ đỏ, tiền cọc, phiếu. Mặt đáng sợ không tính là dấu hiệu.</p>${run.duo ? '<h3>Ca đôi</h3><p class="small">Tin nhắn ghi 02:17 không phải của đồng nghiệp. Người thật gõ tường ba tiếng. Nghe hai tiếng thì đừng gõ lại.</p>' : ''}<button class="link" data-how>Cách chơi</button>`;
     $('#rulesPane').innerHTML = html; if ($('#dlg').open && $('#dlgB').classList.contains('papery')) { $('#dlgB').innerHTML = `<div class="sheet" style="padding:8px 0">${html}</div>`; }
   }
   document.addEventListener('click', e => {
@@ -476,7 +474,7 @@
 
   /* ---------- kết ca ---------- */
   function forget() {
-    show('result'); const k = run.night; $('#s-result').innerHTML = `<div class="end"><h1>Bạn quên mất mình đến đây làm gì</h1><p>Năm ký ức đã nằm trong kho, mỗi thứ một cái thẻ. Sáng mai có người mới đến nhận việc.</p><p>Bạn xử lý đúng ${run.ok}/${run.total} khách. Gợi ý: soi đèn khi thấy lạ, và so từng dòng trên phiếu với sổ.</p><div class="row"><button class="btn red" id="r1">Trực lại đêm ${k}</button><button class="btn green" id="r2">Về bảng chấm công</button></div></div>`;
+    show('result'); const k = run.night; $('#s-result').innerHTML = `<div class="end"><h1>Bạn quên mất mình đến đây làm gì</h1><p>Năm ký ức đã nằm trong kho, mỗi thứ một cái thẻ. Sáng mai có người mới đến nhận việc.</p><p>Đúng ${run.ok}/${run.total} khách</p><div class="row"><button class="btn red" id="r1">Trực lại đêm ${k}</button><button class="btn green" id="r2">Về bảng chấm công</button></div></div>`;
     const two = run.duo; if (two) { $('#r1').textContent = 'Về phòng chờ'; play = null; } $('#r1').onclick = two ? duoOpen : () => startNight(k); $('#r2').onclick = hub; run = null; specter('grin'); Sound.play('fail');
   }
   function finish(ending) {
@@ -489,13 +487,13 @@
     Store.LS.del('run');
     Store.commit(s => { if (!old || pts > old.pts) s.nights[k] = { pts, grade, ok: r.ok, total: r.total }; s.nf[k] = r.f; if (newP) s.book.push(k); if (newE) s.endings.push(ending); s.history = [{ at: Date.now(), night: k, ...(r.duo ? { duo: r.mate } : {}), pts, ok: r.ok, total: r.total }, ...s.history].slice(0, 20); });
     const showRes = () => {
-      show('result'); Sound.play(ending ? 'click' : 'win'); $('#s-result').innerHTML = `<div class="res"><div><h1>Hết ca đêm ${k}</h1><p class="big" aria-label="Hạng ${grade}">${grade}</p><ul class="tally">${items.map(x => `<li><span>${x[0]}</span><b>${num(x[1])}</b></li>`).join('')}<li><span>Tổng điểm đêm này</span><b>${num(pts)}</b></li></ul>${old && pts <= old.pts ? `<p>Kỷ lục của đêm này vẫn là ${num(old.pts)}.</p><br>` : ''}<div class="row">${r.duo ? '<button class="btn red" id="r1">Về phòng chờ</button>' : k < 7 ? `<button class="btn red" id="r1">Đêm ${k + 1}</button>` : ''}<button class="btn green" id="r2">Về bảng chấm công</button></div></div><article class="page">${page(BOOK[k - 1])}</article></div>`;
+      show('result'); Sound.play(ending ? 'click' : 'win'); $('#s-result').innerHTML = `<div class="res"><div><h1>Hết ca đêm ${k}</h1><p class="big" aria-label="Hạng ${grade}">${grade}</p><ul class="tally">${items.map(x => `<li><span>${x[0]}</span><b>${num(x[1])}</b></li>`).join('')}<li><span>Tổng điểm đêm này</span><b>${num(pts)}</b></li></ul>${old && pts <= old.pts ? `<p>Kỷ lục: ${num(old.pts)}</p><br>` : ''}<div class="row">${r.duo ? '<button class="btn red" id="r1">Về phòng chờ</button>' : k < 7 ? `<button class="btn red" id="r1">Đêm ${k + 1}</button>` : ''}<button class="btn green" id="r2">Về bảng chấm công</button></div></div><article class="page">${page(BOOK[k - 1])}</article></div>`;
       if ($('#r1')) $('#r1').onclick = r.duo ? duoOpen : () => startNight(k + 1); $('#r2').onclick = hub;
     };
     run = null; $('#stage').classList.remove('here'); $('#stage').classList.add('shut'); Sound.play('shutter');
     if (!ending) return setTimeout(showRes, 1100);
     const E = ENDINGS[ending];
-    setTimeout(() => { Sound.play('end'); show('result'); $('#s-result').innerHTML = `<div class="poster">${Art.title()}</div><div class="end">${Art.item({ ve: 'lunch', lai: 'name', doi: 'you', dot: 'cage' }[ending])}<h1>${E.t}</h1><p>${E.d}</p>${newE ? '<p>Kết thúc mới, cộng 500 điểm cốt truyện.</p>' : ''}<button class="btn red" id="r0">Xem kết quả</button></div>`; $('#r0').onclick = showRes; }, 1100);
+    setTimeout(() => { Sound.play('end'); show('result'); $('#s-result').innerHTML = `<div class="poster">${Art.title()}</div><div class="end">${Art.item({ ve: 'lunch', lai: 'name', doi: 'you', dot: 'cage' }[ending])}<h1>${E.t}</h1><p>${E.d}</p>${newE ? '<p>Kết thúc mới: +500 điểm</p>' : ''}<button class="btn red" id="r0">Xem kết quả</button></div>`; $('#r0').onclick = showRes; }, 1100);
   }
   function finishEndless() {
     const r = run, two = r.duo, rec = r.pts > ((two ? S().duo : S().endless) || 0); run = null; Store.LS.del('run'); if (two) play = null;
@@ -505,10 +503,10 @@
     show('result'); $('#s-result').innerHTML = `<div class="res"><div><h1>${rec ? 'Kỷ lục mới' : 'Hết ca'}</h1>${two ? `<p>Trực cùng ${esc(r.mate)}</p>` : ''}<p class="big">${num(r.pts)}</p><ul class="tally"><li><span>Xử lý đúng</span><b>${r.ok}/${r.total} khách</b></li><li><span>Chuỗi dài nhất</span><b>${r.best}</b></li><li><span>Kỷ lục của bạn</span><b>${num(two ? S().duo : S().endless)}</b></li></ul>
       ${vs.map(n => `<div class="note" style="margin-bottom:10px">Lời của ${esc(n.nick)} là ${r.votes[n.id] > 0 ? 'thật' : 'dối'}.<small>Khách ${SIGNS[n.sign]} thì ${ACTS[Story.law(n.sign, r.week)]}.</small></div>`).join('')}
       <div class="row"><button class="btn red" id="r1">${two ? 'Về phòng chờ' : 'Trực ca nữa'}</button><button class="btn green" id="r3">Bảng xếp hạng</button><button class="btn green" id="r2">Bảng chấm công</button></div></div>
-      <div class="page"><h2>Để lại lời cho người sau</h2><p>Lời này hiện trong ca của người chơi khác đến hết tuần. Nói thật hay nói dối là quyền của bạn. ${r.seen.length ? `Ca vừa rồi bạn đã gặp khách ${r.seen.map(s => SIGNS[s]).join(', ')}.` : 'Ca vừa rồi bạn chưa gặp dấu hiệu bí ẩn nào.'}</p><br>
-      <label>Khách<select id="nSign">${Object.entries(SIGNS).map(([k, t]) => `<option value="${k}" ${k === r.seen.at(-1) ? 'selected' : ''}>${t}</option>`).join('')}</select></label><br><label>thì<select id="nAct">${Object.entries(ACTS).map(([k, t]) => `<option value="${k}">${t}</option>`).join('')}</select></label><br><button class="btn red" id="nSend" ${Store.online ? '' : 'disabled'}>Viết vào nội quy</button><p class="small" id="nMsg" role="status" style="margin-top:12px">${Store.online ? 'Mỗi tuần một lời cho mỗi dấu hiệu, viết lại sẽ thay lời cũ.' : 'Cần đăng nhập để người chơi khác đọc được lời của bạn.'}</p></div></div>`;
+      <div class="page"><h2>Để lại lời cho người sau</h2><p>Nói thật hay nói dối tuỳ bạn.${r.seen.length ? ` Vừa gặp: khách ${r.seen.map(s => SIGNS[s]).join(', ')}.` : ''}</p><br>
+      <label>Khách<select id="nSign">${Object.entries(SIGNS).map(([k, t]) => `<option value="${k}" ${k === r.seen.at(-1) ? 'selected' : ''}>${t}</option>`).join('')}</select></label><br><label>thì<select id="nAct">${Object.entries(ACTS).map(([k, t]) => `<option value="${k}">${t}</option>`).join('')}</select></label><br><button class="btn red" id="nSend" ${Store.online ? '' : 'disabled'}>Viết vào nội quy</button><p class="small" id="nMsg" role="status" style="margin-top:12px">${Store.online ? '' : 'Cần đăng nhập.'}</p></div></div>`;
     $('#r1').onclick = two ? duoOpen : startEndless; $('#r2').onclick = hub; $('#r3').onclick = () => board(two ? 'duo' : 'endless');
-    $('#nSend').onclick = async () => { const b = $('#nSend'); b.disabled = true; try { await Store.leave(r.week, $('#nSign').value, $('#nAct').value); $('#nMsg').textContent = 'Đã viết. Người trực sau sẽ đọc được.'; Sound.play('paper'); } catch { $('#nMsg').textContent = 'Chưa gửi được. Bấm lại để thử lần nữa.'; } b.disabled = false; };
+    $('#nSend').onclick = async () => { const b = $('#nSend'); b.disabled = true; try { await Store.leave(r.week, $('#nSign').value, $('#nAct').value); $('#nMsg').textContent = 'Đã viết.'; Sound.play('paper'); } catch { $('#nMsg').textContent = 'Chưa gửi được. Thử lại nhé.'; } b.disabled = false; };
   }
 
   /* ========== ca đôi ==========
@@ -620,7 +618,7 @@
     const T = Tasks.LIST, kind = Tasks.mix(Duo.rng(run.seed | 0), Tasks.kinds)[Math.floor(run.i / (run.mode === 'endless' ? 3 : 2)) % Tasks.kinds.length], K = T[kind], r = seeded(run.i + 900), d = K.make(r);
     const p = (r() < .5) === Duo.host1 ? 'a' : 'b', t = token, m = { p: 0 }; cur = null; empty(); takeSeat('both', 1); blankDesk(); busy = false; Duo.set({ tk: null, tp: 0 });
     const box = $('#task'); box.className = 'k-' + kind; box.innerHTML = '<img class="near" alt=""><div id="tU"></div>'; box.hidden = false; $('#s-game').classList.add('tasking'); Ghost.load('grin').then(u => { const i = box.querySelector('.near'); if (u && i && !calm()) i.src = u; });
-    say(K.t, K[p]); typing?.stop(); $('#docs').innerHTML = `<div class="job"><h3>${K.t}</h3><p>${K[p]}</p><p>Xong việc: mỗi người thêm một viên pin và 80 điểm. Hết giờ: cả hai mất một ký ức.</p></div>`; Sound.play(kind === 'door' ? 'thud' : kind === 'fuse' ? 'spark' : 'breath'); flash(K.t);
+    say(K.t, K[p]); typing?.stop(); $('#docs').innerHTML = `<div class="job"><h3>${K.t}</h3><p>${K[p]}</p><p>Xong: +1 pin, +80 điểm. Hết giờ: mất 1 ký ức.</p></div>`; Sound.play(kind === 'door' ? 'thud' : kind === 'fuse' ? 'spark' : 'breath'); flash(K.t);
     let me = null; const see = K.ui($('#tU'), d, p, { mate: mate(), say: x => say(K.t, x), send: v => { me = v; Duo.set({ tk: { i: run.i, v } }); } });
     ask([], k => {
       clearInterval(clockT); $('#timer').hidden = true; chore = null; box.hidden = true; box.innerHTML = ''; $('#s-game').classList.remove('tasking'); chips();
@@ -647,43 +645,42 @@
     if (!lostT) lostT = setTimeout(() => { if (play && Duo.live && !Duo.on) gone(Duo.link ? `Mất tín hiệu của ${Duo.mate?.nick || 'đồng nghiệp'}` : 'Bạn đang mất mạng', 1); }, 4000);
   }
   function gone(title, soft) {
-    if (!play) { if (scr === 'duo' && !Duo.live) { duoDoor('Phòng đã đóng. Mở phòng mới hoặc nhập mã khác.'); } return; }
+    if (!play) { if (scr === 'duo' && !Duo.live) { duoDoor('Phòng đã đóng.'); } return; }
     if (!soft) { clearTimeout(lostT); lostT = 0; } if ($('#dlg').open && $('#dlgB').classList.contains('lost') && !soft === !$('#dlgB').classList.contains('soft')) return;
     const inG = scr === 'game' && run?.duo, end = inG && run.mode === 'endless';
-    const b = dialog(title, `<p>${soft ? 'Ca đang tạm dừng và tự nối lại khi có tín hiệu. Nếu đợi lâu, bạn có thể tự quyết.' : 'Ca này không còn đủ hai người.'}</p><div class="row">${!inG ? '' : end ? '<button class="btn red" id="g1">Chốt điểm ca này</button>' : '<button class="btn red" id="g1">Trực tiếp một mình</button>'}<button class="btn green" id="g2">Bỏ ca</button></div>`, 'lost' + (soft ? ' soft' : ''));
+    const b = dialog(title, `<p>${soft ? 'Đang nối lại…' : 'Không còn đủ hai người.'}</p><div class="row">${!inG ? '' : end ? '<button class="btn red" id="g1">Chốt điểm ca này</button>' : '<button class="btn red" id="g1">Trực tiếp một mình</button>'}<button class="btn green" id="g2">Bỏ ca</button></div>`, 'lost' + (soft ? ' soft' : ''));
     if ($('#g1')) $('#g1').onclick = () => { close(); play = null; Duo.leave(); if (end) finishEndless(); else goSolo(); };
     b.querySelector('#g2').onclick = () => { close(); play = null; run = null; Store.LS.del('run'); Duo.leave(); hub(); };
   }
   function goSolo() { pend = null; waits = []; run.duo = 0; run.full = 0; if (chore) { chore = null; $('#task').hidden = true; $('#task').innerHTML = ''; $('#s-game').classList.remove('tasking'); run.done = 1; } takeSeat('all'); rules(); if (run.done) next(); else step(); }
 
   /* phòng chờ */
-  const SEATS = () => `<div class="seats"><div><svg viewBox="0 0 120 90" aria-hidden="true"><path d="M0,68h120v22H0Z" fill="#8a4a2c"/><path d="M0,66h120v5H0Z" fill="#d49a68"/><circle cx="60" cy="34" r="17" fill="#e2b48f"/><path d="M41,34q-2,-24 19,-24t19,24q-6,-13 -19,-13t-19,13Z" fill="#1d1210"/><path d="M34,68q2,-18 26,-18t26,18Z" fill="#cf3b2d"/><path d="M96,58l16,-8 4,8 -16,8Z" fill="#e0b050"/><path d="M96,58 70,40 74,30 100,66Z" fill="#ffe9a8" opacity=".55"/></svg><h3>Ngoài quầy</h3><p>Thấy mặt khách và bàn tay, cầm phiếu và đèn pin. Đèn soi được mắt, không soi được tường sau.</p></div>
-    <div><svg viewBox="0 0 120 90" aria-hidden="true"><rect x="8" y="8" width="64" height="46" rx="4" fill="#0b1413"/><rect x="13" y="13" width="54" height="36" fill="#9fb8a6"/><path d="M30,49q0,-14 10,-15 -6,-14 4,-15t6,15q10,1 10,15Z" fill="#26332f"/><path d="M13,20h54M13,28h54M13,36h54M13,44h54" stroke="#0b1413" opacity=".35"/><path d="M36,54h8v10h-8Z" fill="#0b1413"/><path d="M60,58h52v26H60Z" fill="#e3efdc"/><path d="M66,66h40M66,73h40M66,80h24" stroke="#14564b" stroke-width="2"/></svg><h3>Trong kho</h3><p>Giữ sổ quầy, tờ nội quy và camera. Chỉ camera mới thấy khách có bóng trên tường hay không.</p></div></div>`;
+  const SEATS = () => `<div class="seats"><div><svg viewBox="0 0 120 90" aria-hidden="true"><path d="M0,68h120v22H0Z" fill="#8a4a2c"/><path d="M0,66h120v5H0Z" fill="#d49a68"/><circle cx="60" cy="34" r="17" fill="#e2b48f"/><path d="M41,34q-2,-24 19,-24t19,24q-6,-13 -19,-13t-19,13Z" fill="#1d1210"/><path d="M34,68q2,-18 26,-18t26,18Z" fill="#cf3b2d"/><path d="M96,58l16,-8 4,8 -16,8Z" fill="#e0b050"/><path d="M96,58 70,40 74,30 100,66Z" fill="#ffe9a8" opacity=".55"/></svg><h3>Ngoài quầy</h3><p>Thấy khách. Giữ phiếu và đèn pin.</p></div>
+    <div><svg viewBox="0 0 120 90" aria-hidden="true"><rect x="8" y="8" width="64" height="46" rx="4" fill="#0b1413"/><rect x="13" y="13" width="54" height="36" fill="#9fb8a6"/><path d="M30,49q0,-14 10,-15 -6,-14 4,-15t6,15q10,1 10,15Z" fill="#26332f"/><path d="M13,20h54M13,28h54M13,36h54M13,44h54" stroke="#0b1413" opacity=".35"/><path d="M36,54h8v10h-8Z" fill="#0b1413"/><path d="M60,58h52v26H60Z" fill="#e3efdc"/><path d="M66,66h40M66,73h40M66,80h24" stroke="#14564b" stroke-width="2"/></svg><h3>Trong kho</h3><p>Giữ sổ, nội quy và camera soi bóng.</p></div></div>`;
   function duoOpen() {
     if (!S().nick) return profile(duoOpen); play = null;
     if (Duo.live) { show('duo'); return lobby(); } duoDoor();
   }
   function duoDoor(msg = '', code = '') {
-    show('duo'); door = 1; $('#duoB').innerHTML = `<div class="lob"><div><h1>Ca đôi</h1><p>Hai người, một quầy, mỗi người chỉ thấy một nửa. Phải nói cho nhau nghe thì mới biết ai là khách, ai là quỷ.</p>
-      ${Store.mode === 'claude-wait' ? '<p>Đang mở sổ nhân viên…</p>' : Duo.can() ? `<div class="door"><button class="btn red" id="dNew">Mở phòng mới</button><form id="dF"><label>Có mã phòng rồi<input id="dCode" maxlength="5" autocomplete="off" autocapitalize="characters" spellcheck="false" placeholder="5 ký tự" value="${esc(code)}"></label><button class="btn green">Vào phòng</button></form></div>` : `<p class="err">${Store.cloud ? 'Chưa nối được tới database, nên chỉ chơi một mình được. Thử tải lại trang.' : 'Bản này đang chạy không có máy chủ, nên chỉ chơi một mình được.'}</p>`}
+    show('duo'); door = 1; $('#duoB').innerHTML = `<div class="lob"><div><h1>Ca đôi</h1>
+      ${Store.mode === 'claude-wait' ? '<p>Đang tải…</p>' : Duo.can() ? `<div class="door"><button class="btn red" id="dNew">Tạo phòng</button><form id="dF"><label>Mã phòng<input id="dCode" maxlength="5" autocomplete="off" autocapitalize="characters" spellcheck="false" placeholder="5 ký tự" value="${esc(code)}"></label><button class="btn green">Vào phòng</button></form></div>` : `<p class="err">${Store.cloud ? 'Chưa nối được máy chủ. Tải lại trang nhé.' : 'Không có máy chủ, chỉ chơi một mình được.'}</p>`}
       <p class="wait" id="dWait" role="status"></p><p class="err" id="dErr" role="alert" ${msg ? '' : 'hidden'}>${esc(msg)}</p><button class="link" id="dBack">Về bảng chấm công</button></div>${SEATS()}</div>`;
     const run1 = async (f, say2) => { const bs = document.querySelectorAll('#duoB .btn'); bs.forEach(b => b.disabled = true); $('#dErr').hidden = true; $('#dWait').textContent = say2; try { await f(); door = 0; if (scr === 'duo') lobby(); } catch (e) { if (scr !== 'duo' || !$('#dErr')) return; $('#dWait').textContent = ''; $('#dErr').hidden = false; $('#dErr').textContent = e.message; bs.forEach(b => b.disabled = false); } };
     const card = () => ({ nick: S().nick, face: S().face, open: Object.keys(S().nights).length });
     if ($('#dNew')) $('#dNew').onclick = () => { Sound.boot(); Sound.play('click'); run1(() => Duo.host(card()), 'Đang mở phòng…'); };
-    if ($('#dF')) $('#dF').onsubmit = e => { e.preventDefault(); Sound.boot(); const c = $('#dCode').value.trim(); if (!/^[A-Za-z0-9]{5}$/.test(c)) { $('#dErr').hidden = false; $('#dErr').textContent = 'Mã phòng có đúng 5 ký tự, gồm chữ và số.'; return $('#dCode').focus(); } run1(() => Duo.join(c, card()), 'Đang tìm phòng…'); };
+    if ($('#dF')) $('#dF').onsubmit = e => { e.preventDefault(); Sound.boot(); const c = $('#dCode').value.trim(); if (!/^[A-Za-z0-9]{5}$/.test(c)) { $('#dErr').hidden = false; $('#dErr').textContent = 'Mã phòng gồm 5 ký tự.'; return $('#dCode').focus(); } run1(() => Duo.join(c, card()), 'Đang tìm phòng…'); };
     $('#dBack').onclick = hub;
   }
   let door = 0, want = null, lobH = '';
   function lobby() {
     if (door || !Duo.live) return; const m = Duo.mate && !Duo.mate.bye ? Duo.mate : null, h = Duo.host1, s = S(), done = n => n === 1 || s.nights[n - 1];
-    if (Duo.mate?.bye) { if (h) Duo.free(); else { Duo.leave(); return duoDoor('Người mở phòng đã rời đi. Mở phòng mới hoặc nhập mã khác.'); } }
+    if (Duo.mate?.bye) { if (h) Duo.free(); else { Duo.leave(); return duoDoor('Chủ phòng đã rời đi.'); } }
     if (want === null) want = Math.max(1, NIGHTS.findIndex((_, i) => !s.nights[i + 1]) + 1); const ready = m && Duo.on && m.lob;
     if (!Duo.me.lob || (h && Duo.me.plan)) Duo.set({ lob: 1, plan: null });
     const badge = (p, t) => `<div class="pb">${Art.face(FACES[p?.face] || FACES[0])}<b>${esc(String(p.nick || 'Không tên').slice(0, 16))}</b><span>${t}</span></div>`;
-    const html = `<div class="lob"><div><h1>Ca đôi</h1><p>${m ? 'Đủ hai người rồi.' : 'Đọc mã này cho người chơi cùng. Họ bấm Chơi hai người rồi nhập mã.'}</p>
-      <div class="code"><b aria-label="Mã phòng">${Duo.code}</b><button class="btn" data-copy="${Store.mode === 'server' ? esc(location.origin + location.pathname + '#ca-' + Duo.code) : Duo.code}">${Store.mode === 'server' ? 'Sao chép link mời' : 'Sao chép mã'}</button></div>
+    const html = `<div class="lob"><div><h1>Ca đôi</h1>      <div class="code"><b aria-label="Mã phòng">${Duo.code}</b><button class="btn" data-copy="${Store.mode === 'server' ? esc(location.origin + location.pathname + '#ca-' + Duo.code) : Duo.code}">${Store.mode === 'server' ? 'Sao chép link mời' : 'Sao chép mã'}</button></div>
       <div class="pbs">${badge(Duo.me, 'Bạn')}${m ? badge(m, !Duo.on ? 'Đang mất tín hiệu' : m.lob ? 'Đã vào phòng' : 'Đang xem kết quả') : '<div class="pb no"><i>?</i><b>Ghế trống</b><span>Đang đợi…</span></div>'}</div>
-      ${h ? `<h2>Trực ca nào?</h2><div class="pick">${NIGHTS.map((n, i) => `<button data-w="${i + 1}" aria-pressed="${want === i + 1}" ${done(i + 1) ? '' : 'disabled'}>Đêm ${i + 1}</button>`).join('')}<button data-w="0" aria-pressed="${want === 0}" ${s.nights[3] ? '' : 'disabled'}>Ca vô tận</button></div><p class="small">${s.nights[3] ? 'Điểm ca vô tận hai người có bảng xếp hạng riêng.' : 'Ca vô tận mở khi bạn trực xong đêm 3.'}</p><button class="btn red" id="dGo" ${ready ? '' : 'disabled'}>${ready ? 'Bắt đầu ca' : m ? `Đợi ${esc(m.nick)} quay lại` : 'Đợi người thứ hai'}</button>` : `<p class="wait">${m ? `${esc(m.nick)} đang chọn ca. Ca sẽ tự mở khi hai người sẵn sàng.` : 'Đang nối tới người mở phòng…'}</p>`}
+      ${h ? `<h2>Chọn ca</h2><div class="pick">${NIGHTS.map((n, i) => `<button data-w="${i + 1}" aria-pressed="${want === i + 1}" ${done(i + 1) ? '' : 'disabled'}>Đêm ${i + 1}</button>`).join('')}<button data-w="0" aria-pressed="${want === 0}" ${s.nights[3] ? '' : 'disabled'}>Ca vô tận</button></div>${s.nights[3] ? '' : '<p class="small">Ca vô tận mở sau đêm 3</p>'}<button class="btn red" id="dGo" ${ready ? '' : 'disabled'}>${ready ? 'Bắt đầu ca' : m ? `Đợi ${esc(m.nick)} quay lại` : 'Đợi người thứ hai'}</button>` : `<p class="wait">${m ? `${esc(m.nick)} đang chọn ca…` : 'Đang nối…'}</p>`}
       <div class="row"><button class="link" id="dHow">Cách chơi</button><button class="link" id="dOut">Rời phòng</button></div></div>${SEATS()}</div>`;
     if (html === lobH && $('#dOut')) return; lobH = html; $('#duoB').innerHTML = html;
     $('#duoB').querySelectorAll('[data-w]').forEach(b => b.onclick = () => { want = +b.dataset.w; Sound.play('click'); lobby(); });
@@ -697,24 +694,24 @@
     const o = { duo: 1, seed: p.seed, week: p.week, mate: Duo.mate?.nick || 'Đồng nghiệp' };
     const fresh = !knows('duo') && !S().duo; // lần đầu trực đôi: hai tờ hướng dẫn, chưa tính giờ, hai máy vẫn đợi nhau
     if (fresh) {
-      const skip = !S().nights[1] && await cut(`<h2>Cách chơi</h2>${Guide.basic()}<div class="row"><button class="btn red" data-go="1">Tiếp</button><button class="link" data-go="0">Bỏ qua hướng dẫn</button></div>`) === '0'; if (play !== p) return;
-      if (!skip) await cut(`<h2>Mỗi người một nửa</h2>${Guide.duo(SEATS())}<div class="row"><button class="btn red" data-go="1">Đã hiểu</button></div>`); if (play !== p) return; learnt('duo');
+      const skip = !S().nights[1] && await cut(`<h2>Cách chơi</h2>${Guide.basic()}<div class="row"><button class="btn red" data-go="1">Tiếp</button><button class="link" data-go="0">Bỏ qua</button></div>`) === '0'; if (play !== p) return;
+      if (!skip) await cut(`<h2>Hai người</h2>${Guide.duo(SEATS())}<div class="row"><button class="btn red" data-go="1">Đã hiểu</button></div>`); if (play !== p) return; learnt('duo');
     }
-    await cut(`<h2>${p.night ? 'Đêm ' + p.night + ', hai người' : 'Ca vô tận, hai người'}</h2><p class="ln">Bạn và ${mate()} mỗi người thấy một nửa. Cứ vài vị khách thì đổi chỗ.</p><p class="ln">Chọn giống nhau thì mới tính. Giữa ca sẽ có việc trong quầy phải làm cùng nhau.</p>
-      <p class="ln hand">Dòng in thêm cho ca đôi: tin nhắn ghi 02:17 không phải của đồng nghiệp. Người thật gõ tường ba tiếng. Nghe hai tiếng thì đừng gõ lại.</p><div class="row"><button class="btn red" data-go="1">Đã nhớ</button></div>`); if (play !== p) return;
+    await cut(`<h2>${p.night ? 'Đêm ' + p.night + ', hai người' : 'Ca vô tận, hai người'}</h2><p class="ln">Hai người chọn giống nhau mới tính. Vài khách lại đổi chỗ.</p>
+      <p class="ln hand">Tin nhắn ghi 02:17 không phải của đồng nghiệp. Người thật gõ tường ba tiếng. Nghe hai tiếng thì đừng gõ lại.</p><div class="row"><button class="btn red" data-go="1">Đã nhớ</button></div>`); if (play !== p) return;
     if (p.night) return startNight(p.night, o);
     let ns = []; try { ns = await Promise.race([Store.notes(p.week), wait(5000).then(() => [])]); } catch { }
     enterDuo({ mode: 'endless', night: 0, f: {}, notes: ns.filter(n => !n.me).sort(() => Math.random() - .5).slice(0, 3), votes: {}, seen: [], ...o });
   }
   async function enterDuo(o) {
-    const p = play; if (!p) return; Duo.set({ inn: p.g }); cut(`<h2>Đợi ${mate()}</h2><p class="ln">${mate()} đang đọc nốt tờ giới thiệu. Cửa quầy mở khi cả hai đã xong.</p>`);
+    const p = play; if (!p) return; Duo.set({ inn: p.g }); cut(`<h2>Đợi ${mate()}</h2>`);
     await until(() => Duo.mate?.inn === p.g); if (play === p) begin(o);
   }
   async function rejoin(r) {
-    dialog('Đang nối lại', `<p>Đang tìm ${esc(r.mate)} trong phòng…</p>`); play = { g: 0 }; const ok = await Duo.back(); close();
+    dialog('Đang nối lại', `<p>Đang tìm ${esc(r.mate)}…</p>`); play = { g: 0 }; const ok = await Duo.back(); close();
     if (ok) { run = r; play = { g: Duo.me.g }; lastG = Duo.me.g; seen = Duo.mate?.cn || 0; seenK = Duo.mate?.knock || 0; seenP = Duo.mate?.gave || 0; Duo.set({ ready: Math.max(Duo.me.ready || 0, r.i * 10) }); return open(); }
     play = null; const end = r.mode === 'endless';
-    const b = dialog('Phòng đã đóng', `<p>Không còn ai trong phòng này. ${end ? 'Điểm của ca vẫn giữ được.' : 'Bạn vẫn trực tiếp được một mình từ vị khách đang dở.'}</p><div class="row"><button class="btn red" id="g1">${end ? 'Chốt điểm ca này' : 'Trực một mình'}</button><button class="btn green" id="g2">Bỏ ca</button></div>`);
+    const b = dialog('Phòng đã đóng', `<p>Không còn ai trong phòng.</p><div class="row"><button class="btn red" id="g1">${end ? 'Chốt điểm ca này' : 'Trực một mình'}</button><button class="btn green" id="g2">Bỏ ca</button></div>`);
     b.querySelector('#g1').onclick = () => { close(); run = r; if (end) return finishEndless(); run.duo = 0; run.full = 0; open(); }; b.querySelector('#g2').onclick = () => { close(); Store.LS.del('run'); drawTitle(); };
   }
 
@@ -728,7 +725,7 @@ new ResizeObserver(frame).observe($('#stage'));
       const p = new DOMPoint(e.clientX, e.clientY).matrixTransform(m.inverse()); $('#torchG').setAttribute('transform', `translate(${p.x - 500},${p.y - 280})`);
     });
   }
-  $('#bExit').onclick = () => { if (run?.duo) { const b = dialog('Rời ca đôi?', `<p>${mate()} sẽ thấy bạn rời quầy, và ca này kết thúc với bạn.</p><div class="row"><button class="btn red" id="x1">Rời ca</button><button class="btn green" id="x2">Ở lại</button></div>`); b.querySelector('#x1').onclick = () => { close(); play = null; run = null; Store.LS.del('run'); Duo.leave(); hub(); }; b.querySelector('#x2').onclick = close; return; } const b = dialog('Rời quầy?', '<p>Ca này được giữ lại. Bạn có thể tiếp tục từ trang bìa, đúng vị khách đang dở.</p><div class="row"><button class="btn red" id="x1">Rời quầy</button><button class="btn green" id="x2">Ở lại</button></div>'); b.querySelector('#x1').onclick = () => { close(); run = null; show('title'); drawTitle(); }; b.querySelector('#x2').onclick = close; };
+  $('#bExit').onclick = () => { if (run?.duo) { const b = dialog('Rời ca đôi?', `<p>Ca này sẽ kết thúc.</p><div class="row"><button class="btn red" id="x1">Rời ca</button><button class="btn green" id="x2">Ở lại</button></div>`); b.querySelector('#x1').onclick = () => { close(); play = null; run = null; Store.LS.del('run'); Duo.leave(); hub(); }; b.querySelector('#x2').onclick = close; return; } const b = dialog('Rời quầy?', '<p>Ca này được lưu lại.</p><div class="row"><button class="btn red" id="x1">Rời quầy</button><button class="btn green" id="x2">Ở lại</button></div>'); b.querySelector('#x1').onclick = () => { close(); run = null; show('title'); drawTitle(); }; b.querySelector('#x2').onclick = close; };
   addEventListener('keydown', e => { // menu trang bìa: phím mũi tên và Enter
     if (scr !== 'title' || modal()) return; if (shutUp) { if (/^(Enter| |Arrow.*)$/.test(e.key) && !$('#gateBtn').hidden) { e.preventDefault(); openUp(); } return; } if (!/^(ArrowUp|ArrowDown|Enter)$/.test(e.key)) return;
     const l = [...$('#titleBtns').children], i = l.findIndex(x => x.classList.contains('on')); if (e.key === 'Enter') { if (document.activeElement === document.body) l[i]?.click(); return; }
