@@ -1,0 +1,1 @@
+{ "name": "ca-dem-that-lac", "version": "1.0.0", "private": true, "description": "Game kinh dị quy tắc: trực đêm ở quầy thất lạc", "main": "server.js", "scripts": { "start": "node server.js", "test": "node check-story.js" }, "engines": { "node": ">=22.5" } }
