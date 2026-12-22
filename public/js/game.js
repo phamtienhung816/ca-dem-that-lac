@@ -45,11 +45,22 @@
   }
   async function lurk() { // thứ nằm sau cửa cuốn: tắt "cảnh giật mình" trong Cài đặt thì nó không ra
     const g = $('#gap'); if (!g.firstChild) g.innerHTML = Art.gap(); document.querySelectorAll('#s-title .peek, #s-title .grip').forEach(e => { if (!set.scare) e.remove(); });
-    if (!set.scare) return g.parentNode.classList.remove('in'); if (lurk.on) return; lurk.on = 1;
+    if (!set.scare) return g.classList.remove('in'), g.parentNode.classList.remove('in'); if (lurk.on) return; lurk.on = 1;
     const [a, b] = await Promise.all([Ghost.load('grip'), Ghost.load('peek')]); lurk.on = 0; if (!a || !b || !set.scare || $('#s-title .grip')) return;
-    const im = (u, c) => { const i = new Image(); i.src = u; i.alt = ''; i.className = c; return i; }; g.append(im(b, 'peek')); $('.gate').append(im(a, 'grip'));
+    g.insertAdjacentHTML('beforeend', `<div class="peek"><div class="sway"><img src="${b}" alt=""><b class="eye idle"><i></i></b></div></div>`);
+    $('.gate').insertAdjacentHTML('beforeend', `<div class="grip" aria-hidden="true">${Ghost.GRIP.map((f, i) => `<i style="background-image:url(${a});background-position:${i / 12 * 100}% 0;left:${(f.x - 75) / 14}%;top:${f.y / 2.9}%;rotate:${f.a.toFixed(1)}deg;animation-duration:${f.h ? 11 : 8}s;animation-delay:${(f.h ? 5 + (6 - f.i) * .1 : 2.5 + f.i * .1).toFixed(1)}s"></i>`).join('')}</div>`);
     setTimeout(() => { $('#s-title').classList.add('in'); g.classList.add('in'); }, 60);
   }
+  // con mắt nhìn theo chuột; màn cảm ứng thì tự liếc, chạm vào đâu nhìn về đó một lúc
+  function look(x, y) {
+    const e = $('#s-title .eye'); if (!e) return; const r = e.getBoundingClientRect(), dx = x - r.left - r.width / 2, dy = y - r.top - r.height / 2, d = Math.hypot(dx, dy) || 1, k = d / (d + 90);
+    e.classList.remove('idle'); e.firstChild.style.transform = `translate(${(dx / d * k * 30).toFixed(1)}%,${(dy / d * k * 32).toFixed(1)}%)`;
+  }
+  const lookAway = () => { const e = $('#s-title .eye'); if (e) { e.classList.add('idle'); e.firstChild.style.transform = ''; } };
+  { let xy = null, back = 0;
+    addEventListener('pointermove', e => { if (scr !== 'title' || e.pointerType === 'touch') return; if (!xy) requestAnimationFrame(() => { look(...xy); xy = null; }); xy = [e.clientX, e.clientY]; });
+    addEventListener('pointerdown', e => { if (scr !== 'title' || e.pointerType !== 'touch') return; look(e.clientX, e.clientY); clearTimeout(back); back = setTimeout(lookAway, 1600); });
+    document.documentElement.addEventListener('mouseleave', lookAway); }
   function whoText() {
     if (Store.error) return Store.error;
     switch (Store.mode) {
