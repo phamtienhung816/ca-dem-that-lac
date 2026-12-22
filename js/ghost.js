@@ -91,12 +91,12 @@ const Ghost = (() => {
       <g fill="#050607" filter="url(#wet)">${drips(R, [[290, 420, 300, 9], [322, 425, 190, 7], [480, 424, 330, 10], [512, 420, 210, 7], [350, 800, 150, 9], [402, 806, 190, 12], [452, 798, 130, 8]])}</g>
       <g filter="url(#hair)">${strands(R, 15, { x0: 330, x1: 520, y0: 116, y1: 940, vary: 420, spread: 150 })}</g>`;
     },
-    grin(R) {
+    grin(R, o) {
       let s = '';
       return `<g filter="url(#hair)">${strands(R, 60, { x0: 232, x1: 568, y0: 112, y1: 800, vary: 330, spread: 110 })}</g>
       <g filter="url(#skin)">${neck}<path d="M400,104 C540,100 628,210 616,360 C612,470 572,560 536,668 C508,752 456,792 400,794 C344,792 292,752 264,668 C228,560 188,470 184,360 C172,210 260,100 400,104Z" fill="url(#flesh)"/></g><clipPath id="body"><path d="${NECK}"/><path d="${HEAD}"/></clipPath><g clip-path="url(#body)">${neckShade}${faceShade}<rect width="800" height="1010" fill="url(#fade)"/></g>
       <g stroke="#4a1a1c" fill="none" stroke-linecap="round" opacity=".6">${veins(R, 220, 300, .6, 150, 5, 3)}${veins(R, 590, 300, 2.5, 150, 5, 3)}${veins(R, 400, 130, 1.6, 140, 5, 3)}</g>
-      ${eye(300, 356, 66, 58, { glow: 1, r: 15, dx: 4, dy: 2 })}${eye(504, 350, 70, 64, { glow: 1, r: 17, dx: -6, dy: 4 })}${nose}
+      ${eye(300, 356, 66, 58, { glow: 1, r: 15, dx: 4, dy: 2, ...o })}${eye(504, 350, 70, 64, { glow: 1, r: 17, dx: -6, dy: 4 })}${nose}
       <path d="M176,500 C250,640 330,694 400,696 C470,694 552,640 626,492 C600,700 500,776 400,778 C300,776 200,700 176,500Z" fill="#1a0506" filter="url(#b10)"/>
       <g filter="url(#rough)"><path d="M184,512 C256,620 330,652 400,654 C470,652 546,620 618,504 C592,690 500,756 400,758 C300,756 210,690 184,512Z" fill="url(#throat)"/></g>
       <g filter="url(#wet)">${Array.from({ length: 27 }, (_, i) => { const t = (i + .5) / 27, x = 200 + t * 402, c = 1 - Math.pow(Math.abs(t - .5) * 2, 2), y = 520 + c * 128, h = 16 + c * 48 * (.7 + R() * .6), w = 8.6; return `<path d="M${f(x - w)},${f(y - 6)} L${f(x + (R() - .5) * 7)},${f(y + h)} L${f(x + w)},${f(y - 6)}Z" fill="url(#tooth)" stroke="#2a1710" stroke-width="2"/>`; }).join('')}
@@ -156,10 +156,10 @@ const Ghost = (() => {
     }
   };
   // tranh bìa: đầu nằm nghiêng dưới đất, và mười ba ngón tay bám mép cửa cuốn
-  DRAW.peek = R => `<g transform="translate(300,506) rotate(-94) scale(1.06)"><g transform="translate(-10,-90)">${DRAW.grin(R)}</g></g>`;
-  DRAW.grip = R => { const hand = (x, n, w, tilt) => Array.from({ length: n }, (_, i) => finger(R, x + i * w * 1.16, 262 + Math.abs(i - (n - 1) / 2) * 7, -1.57 + tilt + (i - (n - 1) / 2) * .055, 172 - Math.abs(i - (n - 1) / 2.3) * 17, w)).join('');
-    return `<g fill="#120406" opacity=".6" filter="url(#b10)"><rect x="50" y="150" width="330" height="140" rx="60"/><rect x="1005" y="140" width="365" height="150" rx="60"/></g><g filter="url(#bone)">${hand(70, 6, 40, .03)}${hand(1022, 7, 41, -.03)}</g>`; };
-  const SIZE = { peek: [1400, 520], grip: [1400, 290] }, size = k => SIZE[k] || [W, H];
+  DRAW.peek = R => `<g transform="translate(300,506) rotate(-94) scale(1.06)"><g transform="translate(-10,-90)">${DRAW.grin(R, { none: 1 })}</g></g>`; // con ngươi vẽ riêng ở game.js để liếc được
+  DRAW.grip = R => `<g filter="url(#bone)">${GRIP.map((g, i) => finger(R, i * 150 + 75, 276, -1.57, g.len, g.w)).join('')}</g>`; // mỗi ngón một ô, để từng ngón gõ riêng
+  const GRIP = [[70, 6, 40, .03], [1022, 7, 41, -.03]].flatMap(([x, n, w, tilt], h) => Array.from({ length: n }, (_, i) => { const k = i - (n - 1) / 2; return { h, i, w, x: x + i * w * 1.16, y: Math.abs(k) * 7, a: (tilt + k * .055) * 57.3, len: 172 - Math.abs(i - (n - 1) / 2.3) * 17 }; }));
+  const SIZE = { peek: [1400, 520], grip: [1950, 290] }, size = k => SIZE[k] || [W, H];
   const SEED = { peek: 8, grip: 29, drown: 11, claw: 23, grin: 8, lord: 31, hood: 47, blank: 5, husk: 17 };
   function svg(k) { const R = rng(SEED[k]), [w, h] = size(k); return `<svg xmlns="http://www.w3.org/2000/svg" width="${w}" height="${h}" viewBox="0 0 ${w} ${h}">${filters(SEED[k])}${DRAW[k](R)}</svg>`; }
 
@@ -172,5 +172,5 @@ const Ghost = (() => {
     });
   }
   const kind = c => c.face ? c.face : c.name === 'Người mặc vest' ? 'lord' : c.look?.cloth === 'rain' && c.fingers > 5 ? 'hood' : c.fingers > 5 ? 'claw' : c.glow ? 'grin' : 'drown';
-  return { svg, load, kind, KINDS: Object.keys(SEED).filter(k => !SIZE[k]) };
+  return { GRIP, svg, load, kind, KINDS: Object.keys(SEED).filter(k => !SIZE[k]) };
 })();
