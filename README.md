@@ -38,6 +38,35 @@ Trình duyệt không đọc được bảng nào trực tiếp, chỉ gọi đ�
 
 Project Supabase miễn phí tự tạm dừng khi khoảng một tuần không ai chơi. Khi đó game vẫn chơi một mình được; mở trang quản lý Supabase và bấm khôi phục là chạy lại, dữ liệu còn nguyên.
 
+## Đăng nhập bằng Google, xác nhận email khi tạo tài khoản
+
+Hai phần này chỉ có ở bản Supabase, miễn phí, và tắt sẵn cho tới khi cài xong các bước dưới. Đăng nhập thì dùng Google hoặc tên với mật khẩu. Tạo tài khoản thì phải nhập đúng mã gửi tới email. Client Secret và mật khẩu ứng dụng chỉ dán vào trang quản lý Supabase, không đưa vào repo.
+
+**Địa chỉ quay về.** Supabase, **Authentication → URL Configuration**: đặt **Site URL** và thêm vào **Redirect URLs** đúng địa chỉ trang game, ví dụ `https://phamtienhung816.github.io/ca-dem-that-lac/`.
+
+**Google**
+
+1. Ở console.cloud.google.com, tạo project, mở **Google Auth Platform**, chọn đối tượng **External**, rồi chuyển sang **In production** để ai cũng đăng nhập được.
+2. **Clients → Create client → Web application**. Authorized JavaScript origins: `https://phamtienhung816.github.io`. Authorized redirect URIs: `https://<mã project>.supabase.co/auth/v1/callback`.
+3. Supabase, **Authentication → Sign In / Providers → Google**: bật lên, dán Client ID và Client Secret. Nút **Tiếp tục với Google** tự hiện trong game.
+
+**Mã xác nhận qua email**
+
+1. Hộp thư có sẵn của Supabase chỉ gửi cho thành viên của project, nên cần một hộp thư riêng để gửi. Một Gmail mới lập cho game là đủ: bật xác minh 2 bước, rồi tạo mật khẩu ứng dụng ở myaccount.google.com/apppasswords. Người chơi sẽ thấy địa chỉ này.
+2. Supabase, **Authentication → Emails → SMTP Settings**: host `smtp.gmail.com`, port `465`, username và sender là địa chỉ Gmail đó, password là mật khẩu ứng dụng.
+3. **Authentication → Emails → Templates**: ở cả hai mẫu **Confirm sign up** và **Magic link or OTP**, thay nội dung bằng:
+
+       <h2>Ca Đêm Thất Lạc</h2>
+       <p>Mã vào game của bạn:</p>
+       <p style="font-size:30px;letter-spacing:6px"><b>{{ .Token }}</b></p>
+       <p>Không phải bạn yêu cầu thì cứ bỏ qua email này.</p>
+
+4. Chạy câu này trong **SQL Editor**. Từ lúc đó không có mã thì không tạo được tài khoản, không cần đưa lại trang game:
+
+       update quay.settings set mail = true;
+
+Mỗi email một tài khoản. Email đã vào bằng Google mà tạo thêm tên và mật khẩu thì vẫn là tài khoản cũ. Email nằm trong phần Auth của Supabase, không chép sang bảng của game, người chơi khác chỉ thấy tên trên thẻ.
+
 ## Đưa lên mạng bằng máy chủ riêng
 
 Dùng dịch vụ chạy được Node hoặc Docker và có ổ đĩa lưu lâu dài. Trỏ `DB_FILE` vào ổ đĩa đó, đặt `SECURE_COOKIE=1` và `TRUST_PROXY=1`. Chỉ chạy một bản máy chủ: phòng chơi hai người nằm trong bộ nhớ của tiến trình.

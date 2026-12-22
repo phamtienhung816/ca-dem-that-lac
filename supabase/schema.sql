@@ -12,6 +12,13 @@ create table if not exists quay.users(
   id bigint generated always as identity primary key,
   name text not null, hash text not null, created timestamptz not null default now());
 create unique index if not exists users_name on quay.users(lower(name));
+alter table quay.users add column if not exists gid uuid unique; -- mã trong auth.users, khi tài khoản có email đã xác nhận hoặc vào bằng Google
+alter table quay.users alter column hash drop not null; -- trống: tài khoản chỉ vào bằng Google, chưa đặt tên đăng nhập và mật khẩu
+-- mail = true thì phải nhập đúng mã gửi qua email mới tạo được tài khoản. Chỉ bật sau khi cài xong hộp thư gửi mã (xem README).
+create table if not exists quay.settings(one boolean primary key default true check (one), mail boolean not null default false);
+insert into quay.settings default values on conflict do nothing;
+alter table quay.settings enable row level security;
+revoke all on quay.settings from public, anon, authenticated;
 create table if not exists quay.sessions(
   token bytea primary key, user_id bigint not null references quay.users on delete cascade,
   expires timestamptz not null default now() + interval '60 days');
@@ -72,18 +79,45 @@ create or replace function quay.enter(uid bigint) returns jsonb language plpgsql
 declare t text := encode(extensions.gen_random_bytes(32), 'hex'); begin
   delete from quay.sessions where user_id = uid and (expires < now() or token in (select token from quay.sessions where user_id = uid order by expires desc offset 9));
   insert into quay.sessions(token, user_id) values (extensions.digest(t, 'sha256'), uid);
-  return jsonb_build_object('token', t, 'user', (select jsonb_build_object('id', id, 'name', name) from quay.users where id = uid), 'save', (select data from quay.saves where user_id = uid)); end $$;
+  return jsonb_build_object('token', t, 'user', (select jsonb_build_object('id', id, 'name', case when hash is not null then name end, 'ext', hash is null) from quay.users where id = uid), 'save', (select data from quay.saves where user_id = uid), 'mail', (select mail from quay.settings)); end $$;
 
 -- ---------- hàm trang game gọi ----------
 -- Lỗi trả về dạng {"error": "..."} để bộ đếm số lần thử không bị hoàn tác.
 -- pass là chuỗi đã băm sẵn ở trình duyệt (64 ký tự hex), database băm thêm một lần bằng bcrypt.
+create or replace function quay.wrong(name text, pass text) returns text language sql immutable set search_path = '' as $$
+  select case when coalesce(name, '') !~ '^[A-Za-z0-9_]{3,20}$' then 'Tên đăng nhập cần 3 đến 20 ký tự: chữ không dấu, số, dấu gạch dưới.' when coalesce(pass, '') !~ '^[0-9a-f]{64}$' then 'Mật khẩu không hợp lệ.' end $$;
+
+-- Tạo tài khoản không cần email, chỉ dùng được khi quay.settings.mail còn tắt.
 create or replace function public.q_register(name text, pass text) returns jsonb language plpgsql security definer set search_path = '' as $$
-declare uid bigint; begin
-  if coalesce(name, '') !~ '^[A-Za-z0-9_]{3,20}$' then return jsonb_build_object('error', 'Tên đăng nhập cần 3 đến 20 ký tự: chữ không dấu, số, dấu gạch dưới.'); end if;
-  if coalesce(pass, '') !~ '^[0-9a-f]{64}$' then return jsonb_build_object('error', 'Mật khẩu không hợp lệ.'); end if;
+declare uid bigint; e text := quay.wrong(name, pass); begin
+  if (select mail from quay.settings) then return jsonb_build_object('error', 'Tạo tài khoản cần mã gửi qua email. Tải lại trang rồi thử lại nhé.', 'mail', true); end if;
+  if e is not null then return jsonb_build_object('error', e); end if;
   if quay.tired('mở ' || quay.ip(), 10) then return jsonb_build_object('error', 'Bạn thử quá nhiều lần. Đợi 10 phút rồi thử lại.'); end if;
   insert into quay.users(name, hash) values (q_register.name, extensions.crypt(pass, extensions.gen_salt('bf', 9))) on conflict do nothing returning id into uid;
   if uid is null then return jsonb_build_object('error', 'Tên này đã có người dùng. Chọn tên khác nhé.'); end if;
+  return quay.enter(uid); end $$;
+
+-- Hỏi trước khi gửi mã: tên còn trống không.
+create or replace function public.q_free(name text) returns jsonb language plpgsql security definer set search_path = '' as $$
+declare e text := quay.wrong(name, repeat('0', 64)); begin
+  if e is null and quay.tired('hỏi ' || quay.ip(), 30) then e := 'Bạn thử quá nhiều lần. Đợi 10 phút rồi thử lại.'; end if;
+  if e is null and exists (select 1 from quay.users u where lower(u.name) = lower(q_free.name)) then e := 'Tên này đã có người dùng. Chọn tên khác nhé.'; end if;
+  return case when e is null then '{}'::jsonb else jsonb_build_object('error', e) end; end $$;
+
+-- Tạo tài khoản sau khi đã nhập đúng mã. Người gọi mang phiên của Supabase Auth, mỗi email một tài khoản.
+-- Email từng vào bằng Google thì tên và mật khẩu được gắn thêm vào đúng tài khoản đó.
+create or replace function public.q_signup(name text, pass text) returns jsonb language plpgsql security definer set search_path = '' as $$
+declare g uuid := auth.uid(); u quay.users; uid bigint; e text := quay.wrong(name, pass); begin
+  if g is null or not exists (select 1 from auth.users a where a.id = g and a.email_confirmed_at is not null) then return jsonb_build_object('error', 'Chưa xác nhận được email. Gửi mã lại nhé.'); end if;
+  if e is not null then return jsonb_build_object('error', e); end if;
+  if quay.tired('mở ' || g, 10) then return jsonb_build_object('error', 'Bạn thử quá nhiều lần. Đợi 10 phút rồi thử lại.'); end if;
+  select * into u from quay.users x where x.gid = g;
+  if u.hash is not null then return jsonb_build_object('error', format('Email này đã có tài khoản, tên đăng nhập là %s. Qua mục Đăng nhập để vào nhé.', u.name)); end if;
+  begin
+    insert into quay.users(name, hash, gid) values (q_signup.name, extensions.crypt(pass, extensions.gen_salt('bf', 9)), g)
+      on conflict (gid) do update set name = excluded.name, hash = excluded.hash where quay.users.hash is null returning id into uid;
+  exception when unique_violation then return jsonb_build_object('error', 'Tên này đã có người dùng. Chọn tên khác nhé.'); end;
+  if uid is null then return jsonb_build_object('error', 'Email này đã có tài khoản.'); end if;
   return quay.enter(uid); end $$;
 
 create or replace function public.q_login(name text, pass text) returns jsonb language plpgsql security definer set search_path = '' as $$
@@ -91,15 +125,24 @@ declare u quay.users; h text; begin
   if quay.tired('vào ' || quay.ip(), 30) or quay.tired('tên ' || left(lower(coalesce(name, '')), 20), 20) then return jsonb_build_object('error', 'Bạn thử quá nhiều lần. Đợi 10 phút rồi thử lại.'); end if;
   select * into u from quay.users x where lower(x.name) = lower(q_login.name);
   h := extensions.crypt(left(coalesce(pass, ''), 100), coalesce(u.hash, '$2a$09$abcdefghijklmnopqrstuuWc0nPq0V3s1dGqT1eJbXo1m6y0y3n2K')); -- luôn băm để thời gian trả lời không lộ tên có tồn tại hay không
-  if u.id is null or h is distinct from u.hash then return jsonb_build_object('error', 'Sai tên đăng nhập hoặc mật khẩu.'); end if;
+  if u.id is null or u.hash is null or h is distinct from u.hash then return jsonb_build_object('error', 'Sai tên đăng nhập hoặc mật khẩu.'); end if;
   delete from quay.hits where k = 'tên ' || lower(u.name);
   return quay.enter(u.id); end $$;
+
+-- Đăng nhập Google: đổi phiên của Supabase Auth lấy phiên của game. Không chép tên thật hay email sang bảng của game.
+create or replace function public.q_auth() returns jsonb language plpgsql security definer set search_path = '' as $$
+declare g uuid := auth.uid(); id0 bigint; begin
+  if g is null or not exists (select 1 from auth.identities i where i.user_id = g and i.provider = 'google') then return jsonb_build_object('error', 'Chưa đăng nhập được bằng Google. Thử lại nhé.'); end if;
+  if quay.tired('ngoài ' || g, 30) then return jsonb_build_object('error', 'Bạn thử quá nhiều lần. Đợi 10 phút rồi thử lại.'); end if;
+  insert into quay.users(name, gid) values ('g_' || encode(extensions.gen_random_bytes(8), 'hex'), g) on conflict (gid) do nothing;
+  select id into id0 from quay.users where gid = g;
+  return quay.enter(id0); end $$;
 
 create or replace function public.q_logout(token text) returns void language sql security definer set search_path = '' as $$
   delete from quay.sessions s where s.token = extensions.digest(coalesce(q_logout.token, ''), 'sha256') $$;
 
 create or replace function public.q_me(token text) returns jsonb language sql stable security definer set search_path = '' as $$
-  select jsonb_build_object('user', (select jsonb_build_object('id', id, 'name', name) from quay.users where id = quay.who(token)), 'save', (select data from quay.saves where user_id = quay.who(token))) $$;
+  select jsonb_build_object('user', (select jsonb_build_object('id', id, 'name', case when hash is not null then name end, 'ext', hash is null) from quay.users where id = quay.who(token)), 'save', (select data from quay.saves where user_id = quay.who(token)), 'mail', (select mail from quay.settings)) $$;
 
 create or replace function public.q_save(token text, save jsonb, card jsonb) returns jsonb language plpgsql security definer set search_path = '' as $$
 declare uid bigint := quay.who(token); c jsonb := coalesce(card, '{}'); begin
@@ -145,7 +188,9 @@ declare uid bigint := quay.who(token); begin
 
 revoke all on all functions in schema quay from public, anon, authenticated;
 do $$ declare f regprocedure; begin
-  for f in select p.oid::regprocedure from pg_proc p join pg_namespace n on n.oid = p.pronamespace where n.nspname = 'public' and p.proname in ('q_register','q_login','q_logout','q_me','q_save','q_top','q_notes','q_note','q_vote') loop
+  for f in select p.oid::regprocedure from pg_proc p join pg_namespace n on n.oid = p.pronamespace where n.nspname = 'public' and p.proname in ('q_register','q_free','q_login','q_logout','q_me','q_save','q_top','q_notes','q_note','q_vote') loop
     execute format('revoke all on function %s from public', f); execute format('grant execute on function %s to anon, authenticated', f);
   end loop; end $$;
+revoke all on function public.q_auth(), public.q_signup(text, text) from public, anon;
+grant execute on function public.q_auth(), public.q_signup(text, text) to authenticated;
 notify pgrst, 'reload schema';

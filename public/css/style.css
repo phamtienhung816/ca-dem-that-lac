@@ -283,6 +283,8 @@ label{display:grid;gap:5px;font-weight:600}input,select{width:100%;min-height:46
   .shift b{font-size:16px}.doc{padding:8px 10px}.doc dd{font-size:15px;margin-bottom:1px}.book dd{font-size:19px}.doc dl{gap:1px}.shelf{padding:2px 10px}.shelf svg{width:46px;height:46px}
   #acts .btn{font-size:17px;min-height:50px}#speech{font-size:15px;line-height:1.45}
 }
+.gbtn{display:flex;align-items:center;justify-content:center;gap:12px;width:100%;min-height:48px;padding:10px 16px;border-radius:5px;background:#fff;color:#1f1f1f;font:600 16.500px/1.2 var(--body)}.gbtn:hover:not(:disabled){background:#f1f3f4}.gbtn:disabled{opacity:.6}.code1{font:600 26px/1.2 var(--body);letter-spacing:.3em;text-align:center}.gNote{background:#0a2422;padding:12px 16px;border-radius:5px;line-height:1.5}
+.gOr{display:flex;align-items:center;gap:12px;font-size:14.500px;color:#a9d8c9}.gOr::before,.gOr::after{content:'';flex:1;height:1px;background:#3a6a60}
 /* ---------- cửa đóng lúc mới vào ---------- */
 .slit{transition:flex-basis 1s cubic-bezier(.5,0,.3,1),min-height 1s cubic-bezier(.5,0,.3,1)}#titleBtns,#mHint,.keys{transition:opacity .7s .55s}
 .closed .slit{flex-basis:0;min-height:0}.closed #titleBtns,.closed #mHint,.closed .keys,.closed #tSound{opacity:0;visibility:hidden}.closed .gate{cursor:pointer}.menu{position:relative}
