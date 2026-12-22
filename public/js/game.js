@@ -46,15 +46,14 @@
   $('#dlg').addEventListener('cancel', e => { if (stuck()) e.preventDefault(); });
 
   function drawTitle() {
-    const m = Store.mode, saved = Store.LS.get('run'), played = Object.keys(S().nights).length, b = [];
+    const saved = Store.LS.get('run'), played = Object.keys(S().nights).length, b = [];
     if (saved) b.push(['Tiếp tục ca dở', () => resume(saved)]);
     b.push([played || S().nick ? 'Chơi một mình' : 'Nhận việc', enter], ['Chơi hai người', duoOpen]);
-    if (m === 'server' && !Store.user) b.push(['Đăng nhập', () => authDialog()]);
     b.push(['Bảng xếp hạng', () => board('story')], ['Cài đặt', settings]);
     const was = $('#titleBtns .on')?.textContent, pick = e => { for (const x of $('#titleBtns').children) x.classList.toggle('on', x === e); };
     $('#titleBtns').replaceChildren(...b.map(([t, f]) => { const e = document.createElement('button'); e.textContent = t; e.onclick = () => { pick(e); Sound.boot(); Sound.play('pick'); f(); }; e.onpointerenter = e.onfocus = () => { if (!e.classList.contains('on')) Sound.play('hover'); pick(e); }; return e; }));
     pick([...$('#titleBtns').children].find(e => e.textContent === was) || $('#titleBtns').firstChild);
-    $('#who-am').textContent = whoText(); lurk();
+    $('#who-am').textContent = Store.error || ''; drawAcc(); lurk();
   }
   /* cửa cuốn lúc mới vào: trình duyệt chỉ cho phát tiếng sau lần chạm đầu tiên, nên cú chạm mở cửa cũng là cú bật nhạc.
      Máy nào cho phát ngay, hoặc người chơi đã tắt âm thanh, thì cửa tự mở. */
@@ -80,15 +79,22 @@
     addEventListener('pointermove', e => { if (scr !== 'title' || e.pointerType === 'touch') return; if (!xy) requestAnimationFrame(() => { look(...xy); xy = null; }); xy = [e.clientX, e.clientY]; });
     addEventListener('pointerdown', e => { if (scr !== 'title' || e.pointerType !== 'touch') return; look(e.clientX, e.clientY); clearTimeout(back); back = setTimeout(lookAway, 1600); });
     document.documentElement.addEventListener('mouseleave', lookAway); }
-  function whoText() {
-    if (Store.error) return Store.error;
-    switch (Store.mode) {
-      case 'claude-wait': return 'Đang tải…';
-      case 'claude': return Store.online ? S().nick || '' : 'Khách';
-      case 'server': return Store.user ? Store.user.name || S().nick || '' : 'Chưa đăng nhập';
-      default: return '';
-    }
+  /* góc trên trái trang bìa: chưa đăng nhập là nút, đăng nhập rồi là ảnh thẻ và tên */
+  const badge0 = () => Art.face(FACES[S().face] || FACES[0]);
+  function drawAcc() {
+    const a = $('#acc'), m = Store.mode, on = m === 'server' ? !!Store.user : m === 'claude' && Store.online && !!S().nick, name = S().nick || Store.user?.name || 'Tài khoản';
+    a.hidden = !on && m !== 'server'; a.classList.toggle('on', on); a.innerHTML = on ? `${badge0()}<b>${esc(name)}</b>` : 'Đăng nhập';
+    a.setAttribute('aria-label', on ? `Tài khoản: ${name}` : 'Đăng nhập'); a.onclick = () => { Sound.boot(); Sound.play('pick'); on ? account() : authDialog(); };
   }
+  function account() {
+    const s = S(), u = Store.user?.name;
+    const b = dialog('Tài khoản', `<div class="acc">${badge0()}<div><h3>${esc(s.nick || u || 'Chưa có tên')}</h3>${u && u !== s.nick ? `<p>${esc(u)}</p>` : ''}</div><dl><div><dt>Điểm cốt truyện</dt><dd>${num(Store.story(s))}</dd></div><div><dt>Ca vô tận</dt><dd>${num(s.endless)}</dd></div><div><dt>Ca đôi</dt><dd>${num(s.duo)}</dd></div></dl></div>
+      <div class="row"><button class="btn green" id="acE">Sửa thẻ</button>${Store.mode === 'server' ? '<button class="btn red" id="acO">Đăng xuất</button>' : ''}</div>`);
+    b.querySelector('#acE').onclick = () => profile(landed); if ($('#acO')) $('#acO').onclick = async () => { $('#acO').disabled = true; try { await signOut(); close(); } catch (x) { $('#acO').disabled = false; } };
+  }
+  async function signOut() { await Store.logout(); show('title'); drawTitle(); }
+  // vừa đăng nhập xong: ở trang bìa thì ở lại trang bìa, chưa có tên trên thẻ thì hỏi tên
+  function landed() { if (scr === 'hub') hub(); else if (scr === 'title') S().nick ? drawTitle() : profile(landed); }
   function enter() { S().nick ? hub() : profile(hub); }
 
   /* ---------- tài khoản ---------- */
@@ -119,7 +125,7 @@
     box.onsubmit = async e => {
       e.preventDefault(); const b = $('#mc .btn'), v = $('#mCode').value.replace(/\D/g, ''); if (v.length < 6) return fail({ message: 'Mã có ít nhất 6 chữ số.' }); b.disabled = true;
       try { await Store.proveCode(f.mail, v); } catch (x) { if (here()) { fail(x); b.disabled = false; $('#mCode').select(); } return; }
-      try { await Store.signup(f.name, f.pass); close(); hub(); } catch (x) { if (here()) back(x.message); }
+      try { await Store.signup(f.name, f.pass); close(); landed(); } catch (x) { if (here()) back(x.message); }
     };
   }
   function authDialog(err = '', kind = 'login', f = {}) {
@@ -137,7 +143,7 @@
         try {
           if (mail) { const n = { mail: $('#aMail').value.trim(), name, pass }, sent = await Store.askCode(n.mail, name, pass); if (sent) { if (box.isConnected && $('#dlg').open) codeDialog(n); return; } await Store.signup(name, pass); }
           else await Store.auth(kind, name, pass);
-          close(); hub();
+          close(); landed();
         } catch (x) { if (!box.isConnected) return; bad(x.message); btn.disabled = false; btn.textContent = go; }
       };
     };
@@ -162,7 +168,7 @@
     $('#s-hub').onclick = e => {
       const t = e.target.closest('button'); if (!t) return; Sound.boot(); Sound.play('click');
       if (t.dataset.n) return startNight(+t.dataset.n);
-      ({ profile: () => profile(hub), settings, logout: async () => { await Store.logout(); show('title'); drawTitle(); }, auth: () => authDialog(), title: () => { show('title'); drawTitle(); }, endless: startEndless, duo: duoOpen, board: () => board('story'), how: howTo, book, ends, hist })[t.dataset.a]?.();
+      ({ profile: () => profile(hub), settings, logout: signOut, auth: () => authDialog(), title: () => { show('title'); drawTitle(); }, endless: startEndless, duo: duoOpen, board: () => board('story'), how: howTo, book, ends, hist })[t.dataset.a]?.();
     };
   }
   async function board(kind) {
@@ -746,7 +752,7 @@ new ResizeObserver(frame).observe($('#stage'));
     drawTitle(); if (!set.sound) openUp(1); else Sound.auto().then(ok => { if (ok) openUp(); else if (shutUp) $('#gateBtn').hidden = false; }); if (d?.run && d.scr === 'game' && !d.run.duo) resume(d.run); // ca đôi: bấm tải lại thì vào thẳng quầy, vì đồng nghiệp đang đợi
     const kept = Store.LS.get('run'), again = d?.run?.duo && d.scr === 'game' ? d.run : kept?.duo && Store.LS.get('duo') && performance.getEntriesByType('navigation')[0]?.type === 'reload' ? kept : null;
     const inv = /^#ca-([a-z0-9]{5})$/i.exec(location.hash)?.[1]; let asked = 0;
-    Store.init(() => { if (inv && !asked && !run && Store.mode !== 'claude-wait') { asked = 1; const go = () => duoDoor('', inv.toUpperCase()); S().nick ? go() : profile(go); } if (scr === 'duo' && door && !Duo.live && Duo.can() && !$('#dNew')) duoDoor('', $('#dCode')?.value || (inv || '').toUpperCase()); if (scr === 'title') drawTitle(); if (scr === 'hub' && Store.error) hub(); if (Store.gFail && !modal()) { const m = Store.gFail; Store.gFail = ''; authDialog(m); } if (Store.justIn) { Store.justIn = false; if (scr === 'title' && !modal()) enter(); } }).then(() => { if (again) return resume(again); if (scr === 'title' && d?.scr === 'hub') hub(); if (d?.nick && scr !== 'game') { profile(hub); $('#nick').value = d.nick; } });
+    Store.init(() => { if (inv && !asked && !run && Store.mode !== 'claude-wait') { asked = 1; const go = () => duoDoor('', inv.toUpperCase()); S().nick ? go() : profile(go); } if (scr === 'duo' && door && !Duo.live && Duo.can() && !$('#dNew')) duoDoor('', $('#dCode')?.value || (inv || '').toUpperCase()); if (scr === 'title') drawTitle(); if (scr === 'hub' && Store.error) hub(); if (Store.gFail && !modal()) { const m = Store.gFail; Store.gFail = ''; authDialog(m); } if (Store.justIn) { Store.justIn = false; if (!modal()) landed(); } }).then(() => { if (again) return resume(again); if (scr === 'title' && d?.scr === 'hub') hub(); if (d?.nick && scr !== 'game') { profile(hub); $('#nick').value = d.nick; } });
   };
   hot?.ready ? hot.ready(start) : start(hot?.data);
   window.__game = { get run() { return run; }, hub, begin, get seat() { return seat; }, get pend() { return pend; }, get cur() { return cur; }, get chore() { return chore; } }; // tiện cho kiểm thử
