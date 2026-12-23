@@ -18,6 +18,7 @@
 
   /* ---------- màn hình ---------- */
   function show(name) {
+    World.screen(name);
     scr = name; if (Duo.live && Duo.me.lob && name !== 'duo') Duo.set({ lob: 0 }); for (const s of document.querySelectorAll('.screen')) s.hidden = s.id !== 's-' + name;
     if (name !== 'game') { clearInterval(clockT); token++; if (name !== 'cut') pend = null; }
     if (name !== 'game') Guide.stop(); if (name !== 'title') openUp(1); Sound.scene(name === 'game' ? 'shift' : name === 'title' ? 'title' : 'calm'); $('#s-' + name).scrollTop = 0;
@@ -45,15 +46,21 @@
   $('#dlg').addEventListener('click', e => { if (e.target === $('#dlg') && !stuck()) close(); });
   $('#dlg').addEventListener('cancel', e => { if (stuck()) e.preventDefault(); });
 
+  const menuIcon = t => ico(({
+    'Tiếp tục ca dở':'<path d="M5 4l14 8-14 8z"/>',
+    'Chơi hai người':'<circle cx="9" cy="8" r="3.5"/><path d="M2 20v-2a6 5 0 0113 0v2M16 5a3.5 3.5 0 010 7m2 3q4 1 4 5"/>',
+    'Bảng xếp hạng':'<path d="M8 20V5h8v15M3 20V11h5m8-3h5v12M2 20h20"/>',
+    'Cài đặt':'<circle cx="12" cy="12" r="3"/><path d="M10 2h4l.6 2.6 2 .9 2.4-1 2 3.5-1.9 1.7v4.4l1.9 1.8-2 3.5-2.4-1.1-2 1-.6 2.7h-4l-.6-2.7-2-1L5 19.4l-2-3.5 1.9-1.8V9.7L3 8l2-3.5 2.4 1 2-.9Z"/>'
+  })[t] || '<circle cx="12" cy="7" r="4"/><path d="M4 21v-2a8 6 0 0116 0v2"/>');
   function drawTitle() {
     const saved = Store.LS.get('run'), played = Object.keys(S().nights).length, b = [];
     if (saved) b.push(['Tiếp tục ca dở', () => resume(saved)]);
     b.push([played || S().nick ? 'Chơi một mình' : 'Nhận việc', enter], ['Chơi hai người', duoOpen]);
     b.push(['Bảng xếp hạng', () => board('story')], ['Cài đặt', settings]);
     const was = $('#titleBtns .on')?.textContent, pick = e => { for (const x of $('#titleBtns').children) x.classList.toggle('on', x === e); };
-    $('#titleBtns').replaceChildren(...b.map(([t, f]) => { const e = document.createElement('button'); e.textContent = t; e.onclick = () => { pick(e); Sound.boot(); Sound.play('pick'); f(); }; e.onpointerenter = e.onfocus = () => { if (!e.classList.contains('on')) Sound.play('hover'); pick(e); }; return e; }));
+    $('#titleBtns').replaceChildren(...b.map(([t, f]) => { const e = document.createElement('button'); e.innerHTML = menuIcon(t) + esc(t); e.onclick = () => { pick(e); Sound.boot(); Sound.play('pick'); f(); }; e.onpointerenter = e.onfocus = () => { if (!e.classList.contains('on')) Sound.play('hover'); pick(e); }; return e; }));
     pick([...$('#titleBtns').children].find(e => e.textContent === was) || $('#titleBtns').firstChild);
-    $('#who-am').textContent = Store.error || ''; drawAcc(); lurk();
+    $('#who-am').textContent = Store.error || ''; drawAcc();
   }
   /* cửa cuốn lúc mới vào: trình duyệt chỉ cho phát tiếng sau lần chạm đầu tiên, nên cú chạm mở cửa cũng là cú bật nhạc.
      Máy nào cho phát ngay, hoặc người chơi đã tắt âm thanh, thì cửa tự mở. */
@@ -61,7 +68,7 @@
   function openUp(quiet) { if (!shutUp) return; shutUp = false; $('#s-title').classList.remove('closed'); $('#gateBtn').hidden = true; if (!quiet) Sound.play('shutter'); setTimeout(lurk, quiet ? 0 : 700); }
   $('#s-title').addEventListener('click', () => { if (shutUp && !$('#gateBtn').hidden) { Sound.boot(); openUp(); } });
   for (const k of ['pointerup', 'keydown', 'click']) addEventListener(k, () => set.sound && Sound.boot(), true);
-  async function lurk() { if (shutUp) return; // thứ nằm sau cửa cuốn: tắt "cảnh giật mình" trong Cài đặt thì nó không ra
+  async function lurk() { if (shutUp || $('#gap').offsetWidth === 0) return; // thứ nằm sau cửa cuốn: tắt "cảnh giật mình" trong Cài đặt thì nó không ra
     const g = $('#gap'); if (!g.firstChild) g.innerHTML = Art.gap(); document.querySelectorAll('#s-title .peek, #s-title .grip').forEach(e => { if (!set.scare) e.remove(); });
     if (!set.scare) return g.classList.remove('in'), g.parentNode.classList.remove('in'); if (lurk.on) return; lurk.on = 1;
     const [a, b] = await Promise.all([Ghost.load('grip'), Ghost.load('peek')]); lurk.on = 0; if (!a || !b || !set.scare || $('#s-title .grip')) return;
@@ -801,7 +808,7 @@ new ResizeObserver(frame).observe($('#stage'));
   const hot = window.claude?.hot;
   hot?.snapshot(() => ({ scr, run, nick: $('#nick')?.value }));
   const start = d => {
-    drawTitle(); if (!set.sound) openUp(1); else Sound.auto().then(ok => { if (ok) openUp(); else if (shutUp) $('#gateBtn').hidden = false; }); if (d?.run && d.scr === 'game' && !d.run.duo) resume(d.run); // ca đôi: bấm tải lại thì vào thẳng quầy, vì đồng nghiệp đang đợi
+    drawTitle(); openUp(1); if (set.sound) Sound.auto(); if (d?.run && d.scr === 'game' && !d.run.duo) resume(d.run); // ca đôi: bấm tải lại thì vào thẳng quầy, vì đồng nghiệp đang đợi
     const kept = Store.LS.get('run'), again = d?.run?.duo && d.scr === 'game' ? d.run : kept?.duo && Store.LS.get('duo') && performance.getEntriesByType('navigation')[0]?.type === 'reload' ? kept : null;
     const inv = /^#ca-([a-z0-9]{5})$/i.exec(location.hash)?.[1]; let asked = 0;
     Store.init(() => { if (inv && !asked && !run && Store.mode !== 'claude-wait') { asked = 1; const go = () => duoDoor('', inv.toUpperCase()); S().nick ? go() : profile(go); } if (scr === 'duo' && door && !Duo.live && Duo.can() && !$('#dNew')) duoDoor('', $('#dCode')?.value || (inv || '').toUpperCase()); if (scr === 'title') drawTitle(); if (scr === 'hub' && Store.error) hub(); if (Store.gFail && !modal()) { const m = Store.gFail; Store.gFail = ''; authDialog(m); } if (Store.justIn) { Store.justIn = false; if (!modal()) landed(); } }).then(() => { if (again) return resume(again); if (scr === 'title' && d?.scr === 'hub') hub(); if (d?.nick && scr !== 'game') { profile(hub); $('#nick').value = d.nick; } });
