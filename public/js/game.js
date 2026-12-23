@@ -808,7 +808,7 @@ new ResizeObserver(frame).observe($('#stage'));
   const hot = window.claude?.hot;
   hot?.snapshot(() => ({ scr, run, nick: $('#nick')?.value }));
   const start = d => {
-    drawTitle(); openUp(1); if (set.sound) Sound.auto(); if (d?.run && d.scr === 'game' && !d.run.duo) resume(d.run); // ca đôi: bấm tải lại thì vào thẳng quầy, vì đồng nghiệp đang đợi
+    drawTitle(); openUp(1); if (d?.run && d.scr === 'game' && !d.run.duo) resume(d.run); // ca đôi: bấm tải lại thì vào thẳng quầy, vì đồng nghiệp đang đợi
     const kept = Store.LS.get('run'), again = d?.run?.duo && d.scr === 'game' ? d.run : kept?.duo && Store.LS.get('duo') && performance.getEntriesByType('navigation')[0]?.type === 'reload' ? kept : null;
     const inv = /^#ca-([a-z0-9]{5})$/i.exec(location.hash)?.[1]; let asked = 0;
     Store.init(() => { if (inv && !asked && !run && Store.mode !== 'claude-wait') { asked = 1; const go = () => duoDoor('', inv.toUpperCase()); S().nick ? go() : profile(go); } if (scr === 'duo' && door && !Duo.live && Duo.can() && !$('#dNew')) duoDoor('', $('#dCode')?.value || (inv || '').toUpperCase()); if (scr === 'title') drawTitle(); if (scr === 'hub' && Store.error) hub(); if (Store.gFail && !modal()) { const m = Store.gFail; Store.gFail = ''; authDialog(m); } if (Store.justIn) { Store.justIn = false; if (!modal()) landed(); } }).then(() => { if (again) return resume(again); if (scr === 'title' && d?.scr === 'hub') hub(); if (d?.nick && scr !== 'game') { profile(hub); $('#nick').value = d.nick; } });
