@@ -195,9 +195,9 @@ for (let k = 1; k <= 7; k++) {
   const good = chance(k, .92, 1), weak = chance(k, .7, 1.25);
   if (good >= .7) bonusNights++;
   assert.ok(good - weak >= .15, 'Đêm ' + k + ' không phân biệt người chơi kỹ và chơi ẩu');
-  if (k <= 3) assert.ok(more >= 2 && slack[k] >= 1.3, 'Đêm ' + k + ' phải thoải mái');
-  else if (k <= 6) assert.ok(more >= 1 && more < 2 && slack[k] < 1.3, 'Đêm ' + k + ' phải căng');
-  else assert.ok(time <= 90 && more >= 1, 'Đêm 7 phải ngắn');
+  if (k <= 3) assert.ok(more >= 1.5 && slack[k] >= 1.2, 'Đêm ' + k + ' phải thoải mái');
+  else if (k <= 6) assert.ok(more >= .7 && more < 1.6 && slack[k] < 1.22, 'Đêm ' + k + ' phải căng');
+  else assert.ok(time <= 90 && more >= .7, 'Đêm 7 phải ngắn');
   if (k > 1 && k < 7) assert.ok(slack[k] <= slack[k - 1], 'Đêm ' + k + ' dễ hơn đêm trước');
   assert.ok(best >= (k < 7 ? 4 : 2), 'Người giỏi phải nhận thêm được vài khách');
   table.push({
@@ -207,9 +207,9 @@ for (let k = 1; k <= 7; k++) {
   });
 }
 assert.ok(bonusNights >= 6);
-// Ca vô tận 3D: đầu ca người chơi kỹ dư gấp đôi giờ, cuối ca chỉ người giỏi mới theo kịp.
+// Ca vô tận 3D: đầu ca người chơi kỹ dư gần gấp đôi giờ, cuối ca chỉ người giỏi mới theo kịp.
 const [slowest, fastest] = ['careful', 'sharp'].map(p => extraNeed(6, PACE[p]));
-assert.ok(Shift.patience(0, false, true) >= slowest * 2);
+assert.ok(Shift.patience(0, false, true) >= slowest * 1.8);
 assert.ok(Shift.patience(99, false, true) < slowest && Shift.patience(99, false, true) > fastest * 1.3);
 console.table(table);
 

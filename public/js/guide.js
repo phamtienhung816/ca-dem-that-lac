@@ -19,8 +19,8 @@ const Guide = (() => {
     <section><h3>Bộ đàm</h3><p>Bấm vào một dòng trên phiếu hoặc sổ để đọc cho đồng nghiệp. Chọn giống nhau mới tính.</p></section>${in3D() ? `
     <section><h3>Đưa đồ</h3><p>Người trong kho lấy đồ, đưa qua ô cửa cho người ngoài quầy.</p></section>` : ''}
     <section><h3>Việc chung</h3><p>Kịp giờ: +1 pin, +80 điểm. Hết giờ: mất 1 ký ức.</p></section></div>`;
-  const KEYS = [['W A S D', 'Đi'], ['Kéo chuột', 'Nhìn quanh'], ['F', 'Vào kho, về quầy'], ['E', 'Cầm, đưa'], ['Q', 'Đặt xuống'], ['C', 'Phiếu và sổ'], ['R', 'Nội quy'], ['L', 'Soi đèn'], ['1 2 3', 'Trả, từ chối, chuông'], ['Cách', 'Bỏ qua lời thoại']];
-  const TOUCH = [['Cần tròn', 'Đi'], ['Vuốt màn hình', 'Nhìn quanh'], ['Chạm vào đồ', 'Cầm, đưa']];
+  const KEYS = [['W A S D', 'Đi'], ['Chuột', 'Nhìn quanh'], ['Bấm chuột', 'Cầm, dùng, đưa'], ['Chuột phải', 'Soi đèn đang cầm'], ['Q', 'Cất món đồ lại'], ['1 2 3', 'Chọn câu nói'], ['Cách', 'Bỏ qua lời thoại'], ['Esc', 'Hiện chuột']];
+  const TOUCH = [['Cần tròn', 'Đi'], ['Vuốt màn hình', 'Nhìn quanh'], ['Chạm vào đồ', 'Cầm, dùng, đưa']];
   const touch = () => `<dl class="kb tc">${TOUCH.map(([k, v]) => `<div><dt>${v}</dt><dd>${k}</dd></div>`).join('')}</dl>`;
   const keys = () => `<dl class="kb">${KEYS.map(([k, v]) => `<div><dt>${v}</dt><dd>${(/^\S( \S)+$/.test(k) ? k.split(' ') : [k]).map(x => `<kbd>${x}</kbd>`).join('')}</dd></div>`).join('')}</dl>`;
 

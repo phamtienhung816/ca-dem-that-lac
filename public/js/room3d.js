@@ -369,7 +369,7 @@ window.Room3D = (() => {
     let nextBolt = 9, boltAt = -9, boltPower = 0, step = 0, wasHaunted = false;
     const room = {
       group, slots, screen, stamp, money, puddle, clock, board, banner, flash: 0,
-      at: { hatch: new T.Vector3(.65, 1.122, MID), monitor: new T.Vector3(CX, CY + .012, 2.8), backBook: new T.Vector3(.09, .961, 2.69), backRules: new T.Vector3(-.82, .961, 2.69), backLamp: new T.Vector3(-1.12, .961, 2.64) },
+      at: { hatch: new T.Vector3(.65, 1.122, MID), monitor: new T.Vector3(CX, CY + .012, 2.8), backBook: new T.Vector3(.09, .961, 2.69), backRules: new T.Vector3(-.82, .961, 2.69), backLamp: new T.Vector3(-1.12, .961, 2.64), backBell: new T.Vector3(.62, .961, 2.72), backStamp: new T.Vector3(.4, .961, 2.74) },
       show(on) { group.visible = !!on; },
       split(k) { splitGoal = clamp(+k || 0); },
       update(t, dt, state = {}) {

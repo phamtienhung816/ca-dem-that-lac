@@ -4,7 +4,7 @@ window.Shift = (() => {
   /* Chỉ số 0 là ca vô tận, có hạn riêng cho từng khách.
      Cân theo bản 3D: mỗi lần trả đồ mất chừng 7 giây đi lấy, đọc nội quy vẫn tính giờ.
      Người làm kỹ dư khoảng 40% giờ ở đêm 1, còn khoảng 20% ở đêm 6. check-shift.js tính lại các số này. */
-  const seconds = [0, 220, 190, 250, 145, 220, 190, 70];
+  const seconds = [0, 205, 177, 232, 135, 203, 176, 63];
   const goals = [5, 3, 4, 5, 4, 6, 5, 2];
   const cells = [4, 3, 3, 4, 3, 5, 4, 1];
   const lastCall = 15000; // còn ít hơn thế này thì không kịp phục vụ thêm ai
@@ -18,7 +18,7 @@ window.Shift = (() => {
 
   // Số giây chờ của khách thứ i trong ca vô tận. desk: bản 3D, phải đi lấy đồ.
   function patience(i, duo, desk) {
-    if (desk) return duo ? Math.max(34, 72 - i) : Math.max(20, 48 - i * .9);
+    if (desk) return duo ? Math.max(33, 67 - i) : Math.max(20, 45 - i * .82);
     return duo ? Math.max(26, 60 - i) : Math.max(13, 34 - i * .7);
   }
 
