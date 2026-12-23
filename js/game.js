@@ -34,12 +34,12 @@
   const knows = k => Store.LS.get('guide')?.[k], learnt = k => Store.LS.set('guide', { ...Store.LS.get('guide'), [k]: 1 });
   const howTo = () => dialog('Cách chơi', `${Guide.basic()}<h2>Hai người</h2>${Guide.duo(SEATS())}`);
   const TOUR = [
-    ['#stage', 'Khách', 'Đến lấy lại đồ đã mất.'],
-    ['#docs', 'So phiếu với sổ', 'Lệch một chữ cũng không trả.'],
-    [['#rulesPane', '#bRules'], 'Nội quy', 'Dấu hiệu của khách không phải người.'],
-    ['#tools', 'Soi đèn', 'Xem khách có bóng không. Tốn 1 pin.'],
-    ['#acts', 'Quyết định', 'Phiếu khớp: trả đồ. Phiếu sai: từ chối. Không phải người: bấm chuông.'],
-    ['#hMem', 'Ký ức', 'Sai một lần mất một. Mất cả năm là thua.']
+    ['#stage', 'Người đến nhận đồ', 'Nhìn kỹ vị khách trước mặt. Có gì lạ thì hỏi thêm.'],
+    ['#docs', 'So phiếu với sổ', 'Đối chiếu số phiếu, họ tên và món đồ. Lệch một chữ cũng phải từ chối.'],
+    [['#rulesPane', '#bRules'], 'Nội quy', 'Mở tờ nội quy trước khi quyết định. Mỗi đêm có thể có thêm vài dòng.'],
+    ['#tools', 'Soi đèn', 'Nhìn lên tường phía sau khách. Mỗi lần soi tốn một pin.'],
+    ['#acts', 'Quyết định', 'Khách không phải người thì bấm chuông ngay. Với người thật, chỉ trả đồ khi phiếu khớp và nội quy cho phép.'],
+    ['#hMem', 'Ký ức', 'Mỗi lần xử lý sai, bạn quên một điều. Quên hết cả năm, bạn sẽ phải trực lại đêm nay.']
   ];
   const stuck = () => $('#dlgB').classList.contains('lost'); // hộp thoại phải chọn một trong hai nút
   $('#dlgX').onclick = () => stuck() || close();
@@ -277,7 +277,7 @@
       const r = RULES[k]; if (r.print) return `<li class="rule print"><b>In</b><span>${r.t}</span></li>`;
       const cutd = run.mode === 'story' && struck().includes(k), his = cutd && !S().struck.includes(k), seen = run.seenR.includes(k);
       return `<li class="rule ${cutd ? 'cut' : ''} ${seen ? (r.fake ? 'float' : 'press') : ''}"><b>${r.n}</b><span style="font-family:'${r.font}',cursive">${r.t}</span><small>${r.by === 'không ký tên' ? r.by : 'ký: ' + r.by}</small>${seen ? `<em>${r.fake ? 'Mực nằm hờ trên mặt giấy.' : 'Nét chữ lún sâu xuống giấy.'}</em>` : ''}${st ? `<div class="rb">${seen ? '' : `<button data-soi="${k}" ${run.batt ? '' : 'disabled'}>Soi chữ (1 pin)</button>`}<button data-cut="${k}" ${his ? 'disabled' : ''}>${his ? 'Đồng nghiệp đã gạch' : cutd ? 'Bỏ gạch' : 'Gạch bỏ'}</button></div>` : ''}</li>`;
-    }).join('')}</ol>${run.mode === 'endless' ? `<h3>Lời người trước để lại</h3>${run.notes.length ? run.notes.map(n => `<li class="rule"><b>?</b><span style="font-family:var(--pen)">Khách ${SIGNS[n.sign]} thì ${ACTS[n.act]}.</span><small>${esc(n.nick)}: cứu ${n.saved}, hại ${n.hurt}</small></li>`).join('') : '<p class="small">Chưa có.</p>'}` : ''}<h3>Thứ tự xét</h3><p class="small">Không phải người, thẻ đỏ, tiền cọc, phiếu. Mặt đáng sợ không tính là dấu hiệu.</p>${run.duo ? '<h3>Ca đôi</h3><p class="small">Tin nhắn ghi 02:17 không phải của đồng nghiệp. Người thật gõ tường ba tiếng. Nghe hai tiếng thì đừng gõ lại.</p>' : ''}<button class="link" data-how>Cách chơi</button>`;
+    }).join('')}</ol>${run.mode === 'endless' ? `<h3>Lời người trước để lại</h3>${run.notes.length ? run.notes.map(n => `<li class="rule"><b>?</b><span style="font-family:var(--pen)">Khách ${SIGNS[n.sign]} thì ${ACTS[n.act]}.</span><small>${esc(n.nick)}: cứu ${n.saved}, hại ${n.hurt}</small></li>`).join('') : '<p class="small">Chưa có.</p>'}` : ''}<h3>Thứ tự xét</h3><p class="small">Gặp thứ không phải người, bấm chuông ngay. Với người thật, xem thẻ đỏ và tiền cọc trước khi so phiếu. Đừng chỉ nhìn mặt mà đoán.</p>${run.duo ? '<h3>Ca đôi</h3><p class="small">Tin nhắn lúc 02:17 là giả. Đồng nghiệp gõ tường ba tiếng. Nếu chỉ nghe hai tiếng, đừng gõ lại.</p>' : ''}<button class="link" data-how>Cách chơi</button>`;
     $('#rulesPane').innerHTML = html; if ($('#dlg').open && $('#dlgB').classList.contains('papery')) { $('#dlgB').innerHTML = `<div class="sheet" style="padding:8px 0">${html}</div>`; }
   }
   document.addEventListener('click', e => {
@@ -359,13 +359,13 @@
     const doc = (cls, h, w, x, item, l) => `<div class="doc ${cls}"><h3>${h}</h3><dl>${row(l, x.no, 'no', w)}${row('Họ tên', x.name, '', w)}${row('Món đồ', item || It[x.item][0], '', w)}${row('Ngày gửi', `${x.date} tháng 11`, '', w)}</dl></div>`;
     const A = doc('stub', 'Phiếu nhận đồ', 'Phiếu ghi', tk, o.itemT, 'Số phiếu'), B = doc('book', 'Sổ quầy', 'Sổ ghi', bk, o.itemB, 'Số');
     const pay = o.pay ? ' Khách đẩy một xấp tiền qua quầy.' : '', shelf = `${Art.item(bk.item, o.red)}<span>${o.shelf || (o.red ? 'Món đồ trong kho có buộc một tấm thẻ đỏ.' : 'Món đồ trong kho, thẻ trắng.')}`;
-    $('#docs').innerHTML = seat === 'front' ? `${A}<div class="shelf tip"><span>${pay ? `<b>${pay}</b><br>` : ''}Bấm vào một dòng trên phiếu để đọc qua bộ đàm. Bóng của khách chỉ hiện trên camera trong kho.</span></div>` : seat === 'back' ? `${B}<div class="shelf">${shelf}</span></div>` : `${A}${B}<div class="shelf">${shelf}${pay}</span></div>`;
+    $('#docs').innerHTML = seat === 'front' ? `${A}<div class="shelf tip"><span>${pay ? `<b>${pay}</b><br>` : ''}Bấm vào một dòng để gửi qua bộ đàm. Hỏi người trong kho xem khách có bóng không.</span></div>` : seat === 'back' ? `${B}<div class="shelf">${shelf}</span></div>` : `${A}${B}<div class="shelf">${shelf}${pay}</span></div>`;
   }
-  function toolState() { const l = $('#bLamp'); if (l) { l.disabled = !run.batt || busy; l.textContent = `${seat === 'back' ? 'Phóng camera' : 'Soi đèn'} (còn ${run.batt})`; } const g = $('#rGive'); if (g) g.disabled = !run?.duo || !run.batt; }
+  function toolState() { const l = $('#bLamp'); if (l) { l.disabled = !run.batt || busy; l.textContent = `${seat === 'back' ? 'Phóng to' : 'Soi đèn'} (còn ${run.batt})`; } const g = $('#rGive'); if (g) g.disabled = !run?.duo || !run.batt; }
   function shine() {
     const z = seat === 'back' ? 'zoom' : 'lit'; if (!run || busy || !run.batt || !$('#bLamp') || $('#stage').classList.contains(z)) return;
     run.batt--; keep(); Sound.play(z === 'zoom' ? 'zoom' : 'lamp'); hud(); rules(); toolState();
-    if (z === 'zoom') { const c = cur; $('#stage').classList.add('zoom'); frame(); Sound.play('radio'); say('Camera số 2', 'Hình rõ hơn rồi. Nhìn bức tường sau lưng khách, bên phải: có bóng hay không?'); if (sees(c) && !calm()) { after(2600, corrupt); after(4200, () => !busy && turn()); } clearTimeout(lamp); lamp = setTimeout(() => { $('#stage').classList.remove('zoom'); frame(); if (cur === c && !busy) say('Camera số 2', 'Camera lại nhiễu.'); }, 6500); return; }
+    if (z === 'zoom') { const c = cur; $('#stage').classList.add('zoom'); frame(); Sound.play('radio'); say('Camera số 2', 'Nhìn sang phải, trên tường sau lưng khách. Có bóng không?'); if (sees(c) && !calm()) { after(2600, corrupt); after(4200, () => !busy && turn()); } clearTimeout(lamp); lamp = setTimeout(() => { $('#stage').classList.remove('zoom'); frame(); if (cur === c && !busy) say('Camera số 2', 'Camera lại nhiễu.'); }, 6500); return; }
     $('#torchG').setAttribute('transform', 'translate(60,30)'); $('#stage').classList.add('lit'); clearTimeout(lamp); if (sees(cur) && !calm()) { after(1300, corrupt); after(2900, () => !busy && turn()); } lamp = setTimeout(() => { $('#stage').classList.remove('lit'); Sound.play('click'); }, 6500);
   }
 
@@ -428,7 +428,7 @@
     $('#tools').innerHTML = `<button class="lamp" id="bLamp"></button>${(c.ask || []).map((q, i) => `<button data-q="${i}">${q[0]}</button>`).join('')}<button id="bRules">Nội quy</button>`; if (seat === 'back') $('#tools').innerHTML = '<button class="lamp" id="bLamp"></button><button id="bRules">Nội quy</button>'; toolState(); whisper(c);
     $('#tools').onclick = e => { const b = e.target.closest('button'); if (!b) return; if (b.id === 'bLamp') return shine(); if (b.id === 'bRules') return openRules(); if (b.dataset.q && !busy) { say(c.name, c.ask[b.dataset.q][1]); b.disabled = true; if (![...document.querySelectorAll('#tools [data-q]')].some(x => !x.disabled)) after(900, corrupt); } };
     $('#acts').innerHTML = `<button class="btn green" data-d="give" data-k="give">Trả đồ</button><button class="btn red" data-d="refuse" data-k="refuse">Từ chối</button><button class="btn brass" data-d="bell" data-k="bell">Bấm chuông</button>`;
-    if (seat === 'back') say('Camera số 2', 'Hình mờ quá. Phóng camera để xem bức tường sau lưng khách.'); else say(c.name, c.line);
+    if (seat === 'back') say('Camera số 2', 'Phóng to hình để tìm bóng khách trên tường.'); else say(c.name, c.line);
     serviceClock(c);
     const vote = ask(['give', 'refuse', 'bell'], k => decide(c, k)); $('#acts').onclick = e => { const b = e.target.closest('[data-d]'); if (b) vote(b.dataset.d); };
     if (run.night === 1 && !run.i && !run.duo && !S().nights[1] && !knows('solo')) setTimeout(() => t === token && cur === c && !busy && !modal() && Guide.tour(TOUR, () => learnt('solo')), 1000);
@@ -455,7 +455,7 @@
       if (a === 'bell') { const go = () => { if (t !== token || cur !== c) return; if (isGhost(c) && !calm()) { turn(1); Sound.play('shriek'); } st.add('dong'); }; if (sees(c) && !calm() && !form) { busy = false; corrupt(); busy = true; setTimeout(go, 420); } else go(); } else setTimeout(() => Sound.play('good'), 200);
     } else if (mercy) { gain = 60; run.streak = 0; run.f.heart = (run.f.heart || 0) + 1; cls = 'mercy'; head = 'Sai quy trình, đúng lòng người. Cộng 60 điểm'; out = c.mercy; }
     else {
-      run.streak = 0; run.mem--; cls = 'bad'; head = `Sai rồi. Bạn vừa quên: ${MEM[run.mem].toLowerCase()}`;
+      run.streak = 0; run.mem--; cls = 'bad'; head = `${a === 'late' ? 'Hết giờ' : 'Sai rồi'}. Bạn vừa quên ${MEM[run.mem].toLowerCase()}.`;
       out = a === 'late' ? WRONG.late : c.sol === 'bell' ? (a === 'give' ? WRONG.ghost : WRONG.ghost2) : a === 'bell' ? WRONG.live : a === 'give' ? WRONG.give : WRONG.keep;
       if (isGhost(c) && !calm()) { if (!form) { busy = false; corrupt(); busy = true; } setTimeout(() => { if (t !== token || cur !== c) return; st.add('scare'); st.remove('here', 'fiend'); jump(Ghost.kind(c)).then(() => st.remove('scare')); }, 480); } else { Sound.play('bad'); }
       setTimeout(() => Sound.play('lose'), 500); flash('Bạn vừa quên: ' + MEM[run.mem].toLowerCase());
@@ -486,8 +486,8 @@
       const f = run.f; for (const k of ['truth', 'clue', 'khoa', 'name9', 'open0']) if (c[k]) f[k] = (f[k] || 0) + c[k];
       let v = '';
       if (c.pts) { run.pts += c.pts; v = `Cộng ${c.pts} điểm`; }
-      if (c.listen) { f.heard = (f.heard || 0) + 1; const p = off4 ? 100 : -50; run.pts = Math.max(0, run.pts + p); v = off4 ? 'Quy tắc số 4 đã bị gạch. Cộng 100 điểm' : 'Trái quy tắc số 4. Trừ 50 điểm'; }
-      if (c.refuse && !off4) { run.pts += 50; v = 'Theo quy tắc số 4. Cộng 50 điểm'; }
+      if (c.listen) { f.heard = (f.heard || 0) + 1; const p = off4 ? 100 : -50; run.pts = Math.max(0, run.pts + p); v = off4 ? 'Đã gạch dòng số 4. Bạn được thêm 100 điểm.' : 'Trái nội quy số 4. Trừ 50 điểm.'; }
+      if (c.refuse && !off4) { run.pts += 50; v = 'Làm theo nội quy số 4. Cộng 50 điểm.'; }
       if (c.deposit) lose();
       hud(); $('#acts').innerHTML = v ? `<div class="verdict ${c.listen && !off4 ? 'mercy' : ''}"><b>${v}</b></div>` : ''; goOn(); say(e.who, c.r);
       run.done = 1; keep();
@@ -502,10 +502,10 @@
     const t = token; blankDesk(); empty(); busy = false; let n = 0, state = 0;
     const st = $('#stage').classList; say('Quầy trống', 'Điện thoại bàn reo.'); $('#docs').innerHTML = '<div class="shelf"><span>Không có khách. Phòng chờ chỉ còn tiếng mưa.</span></div>';
     const press = ask([], k => { if (k === 'none') { state = 1; phone.pick = null; st.remove('ringing'); say('Quầy trống', 'Điện thoại ngừng reo. Có những cuộc gọi không nghe cũng không sao.'); $('#acts').innerHTML = ''; return goOn(); } if (run.duo) n = Number(k) || 0; answer(); }, { any: 1, val: () => String(n) }), pick = () => { if (!state) press(String(n)); };
-    const draw = () => { $('#acts').innerHTML = `<div class="verdict"><b>Đã reo ${n} hồi</b>Nhấc máy bằng nút dưới đây hoặc bấm vào điện thoại trên quầy.</div><button class="btn full brass" id="bPick">Nhấc máy</button>`; $('#bPick').onclick = pick; };
+    const draw = () => { $('#acts').innerHTML = `<div class="verdict"><b>Đã reo ${n} hồi</b>Nghe kỹ từng hồi. Nhớ lời Hậu dặn.</div><button class="btn full brass" id="bPick">Nhấc máy</button>`; $('#bPick').onclick = pick; };
     const answer = () => {
       if (state) return; state = 1; st.remove('ringing'); phone.pick = null; Sound.play('click');
-      if (n < 3) { lose(); hud(); $('#acts').innerHTML = `<div class="verdict bad"><b>Nhấc máy quá sớm</b>Quy tắc số 3: đợi đủ ba hồi.</div>`; say('Đầu dây bên kia', 'Chỉ có tiếng thở. Rồi giọng của chính bạn: “Cảm ơn nhé, tôi đang thiếu đúng cái này.”'); return goOn(); }
+      if (n < 3) { lose(); hud(); $('#acts').innerHTML = `<div class="verdict bad"><b>Nhấc máy quá sớm</b>Phải đợi đủ ba hồi chuông mới được nhấc máy.</div>`; say('Đầu dây bên kia', 'Chỉ có tiếng thở. Rồi giọng của chính bạn: “Cảm ơn nhé, tôi đang thiếu đúng cái này.”'); return goOn(); }
       let i = 0; const line = () => { const last = i === e.call.length - 1; say(e.who, e.call[i]); $('#acts').innerHTML = ''; if (last && e.ch) return options(e.ch, c => { if (c.deposit) lose(); if (c.pts) run.pts += c.pts; hud(); $('#acts').innerHTML = c.pts ? `<div class="verdict"><b>Cộng ${c.pts} điểm</b></div>` : ''; goOn('Cúp máy'); say(e.who, c.r); }); i++; goOn(last ? 'Cúp máy' : 'Nghe tiếp', last ? next : line); }; line();
     };
     phone.pick = pick; draw();
@@ -535,7 +535,7 @@
 
   /* ---------- kết ca ---------- */
   function forget() {
-    show('result'); const k = run.night; Store.commit(s => Shift.pay(s, run)); $('#s-result').innerHTML = `<div class="end"><h1>Bạn quên mất mình đến đây làm gì</h1><p>Năm ký ức đã nằm trong kho, mỗi thứ một cái thẻ. Sáng mai có người mới đến nhận việc.</p><p>Đúng ${run.ok}/${run.total} khách</p><ul class="tally">${Shift.report(run)}</ul><div class="row"><button class="btn red" id="r1">Trực lại đêm ${k}</button><button class="btn green" id="r2">Về bảng chấm công</button></div></div>`;
+    show('result'); const k = run.night; Store.commit(s => Shift.pay(s, run)); $('#s-result').innerHTML = `<div class="end"><h1>Bạn quên mất mình đến đây làm gì</h1><p>Trong kho có thêm năm tấm thẻ. Mỗi thẻ ghi một điều bạn vừa quên. Sáng mai có người mới đến nhận việc.</p><p>Đúng ${run.ok}/${run.total} khách</p><ul class="tally">${Shift.report(run)}</ul><div class="row"><button class="btn red" id="r1">Trực lại đêm ${k}</button><button class="btn green" id="r2">Về bảng chấm công</button></div></div>`;
     const two = run.duo; if (two) { $('#r1').textContent = 'Về phòng chờ'; play = null; } $('#r1').onclick = two ? duoOpen : () => startNight(k); $('#r2').onclick = hub; run = null; specter('grin'); Sound.play('fail');
   }
   function finish(ending) {
@@ -590,7 +590,7 @@
     const st = $('#stage').classList; st.toggle('cam', s === 'back'); st.toggle('noshade', s === 'front'); st.remove('zoom'); frame();
     $('#radio').hidden = s === 'all'; $('#cam').hidden = s !== 'back'; if (s === 'all') return;
     const o = { front: 'back', back: 'front', both: 'both' }[s]; $('#rT').textContent = `Bộ đàm với ${Duo.mate?.nick || 'đồng nghiệp'}, ${WHERE[o]}`; $('#rI').placeholder = `Nói với ${Duo.mate?.nick || 'đồng nghiệp'}`; chips();
-    if (!quiet && old !== s && s !== 'both') flash(s === 'back' ? 'Bạn vào kho: giữ sổ và camera' : 'Bạn ra quầy: gặp khách, cầm đèn');
+    if (!quiet && old !== s && s !== 'both') flash(s === 'back' ? 'Đổi chỗ · Bạn vào kho, tra sổ và xem camera' : 'Đổi chỗ · Bạn ra quầy, nhận phiếu và soi đèn');
   }
   function frame() {
     const s = $('#scene'), b = $('#stage'); if (!s) return; const flat = b.clientWidth / Math.max(1, b.clientHeight) > 1.78, z = b.classList.contains('zoom');
@@ -611,7 +611,7 @@
   function paint() { // ai đang chọn gì
     if (!pend || pend.any) return; const a = voteOf(Duo.me), b = voteOf(M());
     document.querySelectorAll('#acts [data-k]').forEach(e => { e.setAttribute('aria-pressed', e.dataset.k === a); e.classList.toggle('hers', e.dataset.k === b); e.dataset.who = e.dataset.k === b ? Duo.mate.nick || 'Đồng nghiệp' : ''; });
-    const t = !a && !b ? 'Hai người phải chọn giống nhau.' : a && b ? 'Hai bạn đang chọn khác nhau. Bàn lại qua bộ đàm.' : a ? `Đợi ${Duo.mate?.nick || 'đồng nghiệp'} chọn.` : `${Duo.mate?.nick || 'Đồng nghiệp'} đã chọn. Đến lượt bạn.`;
+    const t = !a && !b ? 'Cùng chọn một cách xử lý để chốt lượt.' : a && b ? 'Hai người chọn khác nhau. Trao đổi qua bộ đàm rồi chọn lại.' : a ? `Đợi ${Duo.mate?.nick || 'đồng nghiệp'} chọn.` : `${Duo.mate?.nick || 'Đồng nghiệp'} đã chọn. Đến lượt bạn.`;
     let e = $('#agree'); if (!e) { $('#acts').insertAdjacentHTML('afterbegin', '<p id="agree" role="status"></p>'); e = $('#agree'); } if (e.textContent !== t) { e.textContent = t; e.classList.toggle('no', !!(a && b)); }
   }
   // cổng: chỉ đi tiếp khi cả hai đã bấm
@@ -712,15 +712,15 @@
     if (!play) { if (scr === 'duo' && !Duo.live) { duoDoor('Phòng đã đóng.'); } return; }
     if (!soft) { clearTimeout(lostT); lostT = 0; } if ($('#dlg').open && $('#dlgB').classList.contains('lost') && !soft === !$('#dlgB').classList.contains('soft')) return;
     const inG = scr === 'game' && run?.duo, end = inG && run.mode === 'endless';
-    const b = dialog(title, `<p>${soft ? 'Đang nối lại…' : 'Không còn đủ hai người.'}</p><div class="row">${!inG ? '' : end ? '<button class="btn red" id="g1">Chốt điểm ca này</button>' : '<button class="btn red" id="g1">Trực tiếp một mình</button>'}<button class="btn green" id="g2">Bỏ ca</button></div>`, 'lost' + (soft ? ' soft' : ''));
+    const b = dialog(title, `<p>${soft ? 'Đang nối lại…' : 'Không còn đủ hai người.'}</p><div class="row">${!inG ? '' : end ? '<button class="btn red" id="g1">Chốt điểm ca này</button>' : '<button class="btn red" id="g1">Tiếp tục một mình</button>'}<button class="btn green" id="g2">Bỏ ca</button></div>`, 'lost' + (soft ? ' soft' : ''));
     if ($('#g1')) $('#g1').onclick = () => { close(); play = null; Duo.leave(); if (end) finishEndless(); else goSolo(); };
     b.querySelector('#g2').onclick = () => { close(); play = null; run = null; Store.LS.del('run'); Duo.leave(); hub(); };
   }
   function goSolo() { pend = null; waits = []; run.duo = 0; run.full = Shift.power(run.night, false, S()); if (chore) { chore = null; $('#task').hidden = true; $('#task').innerHTML = ''; $('#s-game').classList.remove('tasking'); run.done = 1; } takeSeat('all'); rules(); if (run.done) next(); else step(); }
 
   /* phòng chờ */
-  const SEATS = () => `<div class="seats"><div><svg viewBox="0 0 120 90" aria-hidden="true"><path d="M0,68h120v22H0Z" fill="#8a4a2c"/><path d="M0,66h120v5H0Z" fill="#d49a68"/><circle cx="60" cy="34" r="17" fill="#e2b48f"/><path d="M41,34q-2,-24 19,-24t19,24q-6,-13 -19,-13t-19,13Z" fill="#1d1210"/><path d="M34,68q2,-18 26,-18t26,18Z" fill="#cf3b2d"/><path d="M96,58l16,-8 4,8 -16,8Z" fill="#e0b050"/><path d="M96,58 70,40 74,30 100,66Z" fill="#ffe9a8" opacity=".55"/></svg><h3>Ngoài quầy</h3><p>Thấy khách. Giữ phiếu và đèn pin.</p></div>
-    <div><svg viewBox="0 0 120 90" aria-hidden="true"><rect x="8" y="8" width="64" height="46" rx="4" fill="#0b1413"/><rect x="13" y="13" width="54" height="36" fill="#9fb8a6"/><path d="M30,49q0,-14 10,-15 -6,-14 4,-15t6,15q10,1 10,15Z" fill="#26332f"/><path d="M13,20h54M13,28h54M13,36h54M13,44h54" stroke="#0b1413" opacity=".35"/><path d="M36,54h8v10h-8Z" fill="#0b1413"/><path d="M60,58h52v26H60Z" fill="#e3efdc"/><path d="M66,66h40M66,73h40M66,80h24" stroke="#14564b" stroke-width="2"/></svg><h3>Trong kho</h3><p>Giữ sổ, nội quy và camera soi bóng.</p></div></div>`;
+  const SEATS = () => `<div class="seats"><div><svg viewBox="0 0 120 90" aria-hidden="true"><path d="M0,68h120v22H0Z" fill="#8a4a2c"/><path d="M0,66h120v5H0Z" fill="#d49a68"/><circle cx="60" cy="34" r="17" fill="#e2b48f"/><path d="M41,34q-2,-24 19,-24t19,24q-6,-13 -19,-13t-19,13Z" fill="#1d1210"/><path d="M34,68q2,-18 26,-18t26,18Z" fill="#cf3b2d"/><path d="M96,58l16,-8 4,8 -16,8Z" fill="#e0b050"/><path d="M96,58 70,40 74,30 100,66Z" fill="#ffe9a8" opacity=".55"/></svg><h3>Ngoài quầy</h3><p>Nhận phiếu, đếm ngón tay và soi mắt khách.</p></div>
+    <div><svg viewBox="0 0 120 90" aria-hidden="true"><rect x="8" y="8" width="64" height="46" rx="4" fill="#0b1413"/><rect x="13" y="13" width="54" height="36" fill="#9fb8a6"/><path d="M30,49q0,-14 10,-15 -6,-14 4,-15t6,15q10,1 10,15Z" fill="#26332f"/><path d="M13,20h54M13,28h54M13,36h54M13,44h54" stroke="#0b1413" opacity=".35"/><path d="M36,54h8v10h-8Z" fill="#0b1413"/><path d="M60,58h52v26H60Z" fill="#e3efdc"/><path d="M66,66h40M66,73h40M66,80h24" stroke="#14564b" stroke-width="2"/></svg><h3>Trong kho</h3><p>Tra sổ, xem màu thẻ và kiểm tra bóng qua camera.</p></div></div>`;
   function duoOpen() {
     if (!S().nick) return profile(duoOpen); play = null;
     if (Duo.live) { show('duo'); return lobby(); } duoDoor();
@@ -761,8 +761,8 @@
       const skip = !S().nights[1] && await cut(`<h2>Cách chơi</h2>${Guide.basic()}<div class="row"><button class="btn red" data-go="1">Tiếp</button><button class="link" data-go="0">Bỏ qua</button></div>`) === '0'; if (play !== p) return;
       if (!skip) await cut(`<h2>Hai người</h2>${Guide.duo(SEATS())}<div class="row"><button class="btn red" data-go="1">Đã hiểu</button></div>`); if (play !== p) return; learnt('duo');
     }
-    await cut(`<h2>${p.night ? 'Đêm ' + p.night + ', hai người' : 'Ca vô tận, hai người'}</h2><p class="ln">Hai người chọn giống nhau mới tính. Vài khách lại đổi chỗ.</p>
-      <p class="ln hand">Tin nhắn ghi 02:17 không phải của đồng nghiệp. Người thật gõ tường ba tiếng. Nghe hai tiếng thì đừng gõ lại.</p><div class="row"><button class="btn red" data-go="1">Đã nhớ</button></div>`); if (play !== p) return;
+    await cut(`<h2>${p.night ? 'Đêm ' + p.night + ', hai người' : 'Ca vô tận, hai người'}</h2><p class="ln">Cả hai cùng chọn một cách xử lý để chốt lượt. Đến lúc đổi chỗ, hãy nhìn xem mình đang giữ gì.</p>
+      <p class="ln hand">Tin nhắn lúc 02:17 là giả. Đồng nghiệp gõ tường ba tiếng. Nếu chỉ nghe hai tiếng, đừng gõ lại.</p><div class="row"><button class="btn red" data-go="1">Đã nhớ</button></div>`); if (play !== p) return;
     if (p.night) return startNight(p.night, o);
     let ns = []; try { ns = await Promise.race([Store.notes(p.week), wait(5000).then(() => [])]); } catch { }
     enterDuo({ mode: 'endless', night: 0, f: {}, notes: ns.filter(n => !n.me).sort(() => Math.random() - .5).slice(0, 3), votes: {}, seen: [], ...o });
@@ -790,7 +790,7 @@ new ResizeObserver(frame).observe($('#stage'));
       const p = new DOMPoint(e.clientX, e.clientY).matrixTransform(m.inverse()); $('#torchG').setAttribute('transform', `translate(${p.x - 500},${p.y - 280})`);
     });
   }
-  $('#bExit').onclick = () => { if (run?.duo) { const b = dialog('Rời ca đôi?', `<p>Ca này sẽ kết thúc.</p><div class="row"><button class="btn red" id="x1">Rời ca</button><button class="btn green" id="x2">Ở lại</button></div>`); b.querySelector('#x1').onclick = () => { close(); play = null; run = null; Store.LS.del('run'); Duo.leave(); hub(); }; b.querySelector('#x2').onclick = close; return; } const b = dialog('Rời quầy?', '<p>Ca này được lưu lại.</p><div class="row"><button class="btn red" id="x1">Rời quầy</button><button class="btn green" id="x2">Ở lại</button></div>'); b.querySelector('#x1').onclick = () => { close(); run = null; show('title'); drawTitle(); }; b.querySelector('#x2').onclick = close; };
+  $('#bExit').onclick = () => { if (run?.duo) { const b = dialog('Rời ca đôi?', `<p>Ca này sẽ kết thúc.</p><div class="row"><button class="btn red" id="x1">Rời ca</button><button class="btn green" id="x2">Ở lại</button></div>`); b.querySelector('#x1').onclick = () => { close(); play = null; run = null; Store.LS.del('run'); Duo.leave(); hub(); }; b.querySelector('#x2').onclick = close; return; } const b = dialog('Rời quầy?', '<p>Lần sau bạn có thể tiếp tục từ lượt này.</p><div class="row"><button class="btn red" id="x1">Rời quầy</button><button class="btn green" id="x2">Ở lại</button></div>'); b.querySelector('#x1').onclick = () => { close(); run = null; show('title'); drawTitle(); }; b.querySelector('#x2').onclick = close; };
   addEventListener('keydown', e => { // menu trang bìa: phím mũi tên và Enter
     if (scr !== 'title' || modal()) return; if (shutUp) { if (/^(Enter| |Arrow.*)$/.test(e.key) && !$('#gateBtn').hidden) { e.preventDefault(); openUp(); } return; } if (!/^(ArrowUp|ArrowDown|Enter)$/.test(e.key)) return;
     const l = [...$('#titleBtns').children], i = l.findIndex(x => x.classList.contains('on')); if (e.key === 'Enter') { if (document.activeElement === document.body) l[i]?.click(); return; }
