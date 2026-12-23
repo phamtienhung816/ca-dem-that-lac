@@ -403,21 +403,31 @@
     clockT = setInterval(() => { const n = performance.now(); if (run?.duo ? Duo.on : !$('#dlg').open && !document.hidden) left -= n - at; at = n; $('#timer i').style.transform = `scaleX(${Math.max(0, left / T)})`; tick(left); if (left <= 0 && t === token) { clearInterval(clockT); timeUp(c); } }, 100);
   }
   const timeUp = c => { if (!run.duo) decide(c, 'late'); else if (Duo.host1) settle('late'); };
+  let jumps = Math.floor(Math.random() * 3);
   async function jump(kind, near) { // near: bản 3D cho nó lao tới trước, tranh cận mặt hiện sau
-    const u = await Ghost.load(kind); if (near && D()) { Sound.play('growl'); D().lunge(); await wait(720); } if (!u) return; const j = $('#jump'), i = j.firstElementChild; i.src = u; j.hidden = false; i.style.animation = 'none'; void i.offsetWidth; i.style.animation = '';
+    const u = await Ghost.load(kind); if (near && D()) { Sound.play('growl'); D().lunge(); await wait(720); } if (!u) return; const j = $('#jump'), i = j.firstElementChild; i.src = u; j.className = 'k' + jumps++ % 3; j.hidden = false; i.style.animation = 'none'; void i.offsetWidth; i.style.animation = '';
     Sound.play('scare'); try { navigator.vibrate?.([80, 40, 300]); } catch { } await wait(1150); j.hidden = true;
   }
   /* ---------- hù doạ ----------
-     Lần nào bị hù cũng phải có lý do. Xử sai một con quỷ thì nó chưa rời bến (run.loose): lúc bạn vào kho lấy đồ cho khách sau
-     nó đứng sau lưng; chưa vào kho thì hết khách đó đèn tắt và nó tiến lại quầy. Trượt đêm thì nó đến bắt.
-     Ngoài sân mưa chỉ có bóng đứng nhìn sau khi đã sai ít nhất một lần. */
+     Lần nào bị hù cũng phải có lý do. Xử sai một con quỷ thì chính nó chưa rời bến (run.loose) và sẽ tìm bạn đúng một lần, theo một trong
+     bảy kiểu (run.way): ba kiểu lúc bạn vào kho cho khách sau, bốn kiểu ở quầy khi khách sau vừa đi. Trượt đêm thì nó đến bắt.
+     Kiểu nào lâu chưa gặp thì ra trước, nhớ qua các đêm. Ngoài sân mưa chỉ có bóng đứng nhìn sau khi đã sai ít nhất một lần. */
+  const STORE = ['behind', 'shelf', 'hang'], DESK = ['dark', 'rise', 'rush', 'ring'];
+  function fresh(list) { // kiểu lâu chưa gặp nhất, cùng hạng thì bốc ngẫu nhiên
+    const log = Store.LS.get('boos') || [], age = k => { const i = log.lastIndexOf(k); return i < 0 ? -1 : i; }, k = list.map(k => [age(k), Math.random(), k]).sort((a, b) => a[0] - b[0] || a[1] - b[1])[0][2];
+    Store.LS.set('boos', [...log.filter(x => x !== k), k]); return k;
+  }
   function boo(kind) { return D()?.prowl(kind) || Promise.resolve(); }
+  function strike(kind, x) { // trong kho; trả về true nếu nó ra tay
+    if (!run || run.loose == null || run.loose >= run.i || run.way !== kind || !cur || busy || calm() || modal()) return false;
+    if (!D()?.prowl(kind, x)) return false; run.loose = null; keep(); return true;
+  }
   async function haunt(t) {
-    $('#hauntI').setAttribute('href', await Ghost.load('drown')); let yard = performance.now() + 14000;
+    $('#hauntI').setAttribute('href', await Ghost.load('drown')); let yard = performance.now() + 14000, deep = false;
     while (t === token && run) {
-      await wait(500); if (t !== token || !run) return; const st = $('#stage').classList, g = $('#s-game').classList;
+      await wait(250); if (t !== token || !run) return; const st = $('#stage').classList, g = $('#s-game').classList, was = deep; deep = g.contains('inStore');
       if (calm() || modal() || busy || st.contains('lit') || st.contains('shut') || g.contains('tasking')) continue;
-      if (run.loose != null && run.loose < run.i && cur && g.contains('inStore')) { const d = D()?.prowl('behind'); if (d) { run.loose = null; keep(); await d; } continue; }
+      if (deep ? strike('behind') : was && strike('hang')) continue;
       if (!run.slips?.length || performance.now() < yard) continue;
       yard = performance.now() + 16000 + Math.random() * 16000; Sound.play('whisper'); st.add('haunted'); await wait(2300); st.remove('haunted');
     }
@@ -510,7 +520,7 @@
   const next = () => {
     run.i++; run.cur = null; run.done = 0; const t = token;
     if (run.loose == null || run.i < run.loose + 2 || calm() || run.mode === 'story' && Shift.lost(run)) return step();
-    run.loose = null; keep(); blankDesk(); empty(); say('', ''); boo('dark').then(() => t === token && run && step());
+    run.loose = null; keep(); blankDesk(); empty(); say('', ''); boo(DESK.includes(run.way) ? run.way : fresh(DESK)).then(() => t === token && run && step());
   };
   // hết một lượt: chơi một mình thì đi tiếp, ca đôi thì đợi nhau, có khi còn việc trong quầy
   const advance = b => { if (!run) return; if (!run.duo) return next(); gate(1, b, () => choreDue(run.i) ? doChore() : next()); };
@@ -559,7 +569,7 @@
       const saved = !run.duo && Shop.spend('incense'); // nén nhang chết thay
       run.streak = 0; if (!saved) run.mem--; (run.slips ||= []).push([c.name, a === 'late' ? 'Để khách đợi quá lâu.' : c.why]); cls = 'bad'; head = (a === 'late' ? 'Hết giờ' : 'Sai rồi') + (saved ? '. Nén nhang vụt tắt' : '');
       out = a === 'late' ? WRONG.late : c.sol === 'bell' ? (a === 'give' ? WRONG.ghost : WRONG.ghost2) : a === 'bell' ? WRONG.live : a === 'give' ? WRONG.give : WRONG.keep;
-      if (isGhost(c) && !run.duo && run.mem) { run.loose = run.i; out += ' Nó chưa rời bến.'; } // ca đôi hai máy phải đi cùng nhịp nên nó không quay lại
+      if (isGhost(c) && !run.duo && run.mem) { run.loose = run.i; run.way = fresh([...STORE, ...DESK]); setTimeout(() => t === token && run && D()?.mark({ ...c.look, kid: c.kid }), 2600); out += ' Nó chưa rời bến.'; } // ca đôi hai máy phải đi cùng nhịp nên nó không quay lại
       if (isGhost(c) && !calm()) { if (!form) { busy = false; corrupt(); busy = true; } setTimeout(() => { if (t !== token || cur !== c) return; st.add('scare'); st.remove('here', 'fiend'); jump(Ghost.kind(c), 1).then(() => st.remove('scare')); }, 480); } else { Sound.play('bad'); }
       if (!saved) { setTimeout(() => Sound.play('lose'), 500); flash('Bạn vừa quên: ' + MEM5[run.mem].toLowerCase()); }
     }
@@ -648,7 +658,7 @@
       $('#r1').onclick = two ? duoOpen : () => startNight(k); $('#r2').onclick = hub; specter('grin');
     };
     const shut = () => { if (run) return; $('#stage').classList.remove('here'); $('#stage').classList.add('shut'); Sound.play('shutter'); setTimeout(showIt, 1100); };
-    run = null; clearInterval(clockT); if (two || calm() || why === 'mind' && isGhost(cur)) return shut(); blankDesk(); empty(); say('', ''); boo(why === 'mind' ? 'dark' : 'rise').then(shut);
+    run = null; clearInterval(clockT); if (two || calm() || why === 'mind' && isGhost(cur)) return shut(); blankDesk(); empty(); say('', ''); boo(fresh(DESK)).then(shut);
   }
   function finish(ending) {
     const r = run, k = r.night, items = [['Khách đúng', r.pts, `${r.ok}/${r.total}`], ['Ký ức', r.mem * 50, `${r.mem}/${full(r)}`]];
@@ -931,11 +941,11 @@ new ResizeObserver(frame).observe($('#stage'));
   if (D()) {
     Object.assign(D().on, {
       open: () => !!cur && !busy, cells: () => run?.batt, calm, speed: () => set.look, sound: k => Sound.play(k), lamp: shine, rules: openRules, ask: () => { $('#s-game').classList.toggle('asking', !!$('#tools [data-q]:enabled') && !$('#s-game').classList.contains('asking')); if ($('#speech').classList.contains('quiet')) { $('#speech').classList.remove('quiet'); clearTimeout(hushT); hushT = setTimeout(hush, 5500); } }, skip: () => typing?.stop(), phone: () => phone.pick?.(), calling: () => !!phone.pick,
-      act: k => $(`#acts [data-d=${k}]`)?.click(), knock: () => $('#rKnock').click(), pass: () => run?.duo && Duo.set({ hand: run.i }), held: giveLabel,
+      act: k => $(`#acts [data-d=${k}]`)?.click(), knock: () => $('#rKnock').click(), pass: () => run?.duo && Duo.set({ hand: run.i }), held: x => { giveLabel(); if (x) strike('shelf', x); },
       tip: k => k === 'wrong' ? wrongItem() : hint({ wait: `Đợi ${Duo.mate?.nick || 'đồng nghiệp'} đưa món đồ qua ô cửa.` }[k] || ''),
       papersNeedMouse: () => !!run?.duo,
       pose: p => run?.duo && Duo.pose?.(p),
-      scared: k => { Sound.play(k); if (k === 'boo') try { navigator.vibrate?.([120, 30, 260]); } catch { } }
+      scared: k => { Sound.play(k); if (k.startsWith('boo')) try { navigator.vibrate?.([120, 30, 260]); } catch { } }
     });
     Duo.onpose?.(p => D()?.pose(p));
     $('#s-game').addEventListener('click', e => { if ($('#s-game').classList.contains('reading') && !e.target.closest('#rulesPane,#bRules,.spot')) shutRules(); });

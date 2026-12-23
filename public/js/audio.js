@@ -94,9 +94,9 @@ const Sound = (() => {
   // tắt nhạc và tiếng mưa trong chớp mắt để cú thét nghe như nổ sát tai
   function duck(s) { for (const g of [amb, mus]) { if (!g) continue; const p = g.gain, v = p.value; p.cancelScheduledValues(ac.currentTime); p.setValueAtTime(.0001, ac.currentTime); p.setTargetAtTime(v, ac.currentTime + s, 1.2); } setTimeout(set2, s * 1000 + 3500); }
   // tiếng thét: chùm giọng cao trượt lên rồi vỡ, bị cắt 70 lần mỗi giây nên nghe rát và gai người
-  function scream(d = 1.2, v = 1) {
+  function scream(d = 1.2, v = 1, h = 1) {
     const t = ac.currentTime + .005, cut = ac.createGain(), saw = ac.createOscillator(), dep = ac.createGain(), all = ac.createGain(); cut.gain.value = .55; dep.gain.value = .45; saw.type = 'square'; saw.frequency.setValueAtTime(74, t); saw.frequency.linearRampToValueAtTime(48, t + d); saw.connect(dep).connect(cut.gain); saw.start(t); saw.stop(t + d);
-    [560, 593, 841, 902, 1260, 1337].forEach((f, i) => { const o = ac.createOscillator(), g = ac.createGain(); o.type = 'sawtooth'; o.frequency.setValueAtTime(f * .8, t); o.frequency.exponentialRampToValueAtTime(f * 1.75, t + d * .22); o.frequency.exponentialRampToValueAtTime(f * (.62 + i * .05), t + d); g.gain.value = .2; o.connect(g).connect(cut); o.start(t); o.stop(t + d); });
+    [560, 593, 841, 902, 1260, 1337].forEach((f, i) => { const o = ac.createOscillator(), g = ac.createGain(); o.type = 'sawtooth'; o.frequency.setValueAtTime(f * .8 * h, t); o.frequency.exponentialRampToValueAtTime(f * 1.75 * h, t + d * .22); o.frequency.exponentialRampToValueAtTime(f * (.62 + i * .05) * h, t + d); g.gain.value = .2; o.connect(g).connect(cut); o.start(t); o.stop(t + d); });
     const n = ac.createBufferSource(), ng = ac.createGain(); n.buffer = noiseBuf; n.loop = true; ng.gain.value = .5; n.connect(ng).connect(cut); n.start(t, Math.random()); n.stop(t + d);
     [[1150, 3, 1.3], [2700, 4, 1.1], [500, 1.5, .6]].forEach(([f, q, k]) => { const b = ac.createBiquadFilter(), g = ac.createGain(); b.type = 'bandpass'; b.frequency.value = f; b.Q.value = q; g.gain.value = k; cut.connect(b).connect(g).connect(all); });
     all.gain.setValueAtTime(v, t); all.gain.setValueAtTime(v, t + d * .5); all.gain.linearRampToValueAtTime(0, t + d); all.connect(fxb);
@@ -133,6 +133,8 @@ const Sound = (() => {
     scare: () => { duck(1.6); scream(1.45, 1.25); hiss(.09, 1.6, 900, 'lowpass'); hiss(1.1, .8, 2300, 'bandpass'); tone(62, 1.5, 1, 'sine', 0, 27); tone(41, 1.6, .7, 'triangle', .05, 24); },
     // hù bất chợt: im bặt rồi thét ngay, ngắn và gắt hơn
     boo: () => { duck(1.3); scream(.85, 1.5); hiss(.06, 2, 1400, 'lowpass'); hiss(.6, 1, 2800, 'bandpass'); tone(74, 1.1, 1.1, 'sine', 0, 24); tone(52, 1.2, .8, 'square', 0, 22); },
+    boo2: () => { duck(1.5); growl(1.15, 2.2); scream(.95, 1, .42); hiss(.08, 2, 700, 'lowpass'); tone(48, 1.3, 1.2, 'sine', 0, 20); },
+    boo3: () => { duck(1.3); scream(.6, 1.2, 1.65); scream(.9, .7, .9); [1870, 1985, 2230].forEach(f => tone(f, .7, .07, 'sawtooth', 0, f * .6)); hiss(.05, 2, 2200, 'bandpass'); tone(88, .9, 1, 'sine', 0, 26); },
     cut: () => { duck(3.2); hiss(.05, .9, 1600, 'bandpass'); tone(120, .5, .3, 'sawtooth', 0, 30); tone(38, 2.6, .5, 'sine', .3, 30); gust(ac.currentTime + .5, 2.2, .3, 300, 700, 14, 0); },
     zap: () => { for (let i = 0; i < 5; i++) hiss(.025, .8, 3600 + Math.random() * 2500, 'highpass', i * .03); [311, 329, 466].forEach(f => tone(f, .4, .12, 'sawtooth', 0, f * 1.06)); tone(55, .4, .7, 'sine', 0, 32); },
     slam: () => { hiss(.05, 1.5, 700, 'lowpass'); hiss(.3, .8, 240, 'lowpass', .02); tone(66, .5, 1, 'sine', 0, 28); tone(210, .09, .3, 'square', 0, 90); },
