@@ -13,8 +13,8 @@ const Guide = (() => {
       <h3>So phiếu với sổ</h3><p>${in3D() ? 'Cầm hai tờ lên so. ' : ''}Lệch một chữ cũng không trả.</p></section>
     <section><div class="cmp"><figure>${wall(1)}<figcaption>Có bóng</figcaption></figure><figure>${wall(0)}<figcaption>Không có bóng</figcaption></figure></div>
       <h3>Soi bóng</h3><p>Không có bóng thì không phải người. Mỗi lần soi tốn 1 pin.</p></section>
-    <section><h3>Quyết định</h3><ul><li><span class="btn green">Trả đồ</span>Phiếu khớp${in3D() ? '. Vào kho lấy đúng số' : ''}</li><li><span class="btn red">Từ chối</span>Phiếu sai, hoặc nội quy cấm</li><li><span class="btn brass">Bấm chuông</span>Không phải người</li></ul></section>
-    <section><h3>Ký ức</h3><p>Sai một lần mất một. Mất cả năm là thua.</p></section></div>`;
+    <section><h3>Quyết định</h3>${in3D() ? '<ul><li><b>Cầm món đồ đưa khách</b>Phiếu khớp. Lấy đúng số trong kho</li><li><b>Đóng con dấu</b>Phiếu sai, hoặc nội quy cấm</li><li><b>Rung chuông</b>Không phải người</li></ul></section>' : `<ul><li><span class="btn green">Trả đồ</span>Phiếu khớp</li><li><span class="btn red">Từ chối</span>Phiếu sai, hoặc nội quy cấm</li><li><span class="btn brass">Bấm chuông</span>Không phải người</li></ul></section>`}
+    <section><h3>Chỉ tiêu</h3><p>Đúng một khách được 10.000 ₫, sai bị phạt chừng đó. Hết giờ mà chưa đủ thì trực lại đêm đó.</p><h3>Ký ức</h3><p>Sai một lần mất một. Hết ký ức cũng phải trực lại.</p></section></div>`;
   const duo = seats => `${seats}<div class="how">
     <section><h3>Bộ đàm</h3><p>Bấm vào một dòng trên phiếu hoặc sổ để đọc cho đồng nghiệp. Chọn giống nhau mới tính.</p></section>${in3D() ? `
     <section><h3>Đưa đồ</h3><p>Người trong kho lấy đồ, đưa qua ô cửa cho người ngoài quầy.</p></section>` : ''}

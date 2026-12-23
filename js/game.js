@@ -2,7 +2,7 @@
   const $ = s => document.querySelector(s), esc = s => String(s ?? '').replace(/[&<>"']/g, m => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;', "'": '&#39;' }[m]));
   const wait = ms => new Promise(r => setTimeout(r, ms)), pad = n => String(n).padStart(2, '0'), num = n => Number(n || 0).toLocaleString('vi-VN');
   const { NIGHTS, RULES, ENDINGS, MEM, BOOK, LOOK, SIGNS, ACTS } = Story;
-  const FAKES = [4, 6, 10, 11];
+  const FAKES = Object.keys(RULES).filter(k => RULES[k].fake).map(Number), MEM5 = [...MEM, 'Tiếng mẹ gọi'], LAST = 7, MORE = NIGHTS.length; // LAST: đêm kết truyện, sau đó là ca khuya
   const FACES = [LOOK.an, { hair: 'long', cloth: 'aodai', color: 'plum', skin: 'c' }, { hair: 'part', cloth: 'shirt', color: 'sky', skin: 'b' }, { hair: 'bob', cloth: 'hoodie', color: 'pink', skin: 'a', mouth: 'smile' }, { hair: 'short', cloth: 'jacket', color: 'olive', skin: 'd', acc: ['helmet'] }, { hair: 'fringe', cloth: 'shirt', color: 'red', skin: 'c', acc: ['glasses'] }, { hair: 'bun', cloth: 'wool', color: 'mint', skin: 'd', mouth: 'smile' }, { hair: 'short', cloth: 'shirt', color: 'navy', skin: 'b', acc: ['nonla'] }];
   const set = { sound: true, music: true, ...(Store.LS.get('set') || {}) };
   const S = () => Store.save;
@@ -16,6 +16,18 @@
     const c = document.createElement('canvas'); c.width = c.height = 128; const g = c.getContext('2d'), d = g.createImageData(128, 128);
     for (let i = 0; i < d.data.length; i += 4) { const v = Math.random() * 255; d.data[i] = d.data[i + 1] = d.data[i + 2] = v; d.data[i + 3] = Math.random() * 190; } g.putImageData(d, 0, 0); document.documentElement.style.setProperty('--noise', `url(${c.toDataURL()})`);
   }
+
+  const ico = d => `<svg viewBox="0 0 24 24" width="24" height="24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">${d}</svg>`;
+  const I = {
+    x: '<path d="M6 6l12 12M18 6L6 18"/>', back: '<path d="M15 5l-7 7 7 7"/>', pause: '<path d="M9 5v14M15 5v14"/>',
+    gear: '<circle cx="12" cy="12" r="3.200"/><path d="M12 3v3M12 18v3M3 12h3M18 12h3M5.600 5.600l2.100 2.100M16.300 16.300l2.100 2.100M18.400 5.600l-2.100 2.100M7.700 16.300l-2.100 2.100"/>',
+    clock: '<circle cx="12" cy="12" r="8.500"/><path d="M12 7v5l3.500 2"/>', cash: '<path d="M3 7h18v10H3Z"/><circle cx="12" cy="12" r="2.500"/>',
+    mind: '<path d="M5 4h14v16H5Z"/><path d="M8 15l3-4 2 2.500 1.500-1.500L16 15"/>', cell: '<path d="M4 8h14v8H4ZM21 11v2"/><path d="M8 11v2M12 11v2"/>'
+  };
+  // số liệu của một đêm: chỉ tiêu, giờ, ký ức, pin
+  const fact = (k, t, name) => `<span title="${name}" aria-label="${name}: ${t}">${ico(I[k])}${t}</span>`;
+  const facts = (n, duo) => `<p class="facts">${n === LAST ? '' : fact('cash', Shift.currency(Shift.goal(n)), 'Chỉ tiêu')}${fact('clock', Shift.stamp(Shift.start(n, duo, S()).ms), 'Giờ nhận khách')}${fact('mind', Shift.mind(n, duo, S()), 'Ký ức')}${fact('cell', Shift.power(n, duo, S()), 'Pin đèn')}</p>`;
+  const backBtn = (attr, name = 'Quay lại') => `<button class="ico back" ${attr} aria-label="${name}">${ico(I.back)}</button>`;
 
   /* ---------- màn hình ---------- */
   function show(name) {
@@ -33,14 +45,14 @@
 
   /* hướng dẫn: tự hiện một lần cho người mới, xem lại lúc nào cũng được */
   const knows = k => Store.LS.get('guide')?.[k], learnt = k => Store.LS.set('guide', { ...Store.LS.get('guide'), [k]: 1 });
-  const howTo = () => dialog('Cách chơi', `${Guide.basic()}<h2>Hai người</h2>${Guide.duo(SEATS())}${D() ? `<h2 class="kbT">Phím</h2>${Guide.keys()}<h2 class="tcT">Điều khiển</h2>${Guide.touch()}` : ''}`);
+  const howTo = () => notebook('how');
   const TOUR = [
     ['#stage', 'Người đến nhận đồ', 'Nhìn kỹ vị khách trước mặt. Có gì lạ thì hỏi thêm.'],
     ['#docs', 'So phiếu với sổ', 'Đối chiếu số phiếu, họ tên và món đồ. Lệch một chữ cũng phải từ chối.'],
     [['#rulesPane', '#bRules'], 'Nội quy', 'Mở tờ nội quy trước khi quyết định. Mỗi đêm có thể có thêm vài dòng.'],
     ['#tools', 'Soi đèn', 'Nhìn lên tường phía sau khách. Mỗi lần soi tốn một pin.'],
     ['#acts', 'Quyết định', 'Khách không phải người thì bấm chuông ngay. Với người thật, chỉ trả đồ khi phiếu khớp và nội quy cho phép.'],
-    ['#hMem', 'Ký ức', 'Mỗi lần xử lý sai, bạn quên một điều. Quên hết cả năm, bạn sẽ phải trực lại đêm nay.']
+    ['#hMem', 'Ký ức', 'Mỗi lần xử lý sai, bạn quên một điều. Quên hết thì phải trực lại đêm nay.']
   ];
   const TOUR3 = [
     [['#stick', '#say'], 'Đi và nhìn', ['Đẩy cần tròn để đi. Vuốt màn hình để nhìn.', 'W A S D để đi. Bấm vào cảnh rồi rê chuột để nhìn, Esc để hiện lại chuột.']],
@@ -50,7 +62,7 @@
     ['#hMem', 'Ký ức', 'Sai một lần, bạn quên một điều.']
   ];
   const stuck = () => $('#dlgB').classList.contains('lost'); // hộp thoại phải chọn một trong hai nút
-  $('#dlgX').onclick = () => stuck() || close();
+  $('#dlgX').innerHTML = ico(I.x); $('#dlgX').onclick = () => stuck() || close();
   $('#dlg').addEventListener('click', e => { if (e.target === $('#dlg') && !stuck()) close(); });
   $('#dlg').addEventListener('cancel', e => { if (stuck()) e.preventDefault(); });
 
@@ -171,25 +183,59 @@
   }
   addEventListener('pageshow', e => { if (e.persisted && $('#aG')) $('#aG').disabled = false; }); // bấm quay lại từ trang Google
 
-  /* ---------- bảng chấm công ---------- */
+  /* ---------- bảng chấm công ----------
+     Một màn vừa khung ngang: trên là thẻ và ví, giữa là đêm đang chọn, dưới là dãy ô các đêm, bên phải là các lối đi khác. */
+  let tonight = 0;
   function hub() {
-    Story.named?.(S().nick); show('hub'); const s = S(), done = Object.keys(s.nights).length, open = n => n === 1 || s.nights[n - 1];
-    const eOpen = !!s.nights[3], nx = NIGHTS.findIndex((_, i) => !s.nights[i + 1]) + 1;
-    $('#s-hub').innerHTML = `<div class="hub"><div class="badge">${Art.face(FACES[s.face] || FACES[0])}<div><h2>${esc(s.nick || 'Chưa có tên')}</h2><p>${done >= 7 ? 'Hết thử việc' : 'Nhân viên thử việc'}</p></div>
-        <div class="nums"><div><b>${num(Store.story(s))}</b><span>Điểm cốt truyện</span></div><div><b>${num(s.endless)}</b><span>Ca vô tận</span></div><div><b>${Shift.currency(s.wallet)}</b><span>Ví tiền thưởng</span></div></div>
-        <div class="row"><button class="link" data-a="profile">Sửa thẻ</button><button class="link" data-a="settings">Cài đặt</button>${Store.mode === 'server' ? `<button class="link" data-a="${Store.user ? 'logout' : 'auth'}">${Store.user ? 'Đăng xuất' : 'Đăng nhập'}</button>` : ''}<button class="link" data-a="title">Trang bìa</button></div></div>
-      <div><h1>Bảng chấm công</h1>${Store.error ? `<p class="err">${esc(Store.error)}</p>` : ''}
-      <div class="cards">${NIGHTS.map((n, i) => { const k = i + 1, r = s.nights[k]; return `<button class="card ${k === nx ? 'next' : ''}" data-n="${k}" ${open(k) ? '' : 'disabled'}><b>Đêm ${k}</b><span>${open(k) ? n.title : 'Chưa tới ca'}</span>${r ? `<span>${num(r.pts)} điểm</span><i aria-label="Hạng ${r.grade}">${r.grade}</i>` : ''}</button>`; }).join('')}</div>
-      <div class="wide"><div class="ticket ${eOpen ? '' : 'off'}"><h2>Ca vô tận</h2><p>${eOpen ? 'Có tính giờ' : 'Mở sau đêm 3'}</p>${eOpen ? `<button class="btn" data-a="endless">Vào ca${s.endless ? `, kỷ lục ${num(s.endless)}` : ''}</button>` : ''}</div>
-      <div class="ticket two"><h2>Ca đôi</h2><button class="btn" data-a="duo">Chơi hai người${s.duo ? `, kỷ lục ${num(s.duo)}` : ''}</button></div>
-      <div class="board"><button data-a="how">Cách chơi</button><button data-a="board">Bảng xếp hạng</button><button data-a="book">Cẩm nang đời thật <span>${s.book.length}/7</span></button><button data-a="ends">Các kết thúc <span>${s.endings.length}/4</span></button><button data-a="hist">Lịch sử ca trực <span>${s.history.length}</span></button></div></div>
-      </div></div>`;
+    Story.named?.(S().nick); show('hub'); const s = S(), open = n => n === 1 || !!s.nights[n - 1], all = s.nights[LAST] ? MORE : LAST;
+    const next = NIGHTS.findIndex((_, i) => !s.nights[i + 1]) + 1, rank = s.nights[MORE] ? 'Trưởng ca đêm' : s.nights[LAST] ? 'Hết thử việc' : 'Đang thử việc';
+    if (!tonight || !open(tonight) || tonight > all) tonight = Math.min(all, next || all);
+    const go = (a, t, more = '', off) => `<button data-a="${a}" ${off ? 'disabled' : ''}>${t}${more ? `<span>${more}</span>` : ''}</button>`;
+    const pickNight = () => {
+      const n = tonight, r = s.nights[n];
+      $('#tonight').innerHTML = `<p class="nth">Đêm ${n}</p><h1>${NIGHTS[n - 1].title}</h1>${facts(n)}<div class="row"><button class="btn red" data-a="go">${r ? 'Trực lại' : 'Vào ca'}</button>${r ? `<p class="grade" aria-label="Hạng ${r.grade}"><i>${r.grade}</i>${num(r.pts)} điểm</p>` : ''}</div>`;
+      document.querySelectorAll('#s-hub [data-n]').forEach(b => b.setAttribute('aria-pressed', +b.dataset.n === n));
+    };
+    $('#s-hub').innerHTML = `<div class="hub">
+      <header><button class="who" data-a="profile">${Art.face(FACES[s.face] || FACES[0])}<b>${esc(s.nick || 'Chưa có tên')}</b><span>${rank}</span></button>
+        <button class="purse" data-a="shop" aria-label="Tạp hoá, ví còn ${Shift.currency(s.wallet)}">${ico(I.cash)}${Shift.currency(s.wallet)}</button>
+        <button class="ico" data-a="settings" aria-label="Cài đặt">${ico(I.gear)}</button><button class="ico" data-a="title" aria-label="Ra trang bìa">${ico(I.x)}</button></header>
+      <section id="tonight"></section>
+      <nav aria-label="Lối đi khác">${go('shop', 'Tạp hoá')}${go('endless', 'Ca vô tận', s.nights[3] ? s.endless ? num(s.endless) : '' : 'sau đêm 3', !s.nights[3])}${go('duo', 'Ca đôi', s.duo ? num(s.duo) : '')}${go('board', 'Xếp hạng')}${go('book', 'Sổ tay')}</nav>
+      <div class="days" style="--n:${all}">${NIGHTS.slice(0, all).map((_, i) => { const k = i + 1, r = s.nights[k]; return `<button data-n="${k}" class="${k > LAST ? 'late' : ''}" ${open(k) ? '' : 'disabled'} aria-label="Đêm ${k}${r ? ', hạng ' + r.grade : ''}"><b>${k}</b>${r ? `<i>${r.grade}</i>` : ''}</button>`; }).join('')}</div>
+      ${Store.error ? `<p class="err">${esc(Store.error)}</p>` : ''}</div>`;
+    pickNight();
     $('#s-hub').onclick = e => {
       const t = e.target.closest('button'); if (!t) return; Sound.boot(); Sound.play('click');
-      if (t.dataset.n) return startNight(+t.dataset.n);
-      ({ profile: () => profile(hub), settings, logout: signOut, auth: () => authDialog(), title: () => { show('title'); drawTitle(); }, endless: startEndless, duo: duoOpen, board: () => board('story'), how: howTo, book, ends, hist })[t.dataset.a]?.();
+      if (t.dataset.n) { tonight = +t.dataset.n; return pickNight(); }
+      ({ go: () => startNight(tonight), profile: () => profile(hub), settings, title: () => { show('title'); drawTitle(); }, endless: startEndless, duo: duoOpen, board: () => board('story'), book: () => notebook('book'), shop })[t.dataset.a]?.();
     };
   }
+  /* tạp hoá: chạm một lần để xem, chạm lần nữa để mua */
+  function shop() {
+    let sel = '';
+    const draw = () => {
+      const s = S(), money = Store.purse(s);
+      const b = dialog('Tạp hoá', `<div class="goods">${Shop.LIST.map(x => {
+        const n = Shop.left(s, x.id), full = n >= x.max, poor = money < x.price, on = sel === x.id;
+        return `<button data-buy="${x.id}" class="${full ? 'own' : poor ? 'poor' : ''}" aria-pressed="${on}">${Shop.icon(x.id)}<b>${x.name}${x.max > 1 && n ? ` ×${n}` : ''}</b><span>${x.use}</span><em>${full ? x.max > 1 ? 'Đã đủ' : 'Đã có' : on ? poor ? 'Không đủ tiền' : `Mua ${Shift.currency(x.price)}` : Shift.currency(x.price)}</em></button>`;
+      }).join('')}</div>`, 'shop');
+      $('#dlgT').innerHTML = `Tạp hoá <span class="purse">${ico(I.cash)}${Shift.currency(money)}</span>`;
+      b.querySelectorAll('[data-buy]').forEach(e => e.onclick = () => {
+        const id = e.dataset.buy; if (e.classList.contains('own')) return;
+        if (sel !== id) { sel = id; Sound.play('click'); } else if (Shop.buy(id)) { sel = ''; Sound.play('batt'); if (scr === 'hub') hub(); } else return Sound.play('bad');
+        draw(); $(`#dlg [data-buy=${id}]`)?.focus();
+      });
+    };
+    draw();
+  }
+  /* sổ tay: cách chơi, cẩm nang, các kết thúc, nhật ký ca trực */
+  function notebook(tab) {
+    const T = { how: ['Cách chơi', how], book: ['Cẩm nang', book], ends: ['Kết thúc', ends], hist: ['Nhật ký', hist] };
+    const b = dialog('Sổ tay', `<div class="tabs" role="tablist">${Object.entries(T).map(([k, [t]]) => `<button role="tab" aria-selected="${k === tab}" data-k="${k}">${t}</button>`).join('')}</div>${T[tab][1]()}`);
+    b.querySelectorAll('[data-k]').forEach(t => t.onclick = () => { Sound.play('paper'); notebook(t.dataset.k); });
+  }
+  const how = () => `${Guide.basic()}${D() ? Guide.keys() + Guide.touch() : ''}<h2>Hai người</h2>${Guide.duo(SEATS())}`;
   async function board(kind) {
     const L = { story: 'Cốt truyện', endless: 'Ca vô tận', duo: 'Ca đôi' };
     const tabs = `<div class="tabs" role="tablist">${Object.entries(L).map(([k, t]) => `<button role="tab" aria-selected="${k === kind}" data-k="${k}">${t}</button>`).join('')}</div>`;
@@ -207,33 +253,38 @@
   function book() {
     const got = BOOK.map((p, i) => S().book.includes(i + 1) ? p : null), all = got.filter(Boolean);
     const txt = 'NỘI QUY ĐỜI THẬT\n\n' + all.map(p => `${p.t}\n${p.b.map(x => '- ' + x).join('\n')}\nCâu mẫu: ${p.say}`).join('\n\n');
-    dialog('Nội quy đời thật', `${all.length ? `<div><button class="btn red" data-copy="${esc(txt)}">Sao chép ${all.length} trang</button></div>` : ''}
+    return `${all.length ? `<div><button class="btn red" data-copy="${esc(txt)}">Sao chép ${all.length} trang</button></div>` : ''}
       ${got.map((p, i) => p ? `<article class="page">${page(p, 'h3')}</article>` : `<p>Trang ${i + 1}: mở sau đêm ${i + 1}</p>`).join('')}
-      <p class="small">Theo Bộ luật Lao động 2019, chỉ để tham khảo.</p>`);
+      <p class="small">Theo Bộ luật Lao động 2019, chỉ để tham khảo.</p>`;
   }
-  function ends() { dialog('Các kết thúc', `<div class="ends">${Object.entries(ENDINGS).map(([k, v]) => S().endings.includes(k) ? `<div><h3>${v.t}</h3><p>${v.hint}</p></div>` : `<div class="no"><h3>Chưa tìm ra</h3><p>Gợi ý: ${v.hint}</p></div>`).join('')}</div>`); }
-  function hist() { const h = S().history; dialog('Lịch sử ca trực', h.length ? `<ul class="tally">${h.map(x => `<li><span>${x.night ? 'Đêm ' + x.night : 'Ca vô tận'}${x.duo ? ' với ' + esc(x.duo) : ''}, ${new Date(x.at).toLocaleString('vi-VN', { day: 'numeric', month: 'numeric', hour: '2-digit', minute: '2-digit' })}</span><b>${num(x.pts)} điểm, đúng ${x.ok}/${x.total}${x.earned != null ? ` · ${Shift.currency(x.earned)} · Thưởng ${Shift.currency(x.bonus)}` : ''}</b></li>`).join('')}</ul>` : '<p>Chưa có ca nào.</p>'); }
+  function ends() { return `<div class="ends">${Object.entries(ENDINGS).map(([k, v]) => S().endings.includes(k) ? `<div><h3>${v.t}</h3><p>${v.hint}</p></div>` : `<div class="no"><h3>Chưa tìm ra</h3><p>Gợi ý: ${v.hint}</p></div>`).join('')}</div>`; }
+  function hist() { const h = S().history; return h.length ? `<ul class="tally">${h.map(x => `<li><span>${x.night ? 'Đêm ' + x.night : 'Ca vô tận'}${x.duo ? ' với ' + esc(x.duo) : ''}, ${new Date(x.at).toLocaleString('vi-VN', { day: 'numeric', month: 'numeric', hour: '2-digit', minute: '2-digit' })}</span><b>${x.fail ? '' : num(x.pts) + ' điểm, '}${x.fail ? 'trượt, ' : ''}đúng ${x.ok}/${x.total}${x.bonus ? `, thưởng ${Shift.currency(x.bonus)}` : ''}</b></li>`).join('')}</ul>` : '<p>Chưa có ca nào.</p>'; }
+  const soundRows = () => `<label class="sw">Âm thanh<input type="checkbox" id="setSnd" ${set.sound ? 'checked' : ''}></label><label class="sw">Nhạc nền<input type="checkbox" id="setMus" ${set.music ? 'checked' : ''}></label>`;
+  const bindSound = b => { b.onchange = () => { set.sound = $('#setSnd').checked; set.music = $('#setMus').checked; Sound.music(set.music); Store.LS.set('set', set); Sound.boot(); Sound.set(set.sound); sndBtn(); if (scr === 'title') lurk(); }; };
   function settings() {
-    const b = dialog('Cài đặt', `<label class="sw"><input type="checkbox" id="setSnd" ${set.sound ? 'checked' : ''}>Âm thanh</label><label class="sw"><input type="checkbox" id="setMus" ${set.music ? 'checked' : ''}>Nhạc nền</label>`);
-    b.onchange = () => { set.sound = $('#setSnd').checked; set.music = $('#setMus').checked; Sound.music(set.music); Store.LS.set('set', set); Sound.boot(); Sound.set(set.sound); sndBtn(); if (scr === 'title') lurk(); };
+    const acc = Store.mode === 'server';
+    const b = dialog('Cài đặt', `${soundRows()}${acc ? `<button class="sw" id="setAcc">Tài khoản<span>${Store.user ? 'Đăng xuất' : 'Đăng nhập'}</span></button>` : ''}`, 'slim');
+    bindSound(b);
+    if (acc) $('#setAcc').onclick = async () => { if (!Store.user) return authDialog(); $('#setAcc').disabled = true; try { await signOut(); close(); } catch { if ($('#setAcc')) $('#setAcc').disabled = false; } };
   }
-  const ico = d => `<svg viewBox="0 0 24 24" width="24" height="24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">${d}</svg>`;
-  const sndBtn = () => { for (const b of [$('#bSound'), $('#tSound')]) { b.innerHTML = ico('<path d="M4 9v6h4l5 4V5L8 9Z" fill="currentColor"/>' + (set.sound ? '<path d="M16.500 9a4 4 0 0 1 0 6M19 6.500a8 8 0 0 1 0 11"/>' : '<path d="M17 9.500l5 5M22 9.500l-5 5"/>')); b.setAttribute('aria-label', set.sound ? 'Tắt âm thanh' : 'Bật âm thanh'); } };
-  $('#bExit').innerHTML = ico('<path d="M14 4H5v16h9M10 12h11M17 8l4 4-4 4"/>');
-  $('#tSound').onclick = $('#bSound').onclick = () => { set.sound = !set.sound; Store.LS.set('set', set); Sound.boot(); Sound.set(set.sound); sndBtn(); };
+  const sndBtn = () => { { const b = $('#tSound'); b.innerHTML = ico('<path d="M4 9v6h4l5 4V5L8 9Z" fill="currentColor"/>' + (set.sound ? '<path d="M16.500 9a4 4 0 0 1 0 6M19 6.500a8 8 0 0 1 0 11"/>' : '<path d="M17 9.500l5 5M22 9.500l-5 5"/>')); b.setAttribute('aria-label', set.sound ? 'Tắt âm thanh' : 'Bật âm thanh'); } };
+  $('#bExit').innerHTML = ico(I.pause);
+  $('#tSound').onclick = () => { set.sound = !set.sound; Store.LS.set('set', set); Sound.boot(); Sound.set(set.sound); sndBtn(); };
 
   /* ---------- mở màn ---------- */
   function cut(html) { show('cut'); if (!$('#cutArt').firstChild) $('#cutArt').innerHTML = Art.title(); $('#cutB').innerHTML = html; return new Promise(r => { $('#s-cut').onclick = e => { const b = e.target.closest('[data-go]'); if (b) { Sound.play('click'); r(b.dataset.go); } }; }); }
   async function startNight(k, o) { // o: thông tin ca đôi
     Story.named?.(o?.host || S().nick); const n = NIGHTS[k - 1], me = {}, P = play;
-    await cut(`<h2>Đêm ${k}: ${n.title}</h2>${n.intro.map((t, i) => `<p class="ln" style="animation-delay:${i * .9}s">${t}</p>`).join('')}${Shift.brief(k, !!o, S())}<div class="row"><button class="btn red" data-go="1">${k === 1 ? 'Ngồi vào quầy' : 'Tiếp tục'}</button>${o ? '' : '<button class="btn green" data-go="0">Về bảng chấm công</button>'}</div>`).then(v => { if (v === '0') { hub(); throw 0; } }).catch(() => me.out = 1);
+    await cut(`${o ? '' : backBtn('data-go="0"', 'Về bảng chấm công')}<p class="nth">Đêm ${k}</p><h2>${n.title}</h2>${n.intro.map((t, i) => `<p class="ln" style="animation-delay:${i * .9}s">${t}</p>`).join('')}${facts(k, !!o)}<div class="row"><button class="btn red" data-go="1">Tiếp tục</button></div>`).then(v => { if (v === '0') { hub(); throw 0; } }).catch(() => me.out = 1);
     if (me.out || play !== P) return;
     if (n.tape) { Sound.play('click'); await cut(`<div class="tape">${Art.item('tape')}</div><h2>Cuốn băng của chị Thu</h2>${n.tape.map((t, i) => `<p class="ln hand" style="animation-delay:${i * .9}s">${t}</p>`).join('')}<div><button class="btn red" data-go="1">Tắt máy</button></div>`); }
+    const open3 = f => { if (o) enterDuo({ mode: 'story', night: k, f, ...o }); else begin({ mode: 'story', night: k, f }); };
+    if (!n.sms) return open3({}); // ca khuya: không còn ai nhắn tin nữa
     const m = n.sms, f = {}, ph = (more) => `<div class="phone"><header><span>${m.from}</span><span>22:0${k}</span></header><p class="bub in">${m.t}</p>${more}</div>`;
     const a = m.ch[+await cut(ph(m.ch.map((c, i) => `<button class="opt" data-go="${i}">${c.t}</button>`).join('')))];
     if (a.truth) f.truth = 1; if (a.lie) f.lie = 1;
     await cut(ph(`${a.truth || a.lie || !/^Không/.test(a.t) ? `<p class="bub out">${a.t}</p>` : ''}<p class="bub in ln">${a.r}</p><button class="btn red" data-go="1">Mở cửa quầy</button>`));
-    if (play !== P) return; if (o) enterDuo({ mode: 'story', night: k, f, ...o }); else begin({ mode: 'story', night: k, f });
+    if (play !== P) return; open3(f);
   }
   async function startEndless() {
     const w = Story.week(); let ns = [], fail;
@@ -241,20 +292,21 @@
     try { ns = await Promise.race([Store.notes(w), wait(8000).then(() => { throw 0; })]); } catch { fail = 1; }
     ns = ns.filter(n => !n.me); const show2 = [];
     for (const s of Object.keys(SIGNS).sort(() => Math.random() - .5)) { const c = ns.filter(n => n.sign === s); if (c.length && show2.length < 3) show2.push(c[Math.floor(Math.random() * c.length)]); }
-    const v = await cut(`<h2>Ca vô tận</h2><p class="ln">Hôm nay là ngày ${Story.DATE}. Sai năm lần là hết ca. Đạt 50.000\u00a0₫ doanh thu, thưởng 20.000\u00a0₫.</p><p class="ln">Dấu hiệu lạ tuần này: khách ${Object.values(SIGNS).join(', ')}.</p>
+    const v = await cut(`${backBtn('data-go="0"', 'Về bảng chấm công')}<h2>Ca vô tận</h2><p class="ln">Hôm nay là ngày ${Story.DATE}. Khách tới mãi, càng lúc càng vội. Sai năm lần là hết ca.</p><p class="ln">Dấu hiệu lạ tuần này: khách ${Object.values(SIGNS).join(', ')}.</p>
       ${show2.length ? `<p class="ln">Lời người trước để lại, chưa chắc là thật:</p>${show2.map(noteHtml).join('')}` : ''}
-      <div class="row"><button class="btn red" data-go="1">Vào ca</button><button class="btn green" data-go="0">Về bảng chấm công</button></div>`);
+      <div class="row"><button class="btn red" data-go="1">Vào ca</button></div>`);
     if (v === '0') return hub();
     begin({ mode: 'endless', night: 0, f: {}, notes: show2, votes: {}, seen: [], week: w });
   }
   const noteHtml = n => `<div class="note">“Khách ${SIGNS[n.sign]} thì ${ACTS[n.act]}.”<small>${esc(n.nick)} viết. Cứu ${n.saved}, hại ${n.hurt}.</small></div>`;
 
   function begin(o) {
-    const power = Shift.power(o.night, o.duo, S());
-    run = { i: 0, mem: 5, pts: 0, streak: 0, best: 0, ok: 0, total: 0, batt: power, full: power, shift: Shift.start(o.night, o.duo), pq: 0, seenR: [], marked: [], lost: 0, ...o };
+    const power = Shift.power(o.night, o.duo, S()), mem = Shift.mind(o.night, o.duo, S());
+    run = { i: 0, mem, max: mem, slips: [], pts: 0, streak: 0, best: 0, ok: 0, total: 0, batt: power, full: power, shift: Shift.start(o.night, o.duo, S()), pq: 0, seenR: [], marked: [], lost: 0, ...o };
     open();
   }
   function resume(r) { if (r.duo) return rejoin(r); run = r; open(); }
+  const full = r => r?.max || 5; // bản lưu cũ chưa có max: luôn năm ký ức
   const keep = () => { if (run && (run.mem || !run.done)) Store.LS.set('run', run.done ? { ...run, i: run.i + 1, cur: null, done: 0 } : run); }; // khách đã xử lý xong thì lần sau vào thẳng khách kế tiếp
   function open() {
     Shift.resume(run); Shift.enter(run); Story.named?.(run.host || S().nick);
@@ -263,7 +315,7 @@
     const last = ['CHƯA TỚI', 'CHƯA TỚI', 'TRỄ', 'TRỄ', 'ĐANG TỚI', 'ĐANG TỚI', 'VỀ NHÀ'];
     $('#lastBus').textContent = run.mode === 'story' ? last[run.night - 1] : 'KHÔNG CÓ';
     $('#shutT').textContent = run.mode === 'story' ? 'ĐÊM ' + run.night : 'CA VÔ TẬN'; $('#shutS').textContent = 'Đồ không ai nhận thuộc về quầy';
-    D()?.open({ title: $('#shutT').textContent, sub: $('#shutS').textContent, board: $('#lastBus').textContent, look: FACES[S().face] || FACES[0], seed: (run.seed || 0) + run.night * 131 + 17, hard: run.night !== 1 });
+    D()?.open({ title: $('#shutT').textContent, sub: $('#shutS').textContent, board: $('#lastBus').textContent, look: FACES[S().face] || FACES[0], seed: (run.seed || 0) + run.night * 131 + 17, hard: run.night !== 1, fast: Shop.has('shoes'), cat: !run.duo && Shop.has('cat') });
     if (run.duo) D()?.mate(FACES[Duo.mate?.face] || FACES[0], Duo.mate?.nick || 'Đồng nghiệp'); $('#s-game').classList.remove('reading', 'radio'); hint('');
     sndBtn(); takeSeat(seatOf(run.i), 1); rules(); hud(); blankDesk(); say('', ''); const t = ++token;
     setTimeout(() => { if (t !== token) return; Sound.play('shutter'); st.remove('shut'); setTimeout(() => t === token && step(), 900); }, 700); haunt(t);
@@ -279,10 +331,10 @@
     const time = ev?.time || pad(Math.floor(mins / 60) % 24) + ':' + pad(mins % 60), [h, m] = time.split(':').map(Number);
     $('#hNight').textContent = n ? 'Đêm ' + run.night : 'Ca vô tận'; $('#hTime').textContent = time;
     $('#hh').setAttribute('transform', `rotate(${h % 12 * 30 + m / 2})`); $('#mm').setAttribute('transform', `rotate(${m * 6})`); D()?.clock(h, m);
-    $('#hMem').innerHTML = MEM.map((t, i) => `<i class="${i < run.mem ? '' : 'off'}" title="${t}"></i>`).join(''); $('#hMem').setAttribute('aria-label', `Còn ${run.mem} trên 5 ký ức`);
-    const full = Math.max(run.batt, run.full || Shift.power(run.night, run.duo, S())); $('#hBatt').innerHTML = Array.from({ length: Math.min(full, 11) }, (_, i) => `<i class="${i < run.batt ? '' : 'off'}"></i>`).join(''); $('#hBatt').setAttribute('aria-label', `Pin đèn còn ${run.batt} lần`);
-    $('#hPts').textContent = num(run.pts); $('#hStreak').textContent = run.streak > 1 ? `chuỗi ${run.streak}` : 'điểm';
-    $('#dimmer').style.opacity = .55 + (5 - run.mem) * .11; Sound.fear(form === 2 && cur && isGhost(cur) && !busy ? 1 : (5 - run.mem) / 5);
+    $('#hMem').innerHTML = MEM5.slice(0, full(run)).map((t, i) => `<i class="${i < run.mem ? '' : 'off'}" title="${t}"></i>`).join(''); $('#hMem').setAttribute('aria-label', `Còn ${run.mem} trên ${full(run)} ký ức`);
+    const cells = Math.max(run.batt, run.full || Shift.power(run.night, run.duo, S())); $('#hBatt').innerHTML = Array.from({ length: Math.min(cells, 11) }, (_, i) => `<i class="${i < run.batt ? '' : 'off'}"></i>`).join(''); $('#hBatt').setAttribute('aria-label', `Pin đèn còn ${run.batt} lần`);
+    if (run.mode === 'endless') { $('#hCash').textContent = num(run.pts); $('#hCash').classList.remove('met'); }
+    $('#dimmer').style.opacity = .55 + (full(run) - run.mem) / full(run) * .55; Sound.fear(form === 2 && cur && isGhost(cur) && !busy ? 1 : (full(run) - run.mem) / full(run));
   }
   const activeRules = () => run.mode === 'story' ? NIGHTS[run.night - 1].rules : ['p1', 'p2', 2, 5, 7, 8, 9];
   function rules() {
@@ -358,11 +410,19 @@
   async function haunt(t) { // thỉnh thoảng có thứ đứng nhìn ngoài sân mưa, càng quên nhiều càng hay gặp
     $('#hauntI').setAttribute('href', await Ghost.load('drown'));
     while (t === token && run) {
-      await wait(11000 + Math.random() * 16000 - (5 - (run?.mem ?? 5)) * 1800); if (t !== token || !run) return;
-      const st = $('#stage').classList; if (calm() || st.contains('lit') || st.contains('shut') || $('#dlg').open) continue;
+      await wait(11000 + Math.random() * 16000 - (full(run) - (run?.mem ?? 5)) * 1800); if (t !== token || !run) return;
+      const st = $('#stage').classList; if (calm() || st.contains('lit') || st.contains('shut') || $('#dlg').open || $('#s-game').classList.contains('tasking')) continue;
+      if (cur && !busy && due(.45)) { boo(Math.random() < .7 ? 'behind' : 'slam'); continue; }
       Sound.play(Math.random() < .5 ? 'thunder' : 'whisper'); st.add('haunted'); await wait(2300); st.remove('haunted');
     }
   }
+  /* ---------- hù doạ ----------
+     Quỷ không nằm trong danh sách khách: nó chỉ xuất hiện để doạ, không trừ gì. Càng lâu chưa bị doạ thì càng dễ gặp.
+     behind: đứng sau lưng, quay lại là gặp. dark: mất điện, mỗi lần chớp đèn nó gần hơn. rise: bật lên từ dưới quầy.
+     wall: soi đèn thấy nó đứng sau khách. slam: đập cửa. */
+  let booAt = 0;
+  const due = p => { const s = (performance.now() - booAt) / 1000; return !!D() && !!run && !calm() && !modal() && (run.night !== 1 || run.i > 1) && s > 20 && Math.random() < p + (s - 20) / 90; };
+  function boo(kind) { const d = D()?.prowl(kind); if (d) booAt = performance.now(); return d || Promise.resolve(); }
   const specter = async kind => { const u = await Ghost.load(kind), i = document.createElement('img'); i.className = 'specter'; i.alt = ''; i.src = u; if (scr === 'result') $('#s-result').prepend(i); };
 
   /* ---------- khách ---------- */
@@ -388,7 +448,7 @@
     if (d && !d.canLamp()) return; d?.dropPapers(); shutRules();
     run.batt--; keep(); Sound.play(z === 'zoom' ? 'zoom' : 'lamp'); hud(); rules(); toolState();
     if (z === 'zoom') { const c = cur; $('#stage').classList.add('zoom'); frame(); Sound.play('radio'); say('Camera số 2', 'Hình rõ lại được vài giây.'); if (sees(c) && !calm()) { after(2600, corrupt); after(4200, () => !busy && turn()); } clearTimeout(lamp); lamp = setTimeout(() => { $('#stage').classList.remove('zoom'); frame(); if (cur === c && !busy) say('Camera số 2', 'Camera lại nhiễu.'); }, 6500); return; }
-    $('#torchG').setAttribute('transform', 'translate(60,30)'); $('#stage').classList.add('lit'); clearTimeout(lamp); if (sees(cur) && !calm()) { after(1300, corrupt); after(2900, () => !busy && turn()); } lamp = setTimeout(() => { $('#stage').classList.remove('lit'); Sound.play('click'); }, 6500);
+    $('#torchG').setAttribute('transform', 'translate(60,30)'); $('#stage').classList.add('lit'); clearTimeout(lamp); if (cur && !isGhost(cur) && due(.2)) setTimeout(() => $('#stage').classList.contains('lit') && !busy && boo('wall'), 900 + Math.random() * 1500); if (sees(cur) && !calm()) { after(1300, corrupt); after(2900, () => !busy && turn()); } lamp = setTimeout(() => { $('#stage').classList.remove('lit'); Sound.play('click'); }, 6500);
   }
 
   /* Đồng hồ nhận khách tách khỏi đồng hồ hoá quỷ và việc chung.
@@ -408,15 +468,16 @@
       if (sec !== shown) { shown = sec; Shift.hud(r); keep(); }
       if (!sec) {
         clearInterval(shiftTimer);
+        if (!r.duo && Shift.lost(r)) return failed('time');
         if (c.extra) timeUp(c);
-        else flash('Hết giờ tính tiền. Tiếp tục trực đến 02:17.');
+        else flash(Shift.passed(r) ? 'Hết giờ tính tiền. Tiếp tục trực đến 02:17.' : 'Hết giờ.');
       }
     }, 125);
   }
   // đưa nhầm món: khách lắc đầu, mất giờ. Ca đôi thì mất công đi lấy lại là đủ, vì đồng hồ theo máy chủ phòng.
   const SLIP = 8000;
   function wrongItem() {
-    if (!run || busy) return; if (run.duo) return hint('Không phải món này.');
+    if (!run || busy) return; if (run.duo || Shop.has('gloves')) return hint('Không phải món này.');
     if (run.mode === 'story') { if (run.shift.ms > 0) { Shift.tick(run, SLIP); Shift.hud(run); keep(); } } else run.fine = SLIP;
     hint('Khách lắc đầu. Mất 8 giây.');
   }
@@ -435,8 +496,9 @@
     keep(); hud(); clearInterval(clockT); $('#timer').hidden = true; if (run.duo) rules();
     if (run.mode === 'story') {
       const e = Q()[run.i];
+      if (Shift.lost(run)) return failed('time');
       if (!e) return finish();
-      if (e.type === 'offer') return moreGuests();
+      if (e.type === 'offer') return Shift.passed(run) && Shift.met(run) ? moreGuests() : next(); // chưa đủ chỉ tiêu thì khách cứ thế vào
       if (e.extra) {
         if (!run.cur) { run.cur = Shift.visitor(run, run.duo ? seeded(run.i) : Math.random); keep(); }
         return customer(run.cur);
@@ -446,15 +508,20 @@
     if (!run.cur) { run.cur = run.duo ? Story.gen(run.i, seeded(run.i), run.week) : Story.gen(run.i); if (run.i && run.i % 3 === 0) run.batt = Math.max(run.batt, Math.min(run.full || 4, run.batt + 1)); keep(); hud(); rules(); }
     customer(run.cur);
   }
-  const next = () => { run.i++; run.cur = null; run.done = 0; step(); };
+  const next = () => {
+    run.i++; run.cur = null; run.done = 0; const t = token;
+    if (run.duo || run.mode === 'story' && Shift.lost(run) || !due(.22)) return step(); // ca đôi: hai máy phải đi cùng nhịp nên không chen vào giữa hai khách
+    keep(); blankDesk(); empty(); say('', ''); boo(Math.random() < .55 ? 'dark' : 'rise').then(() => t === token && run && step());
+  };
   // hết một lượt: chơi một mình thì đi tiếp, ca đôi thì đợi nhau, có khi còn việc trong quầy
-  const advance = b => { if (!run.duo) return next(); gate(1, b, () => choreDue(run.i) ? doChore() : next()); };
+  const advance = b => { if (!run) return; if (!run.duo) return next(); gate(1, b, () => choreDue(run.i) ? doChore() : next()); };
 
   async function customer(c) {
     const t = token; busy = false; cur = c; Sound.play('paper'); $('#s-game').classList.remove('asking');
     person(c.look, { fingers: c.fingers, noShadow: c.noShadow, glow: c.glow, tears: c.tears }, c.face);
     setTimeout(() => t === token && cur === c && Sound.play(c.face && seat !== 'back' ? 'drag' : 'steps'), 120); armGhost(c); docs(c.tk, c.bk, { red: c.red, pay: c.pay });
     $('#tools').innerHTML = `<button class="lamp" id="bLamp"></button><div class="qs">${(c.ask || []).map((q, i) => `<button data-q="${i}">${q[0]}</button>`).join('')}</div><button id="bRules">Nội quy</button>`; if (seat === 'back') $('#tools').innerHTML = '<button class="lamp" id="bLamp"></button><button id="bRules">Nội quy</button>'; if (D()) $('#bRules').insertAdjacentHTML('beforebegin', `<button id="bDocs">${{ front: 'Phiếu', back: 'Sổ' }[seat] || 'Phiếu và sổ'}</button>`); toolState(); whisper(c);
+    if (!run.duo && !run.purr && isGhost(c) && !c.face && Shop.has('cat')) { run.purr = 1; setTimeout(() => { if (t === token && cur === c && !busy) { D()?.hiss(); Sound.play('cat'); } }, 3200); }
     $('#tools').onclick = e => { const b = e.target.closest('button'); if (!b) return; if (b.id === 'bLamp') return shine(); if (b.id === 'bRules') return openRules(); if (b.id === 'bDocs') return D()?.lift('both'); if (b.dataset.q && !busy) { $('#s-game').classList.remove('asking'); say(c.name, c.ask[b.dataset.q][1]); b.disabled = true; if (![...document.querySelectorAll('#tools [data-q]')].some(x => !x.disabled)) after(900, corrupt); } };
     $('#acts').innerHTML = `<button class="btn green" data-d="give" data-k="give">Trả đồ</button><button class="btn red" data-d="refuse" data-k="refuse">Từ chối</button><button class="btn brass" data-d="bell" data-k="bell">Bấm chuông</button>`;
     if (seat === 'back') say('Camera số 2', 'Hình nhiễu quá, không rõ gì.'); else say(c.name, c.line);
@@ -486,22 +553,23 @@
     let gain = 0, out, head, cls = '';
     if (right) {
       run.streak++; run.ok++; run.best = Math.max(run.best, run.streak); gain = 100 + Math.min(run.streak - 1, 10) * 10 + (run.mode === 'endless' ? Math.round((run.left || 0) * 50) : 0);
-      head = `Đúng, cộng ${gain} điểm`; out = c.out || ({ give: 'Khách nhận đồ, gật đầu rồi đi ra phía mưa.', refuse: 'Khách im lặng cất phiếu, quay lưng.', bell: 'Chuông ngân. Chỗ khách đứng chỉ còn một vũng nước.' })[a]; if (a === 'give' && c.face && !isGhost(c)) { st.add('heal'); setTimeout(() => cur === c && st.remove('fiend', 'born'), 250); }
+      head = run.mode === 'endless' ? `Đúng, cộng ${gain} điểm` : 'Đúng'; out = c.out || ({ give: 'Khách nhận đồ, gật đầu rồi đi ra phía mưa.', refuse: 'Khách im lặng cất phiếu, quay lưng.', bell: 'Chuông ngân. Chỗ khách đứng chỉ còn một vũng nước.' })[a]; if (a === 'give' && c.face && !isGhost(c)) { st.add('heal'); setTimeout(() => cur === c && st.remove('fiend', 'born'), 250); }
       if (a === 'bell') { const go = () => { if (t !== token || cur !== c) return; if (isGhost(c) && !calm()) { turn(1); Sound.play('shriek'); } st.add('dong'); }; if (sees(c) && !calm() && !form) { busy = false; corrupt(); busy = true; setTimeout(go, 420); } else go(); } else setTimeout(() => Sound.play('good'), 200);
-    } else if (mercy) { gain = 60; run.streak = 0; run.f.heart = (run.f.heart || 0) + 1; cls = 'mercy'; head = 'Sai quy trình, đúng lòng người. Cộng 60 điểm'; out = c.mercy; }
+    } else if (mercy) { gain = 60; run.streak = 0; run.f.heart = (run.f.heart || 0) + 1; cls = 'mercy'; head = 'Sai quy trình, đúng lòng người'; out = c.mercy; }
     else {
-      run.streak = 0; run.mem--; cls = 'bad'; head = `${a === 'late' ? 'Hết giờ' : 'Sai rồi'}. Bạn vừa quên ${MEM[run.mem].toLowerCase()}.`;
+      const saved = !run.duo && Shop.spend('incense'); // nén nhang chết thay
+      run.streak = 0; if (!saved) run.mem--; (run.slips ||= []).push([c.name, a === 'late' ? 'Để khách đợi quá lâu.' : c.why]); cls = 'bad'; head = (a === 'late' ? 'Hết giờ' : 'Sai rồi') + (saved ? '. Nén nhang vụt tắt' : '');
       out = a === 'late' ? WRONG.late : c.sol === 'bell' ? (a === 'give' ? WRONG.ghost : WRONG.ghost2) : a === 'bell' ? WRONG.live : a === 'give' ? WRONG.give : WRONG.keep;
       if (isGhost(c) && !calm()) { if (!form) { busy = false; corrupt(); busy = true; } setTimeout(() => { if (t !== token || cur !== c) return; st.add('scare'); st.remove('here', 'fiend'); jump(Ghost.kind(c), 1).then(() => st.remove('scare')); }, 480); } else { Sound.play('bad'); }
-      setTimeout(() => Sound.play('lose'), 500); flash('Bạn vừa quên: ' + MEM[run.mem].toLowerCase());
+      if (!saved) { setTimeout(() => Sound.play('lose'), 500); flash('Bạn vừa quên: ' + MEM5[run.mem].toLowerCase()); }
     }
-    if (right && c.extra) { gain = 0; head = 'Đúng'; }
+    if (right && c.extra && run.night <= LAST) gain = 0; // ca khuya chỉ có khách ngẫu nhiên nên vẫn tính điểm
     head += Shift.record(run, right, mercy, c.extra);
     run.pts += gain;
     if (run.mode === 'endless' && c.sign) { if (!run.seen.includes(c.sign)) run.seen.push(c.sign); (run.notes || []).filter(n => n.sign === c.sign).forEach(n => run.votes[n.id] = n.act === c.sol ? 1 : -1); }
     hud(); say(c.name, out);
     $('#acts').innerHTML = `<div class="verdict ${cls}"><b>${head}</b>${c.why}</div><button class="btn full ${run.mem ? '' : 'red'}" id="bNext">${run.mem ? 'Khách tiếp theo' : 'Kết thúc ca'}</button>`;
-    $('#bNext').onclick = () => { Sound.play('click'); if (t !== token) return; if (!run.mem) return run.mode === 'story' ? forget() : finishEndless(); advance($('#bNext')); };
+    $('#bNext').onclick = () => { Sound.play('click'); if (t !== token) return; if (!run.mem) return run.mode === 'story' ? failed('mind') : finishEndless(); advance($('#bNext')); };
     $('#bNext').focus({ preventScroll: true }); $('#desk').scrollTop = 1e4;
     run.done = 1; Store.LS.set('run', { ...run, i: run.i + 1, cur: null, done: 0 }); if (!run.mem) Store.LS.del('run');
   }
@@ -529,7 +597,7 @@
     });
     say(e.who, e.line);
   }
-  function lose() { if (run.mem > 1) run.mem--; run.lost++; flash('Bạn vừa quên: ' + MEM[run.mem].toLowerCase()); Sound.play('lose'); }
+  function lose() { if (run.mem > 1) run.mem--; run.lost++; flash('Bạn vừa quên: ' + MEM5[run.mem].toLowerCase()); Sound.play('lose'); }
   const clues = () => Object.entries(S().nf).filter(([k]) => +k < 6).reduce((t, [, f]) => t + (f.clue || 0), 0);
 
   /* ---------- điện thoại bàn: đợi đủ ba hồi ---------- */
@@ -569,23 +637,34 @@
   }
 
   /* ---------- kết ca ---------- */
-  function forget() {
-    show('result'); const k = run.night; Store.commit(s => Shift.pay(s, run)); $('#s-result').innerHTML = `<div class="end"><h1>Bạn quên mất mình đến đây làm gì</h1><p>Trong kho có thêm năm tấm thẻ. Mỗi thẻ ghi một điều bạn vừa quên. Sáng mai có người mới đến nhận việc.</p><p>Đúng ${run.ok}/${run.total} khách</p><ul class="tally">${Shift.report(run)}</ul><div class="row"><button class="btn red" id="r1">Trực lại đêm ${k}</button><button class="btn green" id="r2">Về bảng chấm công</button></div></div>`;
-    const two = run.duo; if (two) { $('#r1').textContent = 'Về phòng chờ'; play = null; } $('#r1').onclick = two ? duoOpen : () => startNight(k); $('#r2').onclick = hub; run = null; specter('grin'); Sound.play('fail');
+  // trượt đêm: quên hết, hoặc hết giờ mà chưa đủ chỉ tiêu
+  function failed(why) {
+    const r = run, k = r.night, two = r.duo; clearInterval(shiftTimer); token++; busy = true; Store.LS.del('run'); if (two) play = null;
+    Store.commit(s => { s.history = [{ at: Date.now(), night: k, ...(two ? { duo: r.mate } : {}), fail: 1, ok: r.ok, total: r.total, pts: 0 }, ...s.history].slice(0, 20); });
+    const showIt = () => {
+      if (run) return; show('result'); Sound.play('fail');
+      $('#s-result').innerHTML = `<div class="res lost"><div class="mark"><p class="nth">Đêm ${k}</p><h1>${why === 'mind' ? 'Bạn quên mất mình đến đây làm gì' : 'Chưa đủ chỉ tiêu'}</h1></div>
+        <div><ul class="tally"><li><span>Khách đúng</span><b>${r.ok}/${r.total}</b></li>${Shift.report(r)}</ul>${(r.slips || []).length ? `<ul class="slips">${r.slips.slice(-3).map(([n, w]) => `<li><b>${n}</b>${w}</li>`).join('')}</ul>` : ''}<button class="btn red" id="r1">${two ? 'Về phòng chờ' : 'Trực lại'}</button></div></div>${backBtn('id="r2"', 'Về bảng chấm công')}`;
+      $('#r1').onclick = two ? duoOpen : () => startNight(k); $('#r2').onclick = hub; specter('grin');
+    };
+    run = null; $('#stage').classList.remove('here'); $('#stage').classList.add('shut'); Sound.play('shutter'); setTimeout(showIt, 1100);
   }
   function finish(ending) {
-    const r = run, k = r.night, items = [[`Xử lý đúng ${r.ok}/${r.total} khách`, r.pts], [`Còn ${r.mem} ký ức`, r.mem * 50]];
+    const r = run, k = r.night, items = [['Khách đúng', r.pts, `${r.ok}/${r.total}`], ['Ký ức', r.mem * 50, `${r.mem}/${full(r)}`]];
     const his = r.duo && Array.isArray(M()?.marked) ? M().marked : []; r.marked = [...new Set([...r.marked, ...his])]; if (r.duo) play = null;
     const good = r.marked.filter(x => FAKES.includes(x)).length, bad = r.marked.length - good;
-    if (good) items.push([`Gạch ${good} quy tắc giả`, good * 150]); if (bad) items.push([`Gạch nhầm ${bad} quy tắc thật`, bad * -100]);
-    const pts = Math.max(0, items.reduce((t, x) => t + x[1], 0)), q = r.total ? r.ok / r.total : 1, grade = q === 1 && r.mem === 5 ? 'S' : q >= .8 ? 'A' : q >= .6 ? 'B' : 'C';
-    const old = S().nights[k], newP = !S().book.includes(k), newE = ending && !S().endings.includes(ending);
-    Store.LS.del('run');
+    if (good) items.push(['Gạch đúng dòng giả', good * 150, good]); if (bad) items.push(['Gạch nhầm dòng thật', bad * -100, bad]);
+    const pts = Math.max(0, items.reduce((t, x) => t + x[1], 0)), q = r.total ? r.ok / r.total : 1, grade = q === 1 && r.mem >= full(r) ? 'S' : q >= .8 ? 'A' : q >= .6 ? 'B' : 'C';
+    const old = S().nights[k], newP = BOOK[k - 1] && !S().book.includes(k), newE = ending && !S().endings.includes(ending);
+    Store.LS.del('run'); if (!old) tonight = 0;
     if (!r.duo) r.f.reserve = r.batt >= 2 ? 1 : 0;
     Store.commit(s => { if (!old || pts > old.pts) s.nights[k] = { pts, grade, ok: r.ok, total: r.total }; s.nf[k] = r.f; if (newP) s.book.push(k); if (newE) s.endings.push(ending); s.history = [{ ...Shift.pay(s, r), at: Date.now(), night: k, ...(r.duo ? { duo: r.mate } : {}), pts, ok: r.ok, total: r.total }, ...s.history].slice(0, 20); });
     const showRes = () => {
-      show('result'); Sound.play(ending ? 'click' : 'win'); $('#s-result').innerHTML = `<div class="res"><div><h1>Hết ca đêm ${k}</h1><p class="big" aria-label="Hạng ${grade}">${grade}</p><ul class="tally">${items.map(x => `<li><span>${x[0]}</span><b>${num(x[1])}</b></li>`).join('')}<li><span>Tổng điểm đêm này</span><b>${num(pts)}</b></li>${Shift.report(r)}</ul>${old && pts <= old.pts ? `<p>Kỷ lục: ${num(old.pts)}</p><br>` : ''}<div class="row">${r.duo ? '<button class="btn red" id="r1">Về phòng chờ</button>' : k < 7 ? `<button class="btn red" id="r1">Đêm ${k + 1}</button>` : ''}<button class="btn green" id="r2">Về bảng chấm công</button></div></div><article class="page">${page(BOOK[k - 1])}</article></div>`;
-      if ($('#r1')) $('#r1').onclick = r.duo ? duoOpen : () => startNight(k + 1); $('#r2').onclick = hub;
+      show('result'); Sound.play(ending ? 'click' : 'win'); const last = k === MORE;
+      $('#s-result').innerHTML = `<div class="res"><div class="mark"><p class="nth">Đêm ${k}</p><p class="big" aria-label="Hạng ${grade}">${grade}</p></div>
+        <div><ul class="tally">${items.map(x => `<li><span>${x[0]}</span><b>${x[2]}</b></li>`).join('')}${Shift.report(r)}<li class="sum"><span>${old && pts <= old.pts ? `Điểm, kỷ lục ${num(old.pts)}` : 'Điểm'}</span><b>${num(pts)}</b></li></ul>
+        <div class="row"><button class="btn red" id="r1">${r.duo ? 'Về phòng chờ' : last ? 'Về bảng chấm công' : `Đêm ${k + 1}`}</button>${newP ? '<button class="link" id="r3">Cẩm nang có trang mới</button>' : ''}</div></div></div>${backBtn('id="r2"', 'Về bảng chấm công')}`;
+      $('#r1').onclick = r.duo ? duoOpen : last ? hub : () => startNight(k + 1); $('#r2').onclick = hub; if ($('#r3')) $('#r3').onclick = () => dialog('Cẩm nang', `<article class="page">${page(BOOK[k - 1])}</article>`);
     };
     run = null; $('#stage').classList.remove('here'); $('#stage').classList.add('shut'); Sound.play('shutter');
     if (!ending) return setTimeout(showRes, 1100);
@@ -597,11 +676,11 @@
     Store.commit(s => { if (two) { if (rec) { s.duo = r.pts; s.duoWith = r.mate; } } else { s.endless = Math.max(s.endless, r.pts); s.eStreak = Math.max(s.eStreak, r.best); s.eRuns++; } s.history = [{ ...Shift.pay(s, r), at: Date.now(), night: 0, ...(two ? { duo: r.mate } : {}), pts: r.pts, ok: r.ok, total: r.total }, ...s.history].slice(0, 20); });
     Store.vote(Object.entries(r.votes).map(([id, v]) => ({ id, v }))).catch(() => { });
     const vs = r.notes.filter(n => r.votes[n.id]);
-    show('result'); $('#s-result').innerHTML = `<div class="res"><div><h1>${rec ? 'Kỷ lục mới' : 'Hết ca'}</h1>${two ? `<p>Trực cùng ${esc(r.mate)}</p>` : ''}<p class="big">${num(r.pts)}</p><ul class="tally"><li><span>Xử lý đúng</span><b>${r.ok}/${r.total} khách</b></li><li><span>Chuỗi dài nhất</span><b>${r.best}</b></li><li><span>Kỷ lục của bạn</span><b>${num(two ? S().duo : S().endless)}</b></li>${Shift.report(r)}</ul>
+    show('result'); $('#s-result').innerHTML = `<div class="res"><div><h1>${rec ? 'Kỷ lục mới' : 'Hết ca'}</h1>${two ? `<p>Trực cùng ${esc(r.mate)}</p>` : ''}<p class="big">${num(r.pts)}</p><ul class="tally"><li><span>Xử lý đúng</span><b>${r.ok}/${r.total} khách</b></li><li><span>Chuỗi dài nhất</span><b>${r.best}</b></li><li><span>Kỷ lục</span><b>${num(two ? S().duo : S().endless)}</b></li>${Shift.bonus(r) ? `<li><span>Thưởng</span><b>+${Shift.currency(Shift.bonus(r))}</b></li>` : ''}</ul>
       ${vs.map(n => `<div class="note" style="margin-bottom:10px">Lời của ${esc(n.nick)} là ${r.votes[n.id] > 0 ? 'thật' : 'dối'}.<small>Khách ${SIGNS[n.sign]} thì ${ACTS[Story.law(n.sign, r.week)]}.</small></div>`).join('')}
-      <div class="row"><button class="btn red" id="r1">${two ? 'Về phòng chờ' : 'Trực ca nữa'}</button><button class="btn green" id="r3">Bảng xếp hạng</button><button class="btn green" id="r2">Bảng chấm công</button></div></div>
+      <div class="row"><button class="btn red" id="r1">${two ? 'Về phòng chờ' : 'Trực ca nữa'}</button><button class="link" id="r3">Xếp hạng</button></div></div>
       <div class="page"><h2>Để lại lời cho người sau</h2><p>Nói thật hay nói dối tuỳ bạn.${r.seen.length ? ` Vừa gặp: khách ${r.seen.map(s => SIGNS[s]).join(', ')}.` : ''}</p><br>
-      <label>Khách<select id="nSign">${Object.entries(SIGNS).map(([k, t]) => `<option value="${k}" ${k === r.seen.at(-1) ? 'selected' : ''}>${t}</option>`).join('')}</select></label><br><label>thì<select id="nAct">${Object.entries(ACTS).map(([k, t]) => `<option value="${k}">${t}</option>`).join('')}</select></label><br><button class="btn red" id="nSend" ${Store.online ? '' : 'disabled'}>Viết vào nội quy</button><p class="small" id="nMsg" role="status" style="margin-top:12px">${Store.online ? '' : 'Cần đăng nhập.'}</p></div></div>`;
+      <label>Khách<select id="nSign">${Object.entries(SIGNS).map(([k, t]) => `<option value="${k}" ${k === r.seen.at(-1) ? 'selected' : ''}>${t}</option>`).join('')}</select></label><br><label>thì<select id="nAct">${Object.entries(ACTS).map(([k, t]) => `<option value="${k}">${t}</option>`).join('')}</select></label><br><button class="btn red" id="nSend" ${Store.online ? '' : 'disabled'}>Viết vào nội quy</button><p class="small" id="nMsg" role="status" style="margin-top:12px">${Store.online ? '' : 'Cần đăng nhập.'}</p></div></div>${backBtn('id="r2"', 'Về bảng chấm công')}`;
     $('#r1').onclick = two ? duoOpen : startEndless; $('#r2').onclick = hub; $('#r3').onclick = () => board(two ? 'duo' : 'endless');
     $('#nSend').onclick = async () => { const b = $('#nSend'); b.disabled = true; try { await Store.leave(r.week, $('#nSign').value, $('#nAct').value); $('#nMsg').textContent = 'Đã viết.'; Sound.play('paper'); } catch { $('#nMsg').textContent = 'Chưa gửi được. Thử lại nhé.'; } b.disabled = false; };
   }
@@ -724,8 +803,8 @@
     ask([], k => {
       clearInterval(clockT); $('#timer').hidden = true; chore = null; box.hidden = true; box.innerHTML = ''; $('#s-game').classList.remove('tasking'); chips();
       let v = '<b>Bỏ qua việc này</b>', c = '';
-      if (k === 'ok') { run.pts += 80; run.chain = (run.chain || 0) + 1; run.batt++; v = '<b>Xong việc, cộng 80 điểm</b>Mỗi người thêm một viên pin.'; Sound.play('good'); if (run.chain % 3 === 0 && run.mem < 5) { run.mem++; v += ` Ba việc liền không hỏng: bạn nhớ lại ${MEM[run.mem - 1].toLowerCase()}.`; } }
-      if (k === 'fail') { run.chain = 0; c = 'bad'; const had = run.mem; lose(); v = `<b>Không kịp</b>${had > run.mem ? `Cả hai quên ${MEM[run.mem].toLowerCase()}.` : 'Lần này nó tha.'}`; if (!calm()) jump('grin'); }
+      if (k === 'ok') { run.pts += 80; run.chain = (run.chain || 0) + 1; run.batt++; v = '<b>Xong việc, cộng 80 điểm</b>Mỗi người thêm một viên pin.'; Sound.play('good'); if (run.chain % 3 === 0 && run.mem < full(run)) { run.mem++; v += ` Ba việc liền không hỏng: bạn nhớ lại ${MEM5[run.mem - 1].toLowerCase()}.`; } }
+      if (k === 'fail') { run.chain = 0; c = 'bad'; const had = run.mem; lose(); v = `<b>Không kịp</b>${had > run.mem ? `Cả hai quên ${MEM5[run.mem].toLowerCase()}.` : 'Lần này nó tha.'}`; if (!calm()) jump('grin'); }
       hud(); say('Trong quầy', k === 'fail' ? 'Có thứ vừa đi qua giữa hai người.' : 'Mọi thứ yên trở lại. Ngoài sân lại có khách.'); $('#acts').innerHTML = `<div class="verdict ${c}">${v}</div><button class="btn full" id="bNext">Khách tiếp theo</button>`;
       $('#bNext').onclick = e => { Sound.play('click'); gate(2, e.currentTarget, next); }; $('#bNext').focus({ preventScroll: true });
     }, { any: 1 });
@@ -763,9 +842,9 @@
     if (Duo.live) { show('duo'); return lobby(); } duoDoor();
   }
   function duoDoor(msg = '', code = '') {
-    show('duo'); door = 1; $('#duoB').innerHTML = `<div class="lob"><div><h1>Ca đôi</h1>
-      ${Store.mode === 'claude-wait' ? '<p>Đang tải…</p>' : Duo.can() ? `<div class="door"><button class="btn red" id="dNew">Tạo phòng</button><form id="dF"><label>Mã phòng<input id="dCode" maxlength="5" autocomplete="off" autocapitalize="characters" spellcheck="false" placeholder="5 ký tự" value="${esc(code)}"></label><button class="btn green">Vào phòng</button></form></div>` : `<p class="err">${Store.cloud ? 'Chưa nối được máy chủ. Tải lại trang nhé.' : 'Không có máy chủ, chỉ chơi một mình được.'}</p>`}
-      <p class="wait" id="dWait" role="status"></p><p class="err" id="dErr" role="alert" ${msg ? '' : 'hidden'}>${esc(msg)}</p><button class="link" id="dBack">Về bảng chấm công</button></div>${SEATS()}</div>`;
+    show('duo'); door = 1; $('#duoB').innerHTML = `<div class="lob gate2"><h1>Ca đôi</h1>
+      ${Store.mode === 'claude-wait' ? '<p>Đang tải…</p>' : Duo.can() ? `<div class="door"><button class="btn red" id="dNew">Tạo phòng</button><span>hoặc</span><form id="dF"><input id="dCode" maxlength="5" autocomplete="off" autocapitalize="characters" spellcheck="false" aria-label="Mã phòng" placeholder="Mã phòng" value="${esc(code)}"><button class="btn green">Vào phòng</button></form></div>` : `<p class="err">${Store.cloud ? 'Chưa nối được máy chủ. Tải lại trang nhé.' : 'Không có máy chủ, chỉ chơi một mình được.'}</p>`}
+      <p class="wait" id="dWait" role="status"></p><p class="err" id="dErr" role="alert" ${msg ? '' : 'hidden'}>${esc(msg)}</p></div>${backBtn('id="dBack"', 'Về bảng chấm công')}`;
     const run1 = async (f, say2) => { const bs = document.querySelectorAll('#duoB .btn'); bs.forEach(b => b.disabled = true); $('#dErr').hidden = true; $('#dWait').textContent = say2; try { await f(); door = 0; if (scr === 'duo') lobby(); } catch (e) { if (scr !== 'duo' || !$('#dErr')) return; $('#dWait').textContent = ''; $('#dErr').hidden = false; $('#dErr').textContent = e.message; bs.forEach(b => b.disabled = false); } };
     const card = () => ({ nick: S().nick, face: S().face, open: Object.keys(S().nights).length });
     if ($('#dNew')) $('#dNew').onclick = () => { Sound.boot(); Sound.play('click'); run1(() => Duo.host(card()), 'Đang mở phòng…'); };
@@ -776,16 +855,18 @@
   function lobby() {
     if (door || !Duo.live) return; const m = Duo.mate && !Duo.mate.bye ? Duo.mate : null, h = Duo.host1, s = S(), done = n => n === 1 || s.nights[n - 1];
     if (Duo.mate?.bye) { if (h) Duo.free(); else { Duo.leave(); return duoDoor('Chủ phòng đã rời đi.'); } }
-    if (want === null) want = Math.max(1, NIGHTS.findIndex((_, i) => !s.nights[i + 1]) + 1); const ready = m && Duo.on && m.lob;
+    if (want === null) want = Math.min(LAST, NIGHTS.findIndex((_, i) => !s.nights[i + 1]) + 1 || LAST); const ready = m && Duo.on && m.lob;
     if (!Duo.me.lob || (h && Duo.me.plan)) Duo.set({ lob: 1, plan: null });
     const badge = (p, t) => `<div class="pb">${Art.face(FACES[p?.face] || FACES[0])}<b>${esc(String(p.nick || 'Không tên').slice(0, 16))}</b><span>${t}</span></div>`;
-    const html = `<div class="lob"><div><h1>Ca đôi</h1>      <div class="code"><b aria-label="Mã phòng">${Duo.code}</b><button class="btn" data-copy="${Store.mode === 'server' ? esc(location.origin + location.pathname + '#ca-' + Duo.code) : Duo.code}">${Store.mode === 'server' ? 'Sao chép link mời' : 'Sao chép mã'}</button></div>
-      <div class="pbs">${badge(Duo.me, 'Bạn')}${m ? badge(m, !Duo.on ? 'Đang mất tín hiệu' : m.lob ? 'Đã vào phòng' : 'Đang xem kết quả') : '<div class="pb no"><i>?</i><b>Ghế trống</b><span>Đang đợi…</span></div>'}</div>
-      ${h ? `<h2>Chọn ca</h2><div class="pick">${NIGHTS.map((n, i) => `<button data-w="${i + 1}" aria-pressed="${want === i + 1}" ${done(i + 1) ? '' : 'disabled'}>Đêm ${i + 1}</button>`).join('')}<button data-w="0" aria-pressed="${want === 0}" ${s.nights[3] ? '' : 'disabled'}>Ca vô tận</button></div>${s.nights[3] ? '' : '<p class="small">Ca vô tận mở sau đêm 3</p>'}<button class="btn red" id="dGo" ${ready ? '' : 'disabled'}>${ready ? 'Bắt đầu ca' : m ? `Đợi ${esc(m.nick)} quay lại` : 'Đợi người thứ hai'}</button>` : `<p class="wait">${m ? `${esc(m.nick)} đang chọn ca…` : 'Đang nối…'}</p>`}
-      <div class="row"><button class="link" id="dHow">Cách chơi</button><button class="link" id="dOut">Rời phòng</button></div></div>${SEATS()}</div>`;
+    const web = Store.mode === 'server', html = `<div class="lob room">
+      <div class="code"><b aria-label="Mã phòng">${Duo.code}</b><button class="btn" data-copy="${web ? esc(location.origin + location.pathname + '#ca-' + Duo.code) : Duo.code}">${web ? 'Sao chép link mời' : 'Sao chép mã'}</button></div>
+      <div class="pbs">${badge(Duo.me, 'Bạn')}${m ? badge(m, !Duo.on ? 'Mất tín hiệu' : m.lob ? 'Sẵn sàng' : 'Đang xem kết quả') : '<div class="pb no"><i>?</i><b>Ghế trống</b><span>Đang đợi…</span></div>'}</div>
+      ${h ? `<div class="days" style="--n:${LAST + 1}">${NIGHTS.slice(0, LAST).map((_, i) => `<button data-w="${i + 1}" aria-label="Đêm ${i + 1}" aria-pressed="${want === i + 1}" ${done(i + 1) ? '' : 'disabled'}><b>${i + 1}</b></button>`).join('')}<button data-w="0" aria-label="Ca vô tận" aria-pressed="${want === 0}" ${s.nights[3] ? '' : 'disabled'}><b>∞</b></button></div>
+      <div class="row go2"><p class="nth">${want ? `Đêm ${want}: ${NIGHTS[want - 1].title}` : 'Ca vô tận'}</p><button class="btn red" id="dGo" ${ready ? '' : 'disabled'}>${ready ? 'Bắt đầu' : m ? `Đợi ${esc(m.nick)}` : 'Đợi người thứ hai'}</button></div>` : `<p class="wait">${m ? `${esc(m.nick)} đang chọn ca…` : 'Đang nối…'}</p>`}
+      </div>${backBtn('id="dOut"', 'Rời phòng')}`;
     if (html === lobH && $('#dOut')) return; lobH = html; $('#duoB').innerHTML = html;
     $('#duoB').querySelectorAll('[data-w]').forEach(b => b.onclick = () => { want = +b.dataset.w; Sound.play('click'); lobby(); });
-    $('#dHow').onclick = howTo; $('#dOut').onclick = () => { Duo.leave(); hub(); };
+    $('#dOut').onclick = () => { Duo.leave(); hub(); };
     if ($('#dGo')) $('#dGo').onclick = () => { if (!Duo.on) return; Sound.play('click'); const p = { g: Date.now(), night: want, seed: Math.floor(Math.random() * 1e9), week: Story.week() }; Duo.set({ plan: p }); startDuo(p); };
   }
   const okPlan = p => Number.isInteger(p.night) && p.night >= 0 && p.night <= 7 && Number.isFinite(p.seed) && Number.isFinite(p.week);
@@ -798,7 +879,7 @@
       const skip = !S().nights[1] && await cut(`<h2>Cách chơi</h2>${Guide.basic()}<div class="row"><button class="btn red" data-go="1">Tiếp</button><button class="link" data-go="0">Bỏ qua</button></div>`) === '0'; if (play !== p) return;
       if (!skip) await cut(`<h2>Hai người</h2>${Guide.duo(SEATS())}<div class="row"><button class="btn red" data-go="1">Đã hiểu</button></div>`); if (play !== p) return; learnt('duo');
     }
-    await cut(`<h2>${p.night ? 'Đêm ' + p.night + ', hai người' : 'Ca vô tận, hai người'}</h2><p class="ln">Cả hai cùng chọn một cách xử lý để chốt lượt. Đến lúc đổi chỗ, hãy nhìn xem mình đang giữ gì.</p>
+    await cut(`<h2>Hai người</h2><p class="ln">Hai người chọn giống nhau mới tính. Hết hai khách thì đổi chỗ.</p>
       <p class="ln hand">Tin nhắn lúc 02:17 là giả. Đồng nghiệp gõ tường ba tiếng. Nếu chỉ nghe hai tiếng, đừng gõ lại.</p><div class="row"><button class="btn red" data-go="1">Đã nhớ</button></div>`); if (play !== p) return;
     if (p.night) return startNight(p.night, o);
     let ns = []; try { ns = await Promise.race([Store.notes(p.week), wait(5000).then(() => [])]); } catch { }
@@ -827,7 +908,7 @@ new ResizeObserver(frame).observe($('#stage'));
       const p = new DOMPoint(e.clientX, e.clientY).matrixTransform(m.inverse()); $('#torchG').setAttribute('transform', `translate(${p.x - 500},${p.y - 280})`);
     });
   }
-  $('#bExit').onclick = () => { if (run?.duo) { const b = dialog('Rời ca đôi?', `<p>Ca này sẽ kết thúc.</p><div class="row"><button class="btn red" id="x1">Rời ca</button><button class="btn green" id="x2">Ở lại</button></div>`); b.querySelector('#x1').onclick = () => { close(); play = null; run = null; Store.LS.del('run'); Duo.leave(); hub(); }; b.querySelector('#x2').onclick = close; return; } const b = dialog('Rời quầy?', '<p>Lần sau bạn có thể tiếp tục từ lượt này.</p><div class="row"><button class="btn red" id="x1">Rời quầy</button><button class="btn green" id="x2">Ở lại</button></div>'); b.querySelector('#x1').onclick = () => { close(); run = null; show('title'); drawTitle(); }; b.querySelector('#x2').onclick = close; };
+  $('#bExit').onclick = () => { if (run?.duo) { const b = dialog('Ca đôi', `${soundRows()}<div class="row"><button class="btn red" id="x2">Chơi tiếp</button><button class="link" id="x1">Rời ca</button></div>`, 'slim'); bindSound(b); b.querySelector('#x1').onclick = () => { close(); play = null; run = null; Store.LS.del('run'); Duo.leave(); hub(); }; b.querySelector('#x2').onclick = close; return; } const b = dialog('Tạm dừng', `${soundRows()}<div class="row"><button class="btn red" id="x2">Chơi tiếp</button><button class="link" id="x1">Rời quầy</button></div>`, 'slim'); bindSound(b); b.querySelector('#x1').onclick = () => { close(); run = null; hub(); }; b.querySelector('#x2').onclick = close; };
   addEventListener('keydown', e => { // menu trang bìa: phím mũi tên và Enter
     if (scr !== 'title' || modal()) return; if (shutUp) { if (/^(Enter| |Arrow.*)$/.test(e.key)) { e.preventDefault(); openUp(); } return; } if (!/^(ArrowUp|ArrowDown|Enter)$/.test(e.key)) return;
     const l = [...$('#titleBtns').children], i = l.findIndex(x => x.classList.contains('on')); if (e.key === 'Enter') { if (document.activeElement === document.body) l[i]?.click(); return; }
@@ -852,7 +933,8 @@ new ResizeObserver(frame).observe($('#stage'));
       act: k => $(`#acts [data-d=${k}]`)?.click(), knock: () => $('#rKnock').click(), pass: () => run?.duo && Duo.set({ hand: run.i }), held: giveLabel,
       tip: k => k === 'wrong' ? wrongItem() : hint({ wait: `Đợi ${Duo.mate?.nick || 'đồng nghiệp'} đưa món đồ qua ô cửa.` }[k] || ''),
       papersNeedMouse: () => !!run?.duo,
-      pose: p => run?.duo && Duo.pose?.(p)
+      pose: p => run?.duo && Duo.pose?.(p),
+      scared: k => { Sound.play(k); if (k === 'boo') try { navigator.vibrate?.([120, 30, 260]); } catch { } }
     });
     Duo.onpose?.(p => D()?.pose(p));
     $('#s-game').addEventListener('click', e => { if ($('#s-game').classList.contains('reading') && !e.target.closest('#rulesPane,#bRules,.spot')) shutRules(); });
@@ -872,5 +954,5 @@ new ResizeObserver(frame).observe($('#stage'));
     Store.init(() => { if (inv && !asked && !run && Store.mode !== 'claude-wait') { asked = 1; const go = () => duoDoor('', inv.toUpperCase()); S().nick ? go() : profile(go); } if (scr === 'duo' && door && !Duo.live && Duo.can() && !$('#dNew')) duoDoor('', $('#dCode')?.value || (inv || '').toUpperCase()); if (scr === 'title') drawTitle(); if (scr === 'hub' && Store.error) hub(); if (Store.gFail && !modal()) { const m = Store.gFail; Store.gFail = ''; authDialog(m); } if (Store.justIn) { Store.justIn = false; if (!modal()) landed(); } }).then(() => { if (again) return resume(again); if (scr === 'title' && d?.scr === 'hub') hub(); if (d?.nick && scr !== 'game') { profile(hub); $('#nick').value = d.nick; } });
   };
   hot?.ready ? hot.ready(start) : start(hot?.data);
-  window.__game = { get run() { return run; }, hub, begin, get seat() { return seat; }, get pend() { return pend; }, get cur() { return cur; }, get chore() { return chore; } }; // tiện cho kiểm thử
+  window.__game = { get run() { return run; }, hub, begin, failed, finish, boo, get seat() { return seat; }, get pend() { return pend; }, get cur() { return cur; }, get chore() { return chore; } }; // tiện cho kiểm thử
 }

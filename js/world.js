@@ -3,7 +3,7 @@ window.World = (() => {
   const T=window.THREE, canvas=document.getElementById('world');
   const root=document.documentElement;
   let renderer,scene,camera,station,desk,view='title',then=0,width,height;
-  let detail=1,slow=0,count=0; // máy yếu thì giảm độ nét chứ không để giật
+  let detail=1,slow=0,times=[],before=0,settled=false; // máy yếu thì giảm độ nét chứ không để giật
   const quiet=matchMedia('(prefers-reduced-motion:reduce)');
   function fallback(e) {
     console.warn('Đang dùng tranh 2D.',e?.message || 'WebGL không khả dụng');
@@ -28,7 +28,7 @@ window.World = (() => {
   }
   function frame(now) {
     if(!renderer||canvas.hidden){then=0;return;}
-    if(now-then<(view==='game'?13:90)){requestAnimationFrame(frame);return;}
+    if(now-then<(view==='game'?7.5:90)){requestAnimationFrame(frame);return;}
     const dt=Math.min(.1,(now-then)/1000),t=now/1000;
     then=now;
     try {
@@ -43,15 +43,18 @@ window.World = (() => {
         camera.lookAt(.81*aspect,1.44,.12);
         camera.updateProjectionMatrix();
         station.reflect(renderer,camera,t);
-      }else{desk.draw(t,dt);if(dt<.1)pace(dt*1000);}
+      }else{desk.draw(t,dt);pace(dt*1000);}
       renderer.render(scene,camera);
     }catch(e){return fallback(e);}
     requestAnimationFrame(frame);
   }
   function pace(ms){
-    slow+=ms;if(++count<45)return;
-    const average=slow/count;slow=count=0;
-    if(average>27&&detail>.55){detail=Math.max(.55,detail*.8);resize();}
+    slow+=ms;times.push(ms);if(times.length<45&&(slow<1500||times.length<12))return;
+    const average=times.sort((a,b)=>a-b)[times.length>>1];slow=0;times=[]; // lấy số giữa để một cú khựng lẻ không tính
+    if(settled)return;
+    if(before&&average>before*.92){detail=Math.min(1,detail/.8);settled=true;return resize();} // giảm nét mà không nhanh hơn thì trả lại
+    before=0;
+    if(average>21&&detail>.65){before=average;detail*=.8;resize();}
   }
   function start() {
     if(!T||!window.Station3D)return;

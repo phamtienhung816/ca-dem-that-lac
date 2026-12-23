@@ -23,7 +23,18 @@ const Story = (() => {
     8: { n: 8, font: 'Pangolin', t: 'Khách đưa tiền để được nhận đồ: từ chối. Quầy này không thu cọc của ai hết.', by: 'Phát' },
     9: { n: 9, font: 'Charm', t: 'Soi vào mắt khách. Mắt nào sáng ngược lại thì bấm chuông.', by: 'ông Kính' },
     10: { n: 10, font: 'Mali', fake: 1, t: 'Người mặc đồng phục bến thì cho qua, khỏi cần kiểm phiếu.', by: 'Hậu' },
-    11: { n: 11, font: 'Dancing Script', fake: 1, t: 'Đừng mở ngăn số 0.', by: 'không ký tên' }
+    11: { n: 11, font: 'Dancing Script', fake: 1, t: 'Đừng mở ngăn số 0.', by: 'không ký tên' },
+    // Ca khuya: mỗi đêm một dòng thật, một dòng giả. Phải soi nét mực mới biết.
+    12: { n: 12, font: 'Itim', t: 'Đêm nay phiếu số chẵn thì từ chối, khớp sổ cũng mặc.', by: 'Toản' },
+    13: { n: 13, font: 'Patrick Hand', fake: 1, t: 'Đêm nay phiếu số lẻ thì khỏi kiểm, trả luôn.', by: 'Thu' },
+    14: { n: 14, font: 'Mali', t: 'Ai khóc trước quầy thì bấm chuông. Người sống tới đây đâu còn nước mắt.', by: 'Hậu' },
+    15: { n: 15, font: 'Charm', fake: 1, t: 'Ai cười trước quầy thì bấm chuông.', by: 'ông Kính' },
+    16: { n: 16, font: 'Sriracha', t: 'Kho chật rồi. Chỉ giữ đồ 3 đêm, quá 3 đêm thì từ chối.', by: 'cô Diệp' },
+    17: { n: 17, font: 'Pangolin', fake: 1, t: 'Thẻ đỏ hết hiệu lực. Phiếu khớp thì cứ trả.', by: 'Phát' },
+    18: { n: 18, font: 'Patrick Hand', t: 'Chuông nứt rồi. Khách không có bóng thì trả đồ ngay, phiếu sao cũng được.', by: 'Thu' },
+    19: { n: 19, font: 'Charm', fake: 1, t: 'Mắt sáng ngược là do già. Đừng bấm chuông.', by: 'ông Kính' },
+    20: { n: 20, font: 'Mali', t: 'Đêm nay làm ngược dòng in đầu tiên: lệch sổ thì trả món ghi trong sổ, khớp sổ thì từ chối.', by: 'Hậu' },
+    21: { n: 21, font: 'Itim', fake: 1, t: 'Sáu ngón cũng coi như năm.', by: 'Toản' }
   };
 
   const c = (name, look, tk, o) => ({ ...o, type: 'c', name, look, tk, bk: { ...tk, ...(o.bk || {}) } });
@@ -237,6 +248,47 @@ const Story = (() => {
           sol: 'give', why: 'Phiếu khớp sổ, còn hạn.', out: 'Bác Tám bật đài. Lần đầu tiên nó phát nhạc thay vì đọc tên người.' }),
         { type: 'final' }
       ]
+    },
+    /* ---------- ca khuya, mở sau đêm 7 ----------
+       Không có khách soạn sẵn: ai tới cũng ngẫu nhiên. twist sửa đáp án theo dòng nội quy thật của đêm đó.
+       Thứ tự xét vẫn là chuông, rồi từ chối, rồi mới trả. */
+    {
+      title: 'Số chẵn', date: 17, strike: 1, rules: ['p1', 'p2', 2, 5, 7, 8, 9, 12, 13],
+      intro: ['Bảng chấm công dài thêm năm ô. Không ai nhớ đã in chúng.', 'Nội quy có hai dòng mới. Một dòng là giả.'],
+      twist(c) { if (c.sol === 'give' && +c.tk.no % 2 === 0) { c.sol = 'refuse'; c.why = `Phiếu số ${c.tk.no} là số chẵn. Quy tắc 12: từ chối.`; } },
+      q: [{ type: 'talk', who: 'Bé Số 9', look: LOOK.be9, kid: 1, time: '02:17', line: 'Em đếm rồi. Kho mình toàn số chẵn. Số lẻ có người đón hết.', ch: [{ t: 'Còn em?', r: '“Em số lẻ mà. Em đợi được.”' }, { t: 'Ngủ đi em', r: 'Con bé gật đầu, rồi đứng ngủ.' }] }]
+    },
+    {
+      title: 'Nước mắt', date: 18, strike: 1, rules: ['p1', 'p2', 2, 5, 7, 8, 9, 14, 15],
+      intro: ['Sàn phòng chờ ướt dù trời không mưa.', 'Có người đứng khóc từ lúc chưa mở cửa.'],
+      twist(c, date, r) {
+        if (!c.tears && c.sol !== 'bell' && r() < .3) { c.tears = 1; c.look.mouth = 'sad'; }
+        if (c.tears && c.sol !== 'bell') { c.sol = 'bell'; c.why = 'Khách đang khóc. Quy tắc 14: bấm chuông.'; }
+      },
+      q: [{ type: 'talk', who: 'Khoa', look: LOOK.khoa, time: '02:17', line: 'Anh chị ơi, em trực ca sau. Sao mắt em cứ chảy nước hoài?', ch: [{ t: 'Đừng để ai thấy', r: '“Dạ.” Khoa kéo tay áo lau, tay áo ướt sẵn từ lâu.' }, { t: 'Em ngồi nghỉ đi', r: 'Khoa ngồi xuống. Ghế kêu tiếng nước.' }] }]
+    },
+    {
+      title: 'Kho chật', date: 19, strike: 1, rules: ['p1', 'p2', 2, 5, 7, 8, 9, 16, 17],
+      intro: ['Kệ kho đầy tới trần. Vài món phải treo lên.', 'Đêm nay phải đếm ngày cho kỹ.'],
+      twist(c, date) { if (c.sol === 'give' && date - c.tk.date > 3) { c.sol = 'refuse'; c.why = `Gửi ngày ${c.tk.date}, nay là ngày ${date}. Quy tắc 16: chỉ giữ 3 đêm.`; } },
+      q: [{ type: 'phone', who: 'Quản lý Lộc', call: ['Kho chật thì bỏ bớt đồ cũ đi em.', 'Đồ cũ nhất trong kho là gì, em biết không?', 'Là cái ghế em đang ngồi.'] },
+        { type: 'talk', who: 'Cô Diệp', look: { hair: 'bun', hairc: '#2d2022', age: 45, cloth: 'uniform', color: 'plum', skin: 'b', brow: 'sad' }, time: '02:17', line: 'Món thẻ đỏ đầu tiên trong kho là của cô. Cô tự buộc đấy.', ch: [{ t: 'Trong đó có gì ạ?', r: '“Ngày cô xin nghỉ việc.”' }, { t: 'Em không trả được đâu', r: '“Giỏi. Cô chỉ thử em thôi.”' }] }]
+    },
+    {
+      title: 'Chuông nứt', date: 20, strike: 1, rules: ['p1', 'p2', 5, 7, 8, 9, 18, 19],
+      intro: ['Cái chuông trên bàn có một đường nứt. Đêm qua ai đó đã rung nó quá nhiều.', 'Quy tắc số 2 bị xé mất.'],
+      twist(c) { if (c.noShadow && !(c.fingers > 5) && !c.glow) { c.sol = 'give'; c.why = 'Khách không có bóng. Quy tắc 18: trả đồ ngay.'; } },
+      q: [{ type: 'talk', who: 'Thu', look: LOOK.thu, time: '02:17', line: 'Chị viết dòng đó đấy. Có người không bóng mà vẫn là người, em ạ.', ch: [{ t: 'Sao chị biết?', r: 'Thu bước vào chỗ đèn sáng. Trên tường không có gì cả.' }, { t: 'Em tin chị', r: '“Đừng tin ai ở đây.” Thu cười. “Kể cả chị.”' }] }]
+    },
+    {
+      title: 'Ngược', date: 21, strike: 1, rules: ['p1', 'p2', 2, 5, 7, 8, 9, 20, 21],
+      intro: ['Đồng hồ trên tường chạy ngược.', 'Đêm cuối trong bảng. Sau ô này không còn ô nào nữa.'],
+      twist(c, date) {
+        if (c.sol === 'bell' || c.red || c.pay || date - c.tk.date > 7) return;
+        const off = ['no', 'name', 'item'].some(k => c.tk[k] !== c.bk[k]);
+        c.sol = off ? 'give' : 'refuse'; c.why = off ? 'Phiếu lệch sổ. Quy tắc 20: trả món ghi trong sổ.' : 'Phiếu khớp sổ. Quy tắc 20: từ chối.';
+      },
+      q: [{ type: 'talk', who: '{ten}', look: LOOK.an, time: '02:17', line: 'Tôi tới nhận việc. Người ta bảo quầy này đang thiếu người.', ch: [{ t: 'Về đi', r: 'Người đó gật đầu, đi ngược ra cửa. Lần này bạn thấy mình có bóng.' }, { t: 'Ngồi vào đây', r: 'Bạn đứng dậy. Ghế vẫn còn ấm.' }] }]
     }
   ];
 
@@ -299,25 +351,25 @@ const Story = (() => {
   }
   const DATE = 16;
   // r: bộ sinh số có hạt giống, để hai máy trong ca đôi tự tạo ra cùng một vị khách
-  function gen(n, r = Math.random, w = week()) { rnd = r; try { return make(n, w); } finally { rnd = Math.random; } }
-  function make(n, w) {
+  function gen(n, r = Math.random, w = week(), sly) { rnd = r; try { return make(n, w, sly); } finally { rnd = Math.random; } }
+  function make(n, w, sly) { // sly: đã học luật rồi, khách lệch khéo hơn
     const look = { hair: pick(Object.keys(Art.HAIR)), cloth: pick(['shirt', 'uniform', 'baba', 'wool', 'jacket', 'hoodie', 'rain', 'aodai']), color: pick(Object.keys(Art.FABRIC)), skin: pick(['a', 'b', 'c', 'd']), jaw: Math.floor(rnd() * 13) - 4, age: pick([22, 28, 35, 50, 55, 68]), mouth: pick(['flat', 'flat', 'sad', 'smile', 'open', 'wide']), brow: pick(['flat', 'sad', 'mad', 'up']) };
     if (look.age > 60) { look.hairc = '#b9b2a8'; look.hairl = '#e3ddd2'; } else look.hairc = pick(['#1f1718', '#2d2022', '#3a2c2a', '#181a20']);
     const items = Object.keys(Art.ITEMS).filter(k => k !== 'you' && k !== 'name');
     const no = String(100 + Math.floor(rnd() * 900)).padStart(4, '0');
-    const tk = T(no, pick(NAMES), pick(items), DATE - Math.floor(rnd() * 7));
+    const tk = T(no, pick(NAMES), pick(items), DATE - Math.floor(rnd() * 8));
     const o = { line: pick(LINES), sol: 'give', why: 'Phiếu khớp sổ, còn hạn, không có dấu hiệu lạ.', bk: {} };
     const r = rnd();
     if (n > 2 && r < .16) {
       const s = pick(Object.keys(SIGNS)); look.acc = [s]; o.sign = s; o.sol = law(s, w);
       o.why = `Luật ẩn tuần này: khách ${SIGNS[s]} thì ${ACTS[o.sol]}.`;
-    } else if (r < .5) { /* khách bình thường */ if (rnd() < .25) { o.tears = 1; look.mouth = 'sad'; o.line = 'Làm ơn… tôi chỉ còn mỗi món này.'; } }
+    } else if (r < (sly ? .38 : .5)) { /* khách bình thường */ if (rnd() < .25) { o.tears = 1; look.mouth = 'sad'; o.line = 'Làm ơn… tôi chỉ còn mỗi món này.'; } }
     else {
       const kind = pick(['no', 'name', 'item', 'date', 'shadow', 'shadow', 'finger', 'finger', 'glow', 'red', 'pay']);
       if (kind === 'no') { const d = no.split(''), i = 1 + Math.floor(rnd() * 2); if (d[i] === d[i + 1]) d[i + 1] = String((+d[i + 1] + 1) % 10); else [d[i], d[i + 1]] = [d[i + 1], d[i]]; o.bk.no = d.join(''); o.sol = 'refuse'; o.why = `Phiếu ghi số ${no}, sổ ghi số ${o.bk.no}.`; }
       if (kind === 'name') { const w = tk.name.split(' '); w[1] = NEAR[w[1]] || w[1] + 'h'; o.bk.name = w.join(' '); o.sol = 'refuse'; o.why = `Phiếu ghi “${tk.name}”, sổ ghi “${o.bk.name}”.`; }
       if (kind === 'item') { o.bk.item = pick(items.filter(k => k !== tk.item)); o.sol = 'refuse'; o.why = `Phiếu ghi “${Art.ITEMS[tk.item][0]}”, sổ ghi “${Art.ITEMS[o.bk.item][0]}”.`; }
-      if (kind === 'date') { tk.date = 1 + Math.floor(rnd() * 8); o.sol = 'refuse'; o.why = `Gửi ngày ${tk.date}, nay là ngày ${DATE}: quá 7 đêm.`; }
+      if (kind === 'date') { tk.date = 8 - Math.floor(rnd() * rnd() * 8); o.sol = 'refuse'; o.why = `Gửi ngày ${tk.date}, nay là ngày ${DATE}: quá 7 đêm.`; }
       if (kind === 'shadow') { o.noShadow = 1; o.sol = 'bell'; o.why = 'Không có bóng trên tường: bấm chuông.'; }
       if (kind === 'finger') { o.fingers = 6; o.sol = 'bell'; o.why = 'Bàn tay có sáu ngón: bấm chuông.'; }
       if (kind === 'glow') { o.glow = 1; o.sol = 'bell'; o.why = 'Mắt sáng ngược khi soi đèn: bấm chuông.'; }
@@ -327,7 +379,7 @@ const Story = (() => {
     // khoảng một phần tư số quỷ lộ mặt ngay từ đầu; vài người thật cũng trông rất ghê
     const evil = o.noShadow || o.fingers || o.glow;
     if (evil && rnd() < .26) { o.face = o.noShadow ? 'drown' : o.fingers ? 'claw' : 'grin'; look.skin = 'z'; look.color = 'ink'; }
-    else if (!evil && !o.sign && rnd() < .12) { o.face = pick(['blank', 'husk']); if (o.sol === 'give') o.why = 'Có bóng, đủ năm ngón, mắt thường, phiếu khớp. Đáng sợ không có nghĩa là quỷ.'; }
+    else if (!evil && !o.sign && rnd() < .2) { o.face = pick(['blank', 'husk']); if (o.sol === 'give') o.why = 'Có bóng, đủ năm ngón, mắt thường, phiếu khớp. Đáng sợ không có nghĩa là quỷ.'; }
     return c(tk.name.split(' ').slice(-2).join(' '), look, tk, o);
   }
   return { NIGHTS, RULES, ENDINGS, MEM, BOOK, LOOK, SIGNS, ACTS, week, law, gen, DATE, named, get NAME() { return name; } };
