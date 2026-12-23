@@ -1,13 +1,13 @@
 /* Bến trả tiền theo lượt xử lý. Ca truyện chỉ tính giờ lúc có khách:
    cuộc gọi, lời kể, chấm công và việc chung có nhịp riêng. */
 window.Shift = (() => {
-  /* Chỉ số 0 là ca vô tận, có hạn riêng cho từng khách. Đêm 8 đến 12 là ca khuya, mở sau đêm 7.
+  /* Chỉ số 0 là ca vô tận, có hạn riêng cho từng khách. Đêm 8 đến 20 là ca khuya, mở sau đêm 7.
      Chưa đủ chỉ tiêu thì phải trực lại đêm đó. Mỗi lần sai bị phạt đúng bằng tiền một lượt.
      Cân sao cho người mới gặp đêm đó thường trượt một, hai lần. check-shift.js tính lại các số này. */
-  const seconds = [0, 205, 166, 218, 139, 198, 186, 63, 190, 175, 172, 170, 186];
-  const goals = [5, 4, 5, 6, 5, 6, 6, 2, 7, 7, 7, 7, 8];
-  const cells = [4, 3, 3, 4, 3, 5, 4, 1, 5, 5, 5, 5, 5];
-  const minds = [5, 4, 3, 3, 3, 3, 3, 3, 3, 3, 3, 3, 3]; // sai chừng này lần là quên hết
+  const seconds = [0, 205, 166, 218, 139, 198, 186, 63, 190, 175, 172, 170, 186, 188, 188, 202, 192, 196, 194, 192, 226];
+  const goals = [5, 4, 5, 6, 5, 6, 6, 2, 7, 7, 7, 7, 8, 8, 8, 8, 8, 8, 8, 8, 9];
+  const cells = [4, 3, 3, 4, 3, 5, 4, 1, 5, 5, 5, 5, 5, 5, 5, 5, 5, 5, 5, 5, 5];
+  const minds = [5, 4, 3, 3, 3, 3, 3, 3, 3, 3, 3, 3, 3, 3, 3, 3, 3, 3, 3, 3, 3]; // sai chừng này lần là quên hết
   const LAST = 7; // đêm kết truyện: không xét chỉ tiêu
   const own = (save, id, duo) => !duo && !!save?.shop?.[id]?.[0]; // ca đôi: hai máy phải giống nhau nên không tính đồ riêng
   const lastCall = 15000; // còn ít hơn thế này thì không kịp phục vụ thêm ai
@@ -129,7 +129,7 @@ window.Shift = (() => {
       if (dark && (c.noShadow || c.glow)) continue;
       c.tk.date = c.bk.date = Math.max(1, date - age);
       if (age > 7) c.why = 'Gửi ngày ' + c.tk.date + ', nay là ngày ' + date + '. Quá 7 đêm.';
-      twist?.(c, date, random || Math.random);
+      twist?.(c, date, random || Math.random, (r.i - firstOffer(r) + 1) / 2);
       c.extra = true;
       return c;
     }

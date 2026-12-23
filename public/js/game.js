@@ -187,14 +187,14 @@
      Một màn vừa khung ngang: trên là thẻ và ví, giữa là đêm đang chọn, dưới là dãy ô các đêm, bên phải là các lối đi khác. */
   let tonight = 0;
   function hub() {
-    Story.named?.(S().nick); show('hub'); const s = S(), open = n => n === 1 || !!s.nights[n - 1], all = s.nights[LAST] ? MORE : LAST;
-    const next = NIGHTS.findIndex((_, i) => !s.nights[i + 1]) + 1, rank = s.nights[MORE] ? 'Trưởng ca đêm' : s.nights[LAST] ? 'Hết thử việc' : 'Đang thử việc';
+    Story.named?.(S().nick); show('hub'); const s = S(), open = n => n === 1 || !!s.nights[n - 1], all = MORE;
+    const next = NIGHTS.findIndex((_, i) => !s.nights[i + 1]) + 1, rank = s.nights[MORE] ? 'Quản lý bến' : s.nights[12] ? 'Trưởng ca đêm' : s.nights[LAST] ? 'Hết thử việc' : 'Đang thử việc';
     if (!tonight || !open(tonight) || tonight > all) tonight = Math.min(all, next || all);
     const go = (a, t, more = '', off) => `<button data-a="${a}" ${off ? 'disabled' : ''}>${t}${more ? `<span>${more}</span>` : ''}</button>`;
     const pickNight = () => {
       const n = tonight, r = s.nights[n];
       $('#tonight').innerHTML = `<p class="nth">Đêm ${n}</p><h1>${NIGHTS[n - 1].title}</h1>${facts(n)}<div class="row"><button class="btn red" data-a="go">${r ? 'Trực lại' : 'Vào ca'}</button>${r ? `<p class="grade" aria-label="Hạng ${r.grade}"><i>${r.grade}</i>${num(r.pts)} điểm</p>` : ''}</div>`;
-      document.querySelectorAll('#s-hub [data-n]').forEach(b => b.setAttribute('aria-pressed', +b.dataset.n === n));
+      document.querySelectorAll('#s-hub [data-n]').forEach(b => { b.setAttribute('aria-pressed', +b.dataset.n === n); if (+b.dataset.n === n) b.parentElement.scrollLeft = b.offsetLeft - b.parentElement.offsetLeft - (b.parentElement.clientWidth - b.offsetWidth) / 2; });
     };
     $('#s-hub').innerHTML = `<div class="hub">
       <header><button class="who" data-a="profile">${Art.face(FACES[s.face] || FACES[0])}<b>${esc(s.nick || 'Chưa có tên')}</b><span>${rank}</span></button>

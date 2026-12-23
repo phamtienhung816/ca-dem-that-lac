@@ -121,7 +121,7 @@ const routes = {
     q('INSERT INTO saves VALUES(?,?,?) ON CONFLICT(user_id) DO UPDATE SET data=excluded.data,updated=excluded.updated').run(u.id, JSON.stringify(b.save), Date.now());
     const c = b.card || {}, nick = String(c.nick || u.name).trim().slice(0, 16);
     q(`INSERT INTO players(user_id,nick,face,story,endless,streak,nights,endings,duo,mate) VALUES(?,?,?,?,?,?,?,?,?,?) ON CONFLICT(user_id) DO UPDATE SET nick=excluded.nick,face=excluded.face,story=excluded.story,endless=max(endless,excluded.endless),streak=max(streak,excluded.streak),nights=excluded.nights,endings=excluded.endings,mate=CASE WHEN excluded.duo>=duo THEN excluded.mate ELSE mate END,duo=max(duo,excluded.duo)`)
-      .run(u.id, nick, int(c.face, 20), int(c.story, 20000), int(c.endless, 1e6), int(c.streak, 9999), int(c.nights, 7), int(c.endings, 4), int(c.duo, 1e6), String(c.mate || '').slice(0, 16));
+      .run(u.id, nick, int(c.face, 20), int(c.story, 60000), int(c.endless, 1e6), int(c.streak, 9999), int(c.nights, 20), int(c.endings, 4), int(c.duo, 1e6), String(c.mate || '').slice(0, 16));
     return {};
   },
   'GET top'(_, u, res, req, url) {

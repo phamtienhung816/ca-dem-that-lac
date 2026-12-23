@@ -69,6 +69,7 @@ for (let k = 1; k <= Story.NIGHTS.length; k++) {
   b.batt = dead.batt = 0;
   const rng1 = seeded(k), rng2 = seeded(k), rng3 = seeded(k + 50);
   let hidden = 0;
+  const mix = { give: 0, refuse: 0, bell: 0 };
   for (let i = 0; i < 1000; i++) {
     a.i = b.i = n.q.length + i * 2;
     const c = Shift.visitor(a, rng1), needsLamp = !!(c.noShadow || c.glow);
@@ -84,13 +85,19 @@ for (let k = 1; k <= Story.NIGHTS.length; k++) {
     const mismatch = ['no', 'name', 'item'].some(key => c.tk[key] !== c.bk[key]);
     // Tính lại đáp án từ chính các dòng nội quy của đêm đó, không nhìn vào twist.
     const has = q => n.rules.includes(q), plainBell = c.fingers > 5 || c.glow, age = n.date - c.tk.date;
-    const decision = plainBell || c.noShadow && !has(18) || c.tears && has(14) ? 'bell' :
+    const acc = [].concat(c.look.acc || []), sum = [...c.tk.no].reduce((t, d) => t + +d, 0), loud = ['radio', 'clock', 'tape', 'jar'].includes(c.tk.item);
+    const swap = d => !has(35) || d === 'give' ? d : d === 'bell' ? 'refuse' : 'bell';
+    const decision = swap(plainBell || c.noShadow && !has(18) || c.tears && has(14) || acc.includes('nonla') && has(22) || c.look.cloth === 'rain' && has(24) || has(30) && !age ? 'bell' :
       c.noShadow ? 'give' :
-      over || c.red || c.pay || has(16) && age > 3 || has(12) && +c.tk.no % 2 === 0 ? 'refuse' :
-      mismatch !== has(20) ? 'refuse' : 'give';
+      over || c.red || c.pay || has(16) && age > 3 || has(12) && +c.tk.no % 2 === 0 || has(26) && sum > 15 || has(28) && loud || has(32) && (i + 1) % 3 === 0 ? 'refuse' :
+      mismatch !== has(20) ? 'refuse' : 'give');
     assert.equal(c.sol, decision, `Đêm ${k}: ${c.why}`);
-    assert.ok(c.why.length > 5);
+    assert.ok(c.why.length > 5 && !/undefined|\.\.|: \.|,,/.test(c.why), c.why);
+    mix[c.sol]++;
   }
+  // Không đêm nào được phép qua bằng cách bấm mãi một nút.
+  if (k > 7) assert.ok(Math.max(...Object.values(mix)) <= 620 && Math.min(...Object.values(mix)) >= 120, `Đêm ${k} lệch: ${JSON.stringify(mix)}`);
+  if (process.env.THU) console.log(k, JSON.stringify(mix));
   assert.equal(hidden > 0, n.rules.includes(2) || n.rules.includes(9));
 }
 
@@ -261,5 +268,5 @@ async function open(local, remote) {
     // Mở lại bao nhiêu lần cũng không cộng thêm.
     if (theirs) assert.equal((await open(first.disk, first.disk)).wallet, want);
   }
-  console.log('Ca trực: 12 đêm, 12.000 lượt khách ghép đôi, giờ, pin, thưởng, ví, lưu và chơi tiếp đạt.');
+  console.log(`Ca trực: ${Story.NIGHTS.length} đêm, ${Story.NIGHTS.length}.000 lượt khách ghép đôi, giờ, pin, thưởng, ví, lưu và chơi tiếp đạt.`);
 })().catch(e => { console.error(e); process.exit(1); });

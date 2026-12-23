@@ -150,7 +150,7 @@ declare uid bigint := quay.who(token); c jsonb := coalesce(card, '{}'); begin
   if jsonb_typeof(save) is distinct from 'object' or length(save::text) > 200000 then return jsonb_build_object('error', 'Bản lưu không hợp lệ.'); end if;
   insert into quay.saves(user_id, data) values (uid, save) on conflict (user_id) do update set data = excluded.data, updated = now();
   insert into quay.players as p values (uid, coalesce(nullif(left(trim(c ->> 'nick'), 16), ''), (select left(u.name, 16) from quay.users u where id = uid)),
-      quay.num(c, 'face', 20), quay.num(c, 'story', 20000), quay.num(c, 'endless', 1000000), quay.num(c, 'streak', 9999), quay.num(c, 'nights', 7), quay.num(c, 'endings', 4), quay.num(c, 'duo', 1000000), left(coalesce(c ->> 'mate', ''), 16))
+      quay.num(c, 'face', 20), quay.num(c, 'story', 60000), quay.num(c, 'endless', 1000000), quay.num(c, 'streak', 9999), quay.num(c, 'nights', 20), quay.num(c, 'endings', 4), quay.num(c, 'duo', 1000000), left(coalesce(c ->> 'mate', ''), 16))
     on conflict (user_id) do update set nick = excluded.nick, face = excluded.face, story = excluded.story, endless = greatest(p.endless, excluded.endless), streak = greatest(p.streak, excluded.streak),
       nights = excluded.nights, endings = excluded.endings, mate = case when excluded.duo >= p.duo then excluded.mate else p.mate end, duo = greatest(p.duo, excluded.duo);
   return '{}'; end $$;
