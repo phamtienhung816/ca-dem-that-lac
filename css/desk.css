@@ -142,7 +142,7 @@
 
 /* ---------- chỗ bấm được trong cảnh: thẻ hành lý ---------- */
 .atDesk #s-game #spots{display:block;position:absolute;inset:0;z-index:1;pointer-events:none;overflow:hidden}
-.atDesk .spot{position:absolute;left:0;top:0;min-height:0;pointer-events:auto;touch-action:none;border-radius:50%}
+.atDesk .spot{position:absolute;left:0;top:0;will-change:transform;min-height:0;pointer-events:auto;touch-action:none;border-radius:50%}
 .atDesk .spot::before{content:'';position:absolute;inset:min(0px,calc((100% - 44px)/2))} /* vùng bấm không nhỏ hơn 44px */
 .atDesk .spot i{position:absolute;left:50%;top:50%;width:9px;height:9px;margin:-4.500px;border-radius:50%;background:#ffe2a6;box-shadow:0 0 0 1px #0009,0 0 10px 2px #ffcf7a99;opacity:.55;transition:opacity .16s,width .16s,height .16s,margin .16s,background-color .16s}
 .atDesk .spot:is(:hover,:focus-visible,.near) i{opacity:1;width:26px;height:26px;margin:-13px;background:#ffe2a62b;box-shadow:0 0 0 1.500px #ffe2a6,0 0 14px 2px #ffcf7a66}

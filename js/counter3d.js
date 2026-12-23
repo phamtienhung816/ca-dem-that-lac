@@ -84,7 +84,7 @@ window.Counter3D = (() => {
     }
 
     /* ---------- khách ---------- */
-    let guest = null, leaving = [], form = 0, talking = false, gestAt = 0, gest = null;
+    let lunges = Math.floor(Math.random() * 3), guest = null, leaving = [], form = 0, talking = false, gestAt = 0, gest = null;
     function kill(g) { g.m.dispose(); g.extra?.removeFromParent(); }
     function newGuest(look, o = {}) {
       if (guest) depart(guest, 'back');
@@ -109,7 +109,7 @@ window.Counter3D = (() => {
         p.x = mix(p.x, WAY[2].x, dt * 4); p.z = mix(p.z, wild ? .16 : WAY[2].z, dt * 2); face(g, clamp(camera.position.x, -.8, .8) - p.x, Math.max(.8, camera.position.z) - p.z, dt, 3);
         if (gest) { gesture = gest; if (t - gestAt > 1.8) gest = null; }
       } else if (g.mode === 'lunge') {
-        face(g, camera.position.x - p.x, camera.position.z - p.z, dt, 30); if (g.t > 1.1) g.gone = true;
+        g.style ??= lunges++ % 3; face(g, camera.position.x - p.x, camera.position.z - p.z, dt, 30); if (g.t > 1.1) g.gone = true;
       } else if (g.mode === 'sink') {
         const k = clamp((g.t - .35) / 1.15, 0, 1); p.y = -1.75 * k * k; g.m.group.scale.set(1 + k * .25, 1, 1 + k * .25); g.m.fade?.(1 - k * k);
         if (room.puddle) { room.puddle.visible = true; room.puddle.scale.setScalar(.3 + .9 * ease(k)); }
@@ -125,8 +125,8 @@ window.Counter3D = (() => {
       const dx = camera.position.x - p.x, dz = camera.position.z - p.z;
       g.m.update(t, dt, { walk: walking, talking: talking && here && g.mode === 'stay', demon: g.demon, lit: lit && here, healed: g.healed, lookX: clamp(turnTo(g.a, Math.atan2(dx, dz)), -.6, .6), lookY: .04, gesture, gestureT: t - gestAt, reach: g.reach, carry: !!g.item, calm });
       if (g.mode === 'lunge') { // cổ quỷ dài ngắn khác nhau nên canh theo đầu: mặt dừng cách mắt nửa mét
-        g.m.group.updateMatrixWorld(true); g.m.head.getWorldPosition(v1).sub(p); camera.getWorldDirection(v2); const k = Math.min(1, g.t / .3), e = k * k;
-        p.set(mix(g.from.x, camera.position.x + v2.x * .56 - v1.x, e), mix(g.from.y, camera.position.y + v2.y * .56 + .03 - v1.y, e), mix(g.from.z, camera.position.z + v2.z * .56 - v1.z, e));
+        g.m.group.updateMatrixWorld(true); g.m.head.getWorldPosition(v1).sub(p); camera.getWorldDirection(v2); const k = Math.min(1, g.t / .3), e = g.style === 2 ? [0, .3, .3, .75, .75, 1][Math.floor(k * 5)] : k * k; // 0 lao thẳng, 1 chồm qua quầy, 2 giật từng nấc
+        p.set(mix(g.from.x, camera.position.x + v2.x * .56 - v1.x, e), mix(g.from.y, camera.position.y + v2.y * .56 + .03 - v1.y, e), mix(g.from.z, camera.position.z + v2.z * .56 - v1.z, e)); if (g.style === 1) { p.y += Math.sin(k * PI) * .4; p.x += Math.sin(k * PI) * .5; }
       }
     }
 
@@ -166,24 +166,24 @@ window.Counter3D = (() => {
     function setStill(id) { if (still) { Items3D.drop(still); still = null; } if (id) { still = Items3D.make(id); still.position.set(.02, TOP, .72); own.add(still); } }
 
     /* ---------- kệ kho ---------- */
-    let fillers = [], things = [], target = null, coming = null, seed = 1, passed = null;
+    let made = 0, fillers = [], things = [], target = null, coming = null, seed = 1, passed = null;
     const rnd = () => { seed = seed * 16807 % 2147483647; return seed / 2147483647; };
     const RANGES = Room3D.RANGES || [[0, 419], [420, 469], [470, 999]], bayOf = no => Math.max(0, RANGES.findIndex(([a, b]) => +no >= a && +no <= b));
     function thing(no, item, red, slot) {
       const g = new T.Group(), body = Items3D.make(item), tag = Items3D.tag(no, red); g.add(body, tag);
       tag.position.copy(slot.tag).sub(slot.pos); g.position.copy(slot.pos); g.rotation.y = 0; body.rotation.y = PI; tag.rotation.y = PI; live.add(g); // kệ nhìn về phía người trực, tức -Z
-      return { no, item, red, slot, g, tag, home: true };
+      return { uid: ++made, no, item, red, slot, g, tag, home: true };
     }
     const lose = x => { if (!x) return; if (carry === x) setCarry(null); if (passed === x) passed = null; Items3D.drop(x.g); };
     function stockNight(s) {
       fillers.forEach(lose); fillers = []; seed = (Math.abs(s | 0) % 2147483000) + 7; const pool = Object.keys(Art.ITEMS).filter(k => k !== 'you' && k !== 'name');
       RANGES.forEach(([a, b], bay) => {
         const free = room.slots.filter(o => o.bay === bay).sort(() => rnd() - .5);
-        for (let i = 0; i < 3; i++) { const no = Math.max(bay ? a : 103, a) + Math.floor(rnd() * (Math.min(b, 960) - Math.max(bay ? a : 103, a))); fillers.push(thing(String(no).padStart(4, '0'), pool[Math.floor(rnd() * pool.length)], false, free[i])); }
+        for (let i = 0; i < 3; i++) { const no = Math.max(bay ? a : 103, a) + Math.floor(rnd() * (Math.min(b, 960) - Math.max(bay ? a : 103, a))); if (fillers.some(f => +f.no === no)) { i--; continue; } fillers.push(thing(String(no).padStart(4, '0'), pool[Math.floor(rnd() * pool.length)], false, free[i])); }
       });
     }
     function stock(x, red, tk) {
-      things.forEach(lose); things = []; target = null; coming = null; if (passed) lose(passed); passed = null; if (!x) return;
+      if (carry && fillers.includes(carry)) shelve(); fillers.forEach(f => f.put && berth(f)); things.forEach(lose); things = []; target = null; coming = null; if (passed) lose(passed); passed = null; if (!x) return;
       for (const f of fillers) f.g.visible = f.no !== x.no && f.no !== tk?.no;
       const taken = new Set(fillers.map(f => f.slot)), free = bay => room.slots.filter(o => o.bay === bay && !taken.has(o));
       const put = (no, item, r) => { const list = free(bayOf(no)), s = list[Math.floor(rnd() * list.length)]; if (!s) return null; taken.add(s); const o = thing(no, item, r, s); things.push(o); return o; };
@@ -191,14 +191,30 @@ window.Counter3D = (() => {
       const near = x.no.slice(0, 3) + (+x.no[3] + 1) % 10; // món mồi: lệch đúng một chữ số
       if (hard && near !== tk?.no && !fillers.some(f => f.no === near)) put(near, x.item, false);
     }
-    let hard = false, fast = false, warm = null;
+    let hard = false, fast = false, warm = null, warmKid = false;
     // dựng sẵn vật liệu dạng quỷ, để lúc nó hoá quỷ hình không khựng
-    function preheat() { if (warm) return; warm = People3D.create({ hair: 'long', hairc: '#0b0b0d', cloth: 'aodai', color: 'cream', skin: 'z', face: 'drown', age: 30 }, { glow: 1, noShadow: 1, fingers: 6 }); warm.group.visible = false; live.add(warm.group); renderer.compile(scene, camera); }
+    const FOES = [{ hair: 'long', hairc: '#0b0b0d', cloth: 'aodai', color: 'cream', face: 'drown', age: 30 }, { hair: 'thin', hairc: '#c9c4b8', cloth: 'uniform', color: 'navy', face: 'grin', age: 71 }, { hair: 'bun', hairc: '#3a2a22', cloth: 'baba', color: 'plum', face: 'claw', age: 58 }, { hair: 'fringe', hairc: '#0b0b0d', cloth: 'hoodie', color: 'red', face: 'drown', age: 9, kid: 1 }];
+    let foe = Math.floor(Math.random() * 4);
+    function preheat(look) { // look: đúng con quỷ vừa bị xử sai; không có thì lấy lần lượt trong danh sách
+      if (haunter) return; if (warm) { live.remove(warm.group); warm.dispose(); } foe = (foe + 1) % FOES.length; const l = look || FOES[foe]; warmKid = !!l.kid;
+      warm = People3D.create({ ...l, skin: 'z', face: ['drown', 'grin', 'claw'].includes(l.face) ? l.face : ['drown', 'grin', 'claw'][foe % 3] }, { glow: 1, noShadow: 1, fingers: 6, kid: l.kid }); warm.group.visible = false; live.add(warm.group); renderer.compile(scene, camera);
+    }
     function setCarry(x) {
       if (carry === x) return; carry = x;
       if (x) { rig.add(x.g); x.g.rotation.set(.12, PI - .2, 0); x.g.scale.setScalar(.62); x.tag.position.set(.13, .12, -.13); x.home = false; } call('held', x);
     }
-    function shelve() { const x = carry; if (!x) return; setCarry(null); if (x === passedFrom) { toHatch(x); return; } x.tag.position.copy(x.slot.tag).sub(x.slot.pos); live.add(x.g); x.g.position.copy(x.slot.pos); x.g.rotation.set(0, 0, 0); x.g.scale.setScalar(1); x.home = true; }
+    function shelve() { const x = carry; if (!x) return; setCarry(null); if (x === passedFrom) toHatch(x); else berth(x); }
+    function berth(x) { x.tag.position.copy(x.slot.tag).sub(x.slot.pos); live.add(x.g); x.g.position.copy(x.slot.pos); x.g.rotation.set(0, 0, 0); x.g.scale.setScalar(1); x.home = true; x.put = false; }
+    /* Bấm vào mặt quầy thì đặt món đang cầm xuống đó, bấm vào kệ thì cất về chỗ cũ, bấm vào chính món đồ cũng là bỏ xuống. nx, ny từ -1 tới 1. */
+    const ray = new T.Raycaster(), v2d = new T.Vector2();
+    function setDown(nx = 0, ny = 0) {
+      const x = carry; if (!x || trip || haunter) return false; ray.setFromCamera(v2d.set(nx, ny), camera); const o = ray.ray.origin, d = ray.ray.direction, mine = ray.intersectObject(x.g, true).length > 0;
+      const k = (TOP - o.y) / d.y, hx = o.x + d.x * k, hz = o.z + d.z * k, top = k > 0 && Math.abs(hx) < 1.6 && hz > .3 && hz < 1.45;
+      if ((seat === 'all' || seat === 'both') && !away() && (top || mine)) {
+        setCarry(null); live.add(x.g); x.g.position.set(clamp(top ? hx : me.x + .3, -1.25, 1.25), TOP, clamp(top ? hz : .95, .5, 1)); x.g.rotation.set(0, PI, 0); x.g.scale.setScalar(.85); x.tag.position.set(-.1, .05, -.12); x.home = x.put = true; call('sound', 'put'); return true;
+      }
+      const s = (4.1 - o.z) / d.z, sy = o.y + d.y * s; if (mine || away() && s > 0 && sy > 0 && sy < 2.5) { drop(); return true; } return false;
+    }
     let passedFrom = null;
     function toHatch(x) { live.add(x.g); x.g.position.copy(room.at?.hatch || V(.65, 1.13, 2.45)); x.g.rotation.set(0, seat === 'front' ? 0 : PI, 0); x.g.scale.setScalar(.85); x.home = false; passed = x; }
     function pick(x) { if (carry) shelve(); setCarry(x); if (passed === x) passed = null; call('sound', 'lift'); }
@@ -237,40 +253,53 @@ window.Counter3D = (() => {
        Dùng lại hình quỷ dựng sẵn ở preheat(). Trả về Promise xong khi nó đã đi, hoặc null nếu lúc này không có chỗ cho nó. */
     let haunter = null;
     const black = v => document.documentElement.classList.toggle('black', v), close = v => document.documentElement.classList.toggle('boo', v), gloom = v => document.documentElement.classList.toggle('gloom', v);
-    function endProwl() { if (!haunter) return; const h = haunter; haunter = null; warm.group.visible = false; black(false); close(false); gloom(false); h.done(); }
-    function prowl(kind) {
-      if (haunter || calm || !shown || !warm || trip || seat === 'back' && kind !== 'behind' || guest?.mode === 'lunge' || stage.contains('fiend')) return null;
-      const p = warm.group.position, sin = Math.sin(me.a), cos = Math.cos(me.a); warm.group.scale.setScalar(1);
-      if (kind === 'behind') {
-        p.set(clamp(me.x + sin * 1.15, -1.15, 1.15), 0, me.z + cos * 1.15);
-        if (p.z < 1.5 || p.z > 3.4 || Math.hypot(p.x - me.x, p.z - me.z) < .8) return null; // sau lưng là mặt quầy hoặc vách
-        call('scared', 'behind');
-      } else if (guest || leaving.length > 1) return null;
-      else if (kind === 'dark') { call('scared', 'cut'); gloom(true); }
-      else if (kind === 'rise') { p.set(clamp(me.x * .5, -.6, .6), -1.8, .02); if (away()) me.a += turnTo(me.a, 0); }
-      return new Promise(done => { haunter = { kind, t: 0, n: 0, done, lunge: 0 }; });
+    function endProwl() { if (!haunter) return; const h = haunter; haunter = null; warm.group.visible = false; if (h.kind === 'ring') stage.remove('ringing'); black(false); close(false); gloom(false); h.done(); }
+    /* Mỗi kiểu: at() đặt chỗ, trả false nếu lúc này không hợp; go() chạy từng khung, trả về có hiện hình không.
+       Trong kho: behind đứng sau lưng, shelf mặt kẹt giữa kệ chỗ món vừa nhấc, hang treo ngược từ trần lúc quay ra.
+       Ở quầy, giữa hai khách: dark cúp điện tiến lại, rise bật lên từ gầm quầy, rush chạy từ sân mưa vào, ring chuông điện thoại rồi đứng cạnh máy. */
+    const atCounter = () => !guest && leaving.length < 2, turnBack = () => { if (away()) me.a += turnTo(me.a, 0); };
+    const HAUNT = {
+      behind: {
+        at(p, sin, cos) { p.set(clamp(me.x + sin * 1.15, -1.15, 1.15), 0, me.z + cos * 1.15); return p.z >= 1.5 && p.z <= 3.4 && Math.hypot(p.x - me.x, p.z - me.z) >= .8 && 'behind'; }, // không thì sau lưng là mặt quầy hoặc vách
+        go(h, p, c) {
+          camera.getWorldDirection(v2); const dx = p.x - c.x, dz = p.z - c.z, d = Math.hypot(dx, dz);
+          if (d > 1.9 || h.t > 16) { endProwl(); return false; } if ((v2.x * dx + v2.z * dz) / d > .8) pounce(h); return true; // đi xa hay mãi không quay lại thì nó thôi
+        }
+      },
+      shelf: { at(p, sin, cos, x) { if (!x?.slot || !away()) return false; p.set(x.slot.pos.x, x.slot.pos.y + .14 - (warmKid ? 1.15 : 1.6), 4.42); return 'peek'; }, go(h) { if (h.t > .6) pounce(h); return true; } },
+      hang: {
+        at(p, sin, cos) { if (away()) return false; p.set(me.x - sin * .85, 3.6, me.z - cos * .85); return 'steps'; },
+        go(h, p, c) { if (h.t < .75) return false; if (!h.n) { h.n = 1; call('scared', 'slam'); } h.flip = 1; p.y = mix(4.4, c.y + (warmKid ? 1.2 : 1.62), Math.min(1, (h.t - .75) / .1)); if (h.t > 1.35) pounce(h); return true; }
+      },
+      dark: {
+        desk: 1, at() { gloom(true); return 'cut'; },
+        go(h, p) { // chớp ba lần, mỗi lần gần hơn một bước
+          const AT = [[.7, 1, -2.7], [1.45, 1.62, -1.25], [2.05, 2.2, -.15]], hit = AT.findIndex(([a, b]) => h.t >= a && h.t < b); black(hit < 0);
+          if (hit >= 0) { p.set([-1.5, .55, me.x * .5][hit], 0, AT[hit][2]); if (h.n <= hit) { h.n = hit + 1; call('scared', 'zap'); turnBack(); } }
+          if (h.t > 2.75) { p.set(me.x * .6, 0, .05); pounce(h); } return hit >= 0;
+        }
+      },
+      rise: { desk: 1, at(p) { p.set(clamp(me.x * .5, -.6, .6), -1.8, .02); turnBack(); return 'knock2'; }, go(h, p) { if (h.t < 1.3) return false; if (!h.n) { h.n = 1; call('scared', 'slam'); } p.y = mix(-1.8, 0, Math.min(1, (h.t - 1.3) / .13)); if (h.t > 1.75) pounce(h); return true; } },
+      rush: { desk: 1, at(p) { p.copy(WAY[0]); turnBack(); return 'steps'; }, go(h, p) { const k = clamp((h.t - .8) / 1.15, 0, 1); if (!h.n && k) { h.n = 1; call('scared', 'shriek'); } path.getPoint(k * k, p); h.walk = 1; if (k === 1) pounce(h); return h.t > .3; } },
+      ring: { desk: 1, at(p) { p.set(-.95, 0, .06); turnBack(); return 'ring'; }, go(h) { if (!h.n && h.t > 1) { h.n = 1; call('scared', 'ring'); } stage.toggle('ringing', h.t < 1.9); black(h.t > 1.9 && h.t < 2.2); if (h.t > 2.2 && h.n < 2) { h.n = 2; call('scared', 'peek'); } if (h.t > 2.85) pounce(h); return h.t > 2.2; } }
+    };
+    function prowl(kind, x) {
+      const H = HAUNT[kind]; if (!H || haunter || calm || !shown || !warm || trip || seat === 'back' || H.desk && !atCounter() || guest?.mode === 'lunge' || stage.contains('fiend')) return null;
+      const g = warm.group; g.scale.setScalar(1); g.rotation.set(0, 0, 0); const cue = H.at(g.position, Math.sin(me.a), Math.cos(me.a), x); if (!cue) return null;
+      return new Promise(done => { haunter = { kind, t: 0, n: 0, done, lunge: 0, style: lunges++ % 3 }; call('scared', cue); });
     }
-    const facing = (g, dx, dz) => { g.rotation.y = Math.atan2(dx, dz); };
-    function pounce(h) { h.lunge = .001; h.from = warm.group.position.clone(); shake = 1.3; gloom(false); close(true); call('scared', 'boo'); }
+    function pounce(h) { h.lunge = .001; h.from = warm.group.position.clone(); shake = 1.3; gloom(false); black(false); close(true); call('scared', ['boo', 'boo2', 'boo3'][h.style]); }
     function stalk(t, dt) {
-      const h = haunter, g = warm.group, p = g.position, c = camera.position; h.t += dt; let show = false, power = 0;
-      if (h.lunge) { // lao tới sát mặt, giật từng nấc, rồi tối om
-        h.lunge += dt; show = h.lunge < .62; black(h.lunge > .62 || h.lunge > .3 && h.lunge < .35); if (h.lunge > 1.05) return endProwl();
-      } else if (h.kind === 'behind') {
-        show = true; camera.getWorldDirection(v2); const dx = p.x - c.x, dz = p.z - c.z, d = Math.hypot(dx, dz);
-        if (d > 1.9 || h.t > 16) return endProwl(); // đi xa quá hay mãi không quay lại thì nó thôi
-        if ((v2.x * dx + v2.z * dz) / d > .8) pounce(h);
-      } else if (h.kind === 'dark') { // chớp ba lần, mỗi lần gần hơn một bước
-        const AT = [[.7, 1, -2.7], [1.45, 1.62, -1.25], [2.05, 2.2, -.15]], hit = AT.findIndex(([a, b]) => h.t >= a && h.t < b);
-        black(hit < 0); if (hit >= 0) { show = true; p.set([-1.5, .55, me.x * .5][hit], 0, AT[hit][2]); if (h.n <= hit) { h.n = hit + 1; call('scared', 'zap'); if (away()) me.a += turnTo(me.a, 0); } }
-        if (h.t > 2.75) { p.set(me.x * .6, 0, .05); pounce(h); }
-      } else { show = h.t > .5; if (h.t > .5) { if (!h.n) { h.n = 1; call('scared', 'slam'); } p.y = mix(-1.8, 0, Math.min(1, (h.t - .5) / .13)); } if (h.t > .95) pounce(h); }
+      const h = haunter, g = warm.group, p = g.position, c = camera.position; h.t += dt; let show, power = 0;
+      if (h.lunge) { // lao tới sát mặt rồi tối om
+        h.lunge += dt; const end = .62 + h.style * .12; show = h.lunge < end; black(!show || (h.style === 1 ? h.lunge > .12 && h.lunge < .24 : h.lunge > .3 && h.lunge < .35)); if (h.lunge > end + .43) return endProwl();
+      } else { show = HAUNT[h.kind].go(h, p, c); if (haunter !== h) return; }
       g.visible = show; if (!show) return;
-      facing(g, c.x - p.x, c.z - p.z);
-      warm.update(t, dt, { demon: 1, reach: 1, lit: true, lookX: 0, lookY: .04, calm });
+      g.rotation.set(0, Math.atan2(c.x - p.x, c.z - p.z), h.flip ? PI : 0);
+      warm.update(t, dt, { demon: 1, reach: h.walk && !h.lunge ? 0 : 1, walk: h.walk && !h.lunge ? 1 : 0, lit: true, lookX: 0, lookY: .04, calm });
       if (h.lunge) {
-        g.updateMatrixWorld(true); warm.head.getWorldPosition(v1).sub(p); camera.getWorldDirection(v2); const k = Math.min(1, h.lunge / .16), e = k * k;
-        p.set(mix(h.from.x, c.x + v2.x * .44 - v1.x, e), mix(h.from.y, c.y + v2.y * .44 + .07 - v1.y, e), mix(h.from.z, c.z + v2.z * .44 - v1.z, e)); if (k === 1) p.x += Math.sin(t * 91) * .03;
+        g.updateMatrixWorld(true); warm.head.getWorldPosition(v1).sub(p); camera.getWorldDirection(v2); const k = Math.min(1, h.lunge / (h.style === 1 ? .2 : .16)), e = h.style === 1 ? +(k > .6) : k * k; // kiểu 1: tắt phụt một cái, sáng lại đã ở sát mặt
+        p.set(mix(h.from.x, c.x + v2.x * .44 - v1.x, e), mix(h.from.y, c.y + v2.y * .44 + .07 - v1.y, e), mix(h.from.z, c.z + v2.z * .44 - v1.z, e)); if (h.style === 2) p.x += Math.sin(k * PI) * .6; if (k === 1) p.x += Math.sin(t * 91) * .03;
         power = Math.random() > .3 ? 7 : 1;
       } else if (h.kind !== 'behind') power = 6;
       if (power) { warm.head.getWorldPosition(v1); aim(c.x + .25, c.y - .55, c.z, v1.x, v1.y, v1.z, power); renderer.shadowMap.needsUpdate = true; }
@@ -351,14 +380,14 @@ window.Counter3D = (() => {
     function touchables() { return [...things, ...fillers]; }
     function shelfSpots() {
       const want = new Set(touchables().filter(x => x.home && x.g.visible)); for (const [id, s] of spots) if (s.thing && !want.has(s.thing)) { s.el?.remove(); spots.delete(id); }
-      for (const x of want) { const id = 'k' + x.no; if (!spots.has(id) || spots.get(id).thing !== x) spot(id, { thing: x, pos: () => x.g.position, y: .12, r: .15, label: () => carry ? 'Đổi' : 'Cầm', act: () => pick(x), show: () => seat !== 'front' && shop(), far: 2.9 }); }
+      for (const x of want) { const id = 'k' + x.uid; if (!spots.has(id)) spot(id, { thing: x, pos: () => x.g.position, y: .12, r: .15, label: () => carry ? 'Đổi' : 'Cầm', act: () => pick(x), show: () => seat !== 'front' && shop(), far: 2.9 }); }
     }
     function button(s) {
       const b = document.createElement('button'); b.type = 'button'; b.className = 'spot'; b.dataset.id = s.id; b.innerHTML = '<i></i>' + (s.tag ? '<span></span>' : ''); layer.append(b); s.el = b;
       b.onclick = e => { e.stopPropagation(); if (!moved) s.act(); if (e.detail) b.blur(); }; return b;
     }
     function layout() {
-      if (!layer) return; const W = Fit.w, H = Fit.h, f = H / 2 / Math.tan(camera.fov * PI / 360), touch = matchMedia('(pointer:coarse)').matches; let near = null, nd = 1e9; const aim3 = locked(), busy = trip || stage.contains('scare') || haunter && haunter.kind !== 'behind' || guest?.mode === 'lunge' || game.classList.contains('tasking') || game.classList.contains('reading');
+      if (!layer) return; const W = Fit.w, H = Fit.h, f = H / 2 / Math.tan(camera.fov * PI / 360), touch = matchMedia('(pointer:coarse)').matches; let near = null, nd = 1e9; const aim3 = locked(), busy = trip || stage.contains('scare') || haunter && (haunter.kind !== 'behind' || haunter.lunge) || guest?.mode === 'lunge' || game.classList.contains('tasking') || game.classList.contains('reading');
       shelfSpots();
       for (const s of spots.values()) {
         let ok = !busy && s.show(), p = null;
@@ -388,7 +417,7 @@ window.Counter3D = (() => {
     }
     document.addEventListener('pointerlockchange', () => { const l = locked(); fresh = l; game.classList.toggle('aim', l); mouse.x = mouse.y = 0; if (l) freed = ours = false; else if (!ours) freed = true; });
     document.addEventListener('mousemove', e => { if (!locked()) return; if (Math.abs(e.movementX) + Math.abs(e.movementY) > (fresh ? 60 : 400)) { fresh = false; return; } fresh = false; look(clamp(e.movementX, -160, 160), clamp(e.movementY, -160, 160), .0023 * (call('speed') || 1)); });
-    game.addEventListener('mousedown', e => { if (locked() && !e.button) { e.preventDefault(); const n = $('#bNext'); if (n) n.click(); else if (best) best.act(); else if (heldPaper.stub || heldPaper.book) api.dropPapers(); } else if (locked() && e.button === 2) call('lamp'); });
+    game.addEventListener('mousedown', e => { if (locked() && !e.button) { e.preventDefault(); const n = $('#bNext'); if (n) n.click(); else if (best) best.act(); else if (heldPaper.stub || heldPaper.book) api.dropPapers(); else setDown(); } else if (locked() && e.button === 2) call('lamp'); });
     game.addEventListener('contextmenu', e => e.preventDefault());
     game.addEventListener('pointerdown', e => {
       if (!shown || locked() || drag || e.target.closest('button:not(.spot),input,a,#rulesPane,#radio,#task,#stick')) return;
@@ -402,7 +431,7 @@ window.Counter3D = (() => {
       look(e.clientX - drag.x, e.clientY - drag.y, clamp(6 / innerWidth, .0052, .008) * (call('speed') || 1)); drag.x = e.clientX; drag.y = e.clientY;
     });
     // vuốt để nhìn thì đừng tính là bấm; bấm vào khoảng trống trong cảnh thì khoá chuột
-    game.addEventListener('click', e => { if (moved) { e.stopPropagation(); e.preventDefault(); } else if (shown && !needMouse() && !e.target.closest('button,input,a,#docs .doc,#acts,#radio,#hud,#speech')) { if (heldPaper.stub || heldPaper.book) api.dropPapers(); else call('skip'); lock(); } }, true);
+    game.addEventListener('click', e => { if (moved) { e.stopPropagation(); e.preventDefault(); } else if (shown && !needMouse() && !e.target.closest('button,input,a,#docs .doc,#acts,#radio,#hud,#speech')) { if (heldPaper.stub || heldPaper.book) api.dropPapers(); else if (!setDown(e.clientX / Fit.w * 2 - 1, 1 - e.clientY / Fit.h * 2)) call('skip'); lock(); } }, true);
     const letGo = e => { if (drag?.id === e.pointerId) { drag = null; setTimeout(() => moved = false); } };
     addEventListener('pointerup', letGo); addEventListener('pointercancel', letGo);
     const stick = $('#stick'), knob = stick?.querySelector('i');
@@ -418,7 +447,7 @@ window.Counter3D = (() => {
     const MOVE = { KeyW: 'f', ArrowUp: 'f', KeyS: 'b', ArrowDown: 'b', KeyA: 's', KeyD: 'd', ArrowLeft: 'l', ArrowRight: 'r' };
     function key(e, down) {
       if (!shown) return false; const m = MOVE[e.code]; if (m) { if (down && trip) trip = null; if (down && !e.repeat && !freed && !needMouse()) lock(); keys[m] = down ? 1 : 0; return true; } if (!down || e.repeat) return false;
-      switch (e.code) { case 'KeyL': if (seat !== 'back' && !torchUp) { takeLamp(true); return true; } return false; case 'KeyQ': drop(); return true; case 'KeyC': lift('both'); return true; case 'KeyR': call('rules'); return true; case 'KeyE': best?.act(); return true; }
+      switch (e.code) { case 'KeyL': if (seat !== 'back' && !torchUp) { takeLamp(true); return true; } return false; case 'KeyQ': if (!setDown()) drop(); return true; case 'KeyC': lift('both'); return true; case 'KeyR': call('rules'); return true; case 'KeyE': best?.act(); return true; }
       return false;
     }
     // nút bám theo cảnh nằm sát mép: đừng để trình duyệt tự cuộn màn chơi tới nút đang chọn
@@ -484,7 +513,7 @@ window.Counter3D = (() => {
       go('desk', null, !!o.quick);
     }
     const api = {
-      on, show, draw, key, prowl, hiss() { catAt = time; }, go, give, end, lunge, papers, receive, pose, gesture, drop, lift, layout,
+      on, show, draw, key, prowl, mark: preheat, hiss() { catAt = time; }, go, give, end, lunge, papers, receive, pose, gesture, drop, lift, layout,
       open(o = {}) { calm = !!on.calm?.(); sweep(); papers(null); setStill(null); hard = !!o.hard; fast = !!o.fast; endProwl(); setCat(!!o.cat); stockNight(o.seed || 1); dress(o.look); room.banner?.(o.title || '', o.sub || ''); room.board?.(o.board || ''); stampAt = 9; offHook = false; go('desk', null, true); preheat(); },
       seat: setSeat, mate: setMate, guest: newGuest, leave: how => depart(guest, how || 'back'), still: setStill,
       clear() { if (guest) depart(guest, 'back'); form = 0; },
