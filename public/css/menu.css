@@ -98,6 +98,7 @@ input[type=checkbox].x,.sw input{appearance:none;width:50px;min-width:50px;heigh
   #app #tonight .btn{padding:9px 22px}.res .mark .big{font-size:58vh}#s-result .tally li{padding:4px 0}
 }
 @media(max-height:310px){ /* điện thoại xoay ngang mà trình duyệt còn chiếm thanh địa chỉ */
+  #s-title :is(#acc,#tSound){top:5px;transform:scale(.78);transform-origin:0 0}#s-title #tSound{transform-origin:100% 0}
   .hub{gap:3px clamp(20px,5vw,60px);padding-top:5px;padding-bottom:7px}.who .face{width:34px;height:40px}.hub header :is(.ico,.purse){height:40px}.hub .ico{width:40px;min-height:40px}
   #tonight{gap:4px}#tonight h1{font-size:34px}#app #tonight .btn{min-height:38px;margin-top:2px;padding:5px 20px;font-size:16px}.grade i{font-size:32px}
   .hub nav button{min-height:29px;padding:1px 2px;font-size:16px}.days button{height:32px;min-height:32px;padding:4px 8px}.days b{font-size:15px}.days i{bottom:3px;right:6px;font-size:17px}

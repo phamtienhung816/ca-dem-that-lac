@@ -142,7 +142,7 @@ const routes = {
   }
 };
 const FREE = new Set(['GET me', 'POST register', 'POST login', 'GET top', 'GET notes', 'POST logout', 'POST duo/open', 'POST duo/join', 'POST duo/state', 'POST duo/ping', 'POST duo/pose', 'POST duo/leave']);
-const TYPE = { '.html': 'text/html; charset=utf-8', '.js': 'text/javascript; charset=utf-8', '.css': 'text/css; charset=utf-8', '.svg': 'image/svg+xml', '.png': 'image/png', '.woff2': 'font/woff2' };
+const TYPE = { '.html': 'text/html; charset=utf-8', '.js': 'text/javascript; charset=utf-8', '.css': 'text/css; charset=utf-8', '.svg': 'image/svg+xml', '.png': 'image/png', '.webmanifest': 'application/manifest+json', '.woff2': 'font/woff2' };
 
 function body(req) {
   return new Promise((ok, no) => {

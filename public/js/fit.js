@@ -1,7 +1,6 @@
 /* Khung nhìn trên iPhone, iPad.
-   Chrome chỉ cho trang tràn viền khi nhận tín hiệu viewport-fit=cover, và chỉ đọc nó ở sự kiện load. Lỡ mất thì khung web
-   bị thu lại, hở mép xám. Nên sau khi mở và sau mỗi lần xoay thì phát lại load để Chrome đọc lần nữa.
-   Khi nằm ngang, thanh nút của Chrome đè lên mép phải khoảng 68px nên chừa chỗ ở đó. */
+   Chrome (đo trên bản 159) nằm ngang thì tự bóp khung web còn 750x260 trên màn 844x390, hở mép xám; trang không vẽ ra ngoài
+   được. Thanh nút của nó còn đè lên mép phải nên chừa chỗ ở đó. Muốn đầy màn thì mở từ biểu tượng ngoài màn hình chính. */
 window.Fit = (() => {
   const root = document.documentElement, meta = document.querySelector('meta[name=viewport]'), ua = navigator.userAgent;
   const phone = /iP(hone|od)/.test(ua), ios = phone || /iPad/.test(ua) || /Macintosh/.test(ua) && navigator.maxTouchPoints > 1, chrome = /CriOS/.test(ua);
@@ -16,13 +15,13 @@ window.Fit = (() => {
     else { root.style.removeProperty('--safeR'); root.style.removeProperty('--safeB'); }
   }
   function again() {
-    if (chrome) dispatchEvent(new Event('load')); else { meta.content = COVER.replace(', viewport-fit=cover', ''); requestAnimationFrame(() => requestAnimationFrame(() => { meta.content = COVER; })); }
+    meta.content = COVER.replace(', viewport-fit=cover', ''); requestAnimationFrame(() => requestAnimationFrame(() => { meta.content = COVER; }));
     if (scrollX || scrollY) scrollTo(0, 0); setTimeout(measure, 120);
   }
   let wait = [], wide = innerWidth > innerHeight;
-  function soon() { wait.forEach(clearTimeout); wait = [150, 700, 1600].map(t => setTimeout(again, t)); }
+  function soon() { wait.forEach(clearTimeout); wait = [150, 700].map(t => setTimeout(again, t)); }
   addEventListener('resize', () => { measure(); const w = innerWidth > innerHeight; if (ios && w !== wide && !document.activeElement?.matches?.('input,textarea')) soon(); wide = w; });
-  if (ios) { addEventListener('orientationchange', soon); addEventListener('pageshow', e => { if (chrome || e.persisted) soon(); }); }
+  if (ios) { addEventListener('orientationchange', soon); addEventListener('pageshow', e => { if (e.persisted) soon(); }); }
   window.visualViewport?.addEventListener('resize', measure); measure();
   if (/[?&]do\b/.test(location.search)) addEventListener('DOMContentLoaded', () => { // ?do: hiện số đo để tìm lỗi trên máy thật
     const p = document.createElement('pre'); p.style.cssText = 'position:fixed;left:50%;top:40%;transform:translate(-50%,-50%);z-index:99;margin:0;padding:6px 10px;background:#000c;color:#fff;font:12px/1.4 monospace;pointer-events:none;padding-left:max(10px,env(safe-area-inset-left))'; document.body.append(p);
