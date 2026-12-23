@@ -239,14 +239,13 @@ window.Counter3D = (() => {
     const black = v => document.documentElement.classList.toggle('black', v), close = v => document.documentElement.classList.toggle('boo', v), gloom = v => document.documentElement.classList.toggle('gloom', v);
     function endProwl() { if (!haunter) return; const h = haunter; haunter = null; warm.group.visible = false; black(false); close(false); gloom(false); h.done(); }
     function prowl(kind) {
-      if (haunter || calm || !shown || !warm || trip || seat === 'back' && kind !== 'behind' && kind !== 'slam' || guest?.mode === 'lunge' || stage.contains('fiend')) return null;
+      if (haunter || calm || !shown || !warm || trip || seat === 'back' && kind !== 'behind' || guest?.mode === 'lunge' || stage.contains('fiend')) return null;
       const p = warm.group.position, sin = Math.sin(me.a), cos = Math.cos(me.a); warm.group.scale.setScalar(1);
       if (kind === 'behind') {
         p.set(clamp(me.x + sin * 1.15, -1.15, 1.15), 0, me.z + cos * 1.15);
         if (p.z < 1.5 || p.z > 3.4 || Math.hypot(p.x - me.x, p.z - me.z) < .8) return null; // sau lưng là mặt quầy hoặc vách
         call('scared', 'behind');
-      } else if (kind === 'wall') { const g = guest?.m.group.position; if (!g || guest.mode !== 'stay') return null; p.set(g.x + (g.x > .1 ? -.55 : .55), 0, g.z - .75); }
-      else if (kind !== 'slam' && (guest || leaving.length > 1)) return null;
+      } else if (guest || leaving.length > 1) return null;
       else if (kind === 'dark') { call('scared', 'cut'); gloom(true); }
       else if (kind === 'rise') { p.set(clamp(me.x * .5, -.6, .6), -1.8, .02); if (away()) me.a += turnTo(me.a, 0); }
       return new Promise(done => { haunter = { kind, t: 0, n: 0, done, lunge: 0 }; });
@@ -265,17 +264,15 @@ window.Counter3D = (() => {
         const AT = [[.7, 1, -2.7], [1.45, 1.62, -1.25], [2.05, 2.2, -.15]], hit = AT.findIndex(([a, b]) => h.t >= a && h.t < b);
         black(hit < 0); if (hit >= 0) { show = true; p.set([-1.5, .55, me.x * .5][hit], 0, AT[hit][2]); if (h.n <= hit) { h.n = hit + 1; call('scared', 'zap'); if (away()) me.a += turnTo(me.a, 0); } }
         if (h.t > 2.75) { p.set(me.x * .6, 0, .05); pounce(h); }
-      } else if (h.kind === 'rise') { show = h.t > .5; if (h.t > .5) { if (!h.n) { h.n = 1; call('scared', 'slam'); } p.y = mix(-1.8, 0, Math.min(1, (h.t - .5) / .13)); } if (h.t > .95) pounce(h); }
-      else if (h.kind === 'wall') { show = h.t < .85; if (!h.n) { h.n = 1; call('scared', 'peek'); } black(h.t > .85 && h.t < 1.15); if (h.t > 1.15) return endProwl(); }
-      else { const n = Math.floor(h.t / .42); if (n >= h.n && n < 4) { h.n = n + 1; shake = .55; call('scared', 'slam'); } if (h.t > 2) return endProwl(); }
+      } else { show = h.t > .5; if (h.t > .5) { if (!h.n) { h.n = 1; call('scared', 'slam'); } p.y = mix(-1.8, 0, Math.min(1, (h.t - .5) / .13)); } if (h.t > .95) pounce(h); }
       g.visible = show; if (!show) return;
       facing(g, c.x - p.x, c.z - p.z);
-      warm.update(t, dt, { demon: 1, reach: h.kind === 'wall' ? 0 : 1, lit: true, lookX: 0, lookY: .04, calm });
+      warm.update(t, dt, { demon: 1, reach: 1, lit: true, lookX: 0, lookY: .04, calm });
       if (h.lunge) {
         g.updateMatrixWorld(true); warm.head.getWorldPosition(v1).sub(p); camera.getWorldDirection(v2); const k = Math.min(1, h.lunge / .16), e = k * k;
         p.set(mix(h.from.x, c.x + v2.x * .44 - v1.x, e), mix(h.from.y, c.y + v2.y * .44 + .07 - v1.y, e), mix(h.from.z, c.z + v2.z * .44 - v1.z, e)); if (k === 1) p.x += Math.sin(t * 91) * .03;
         power = Math.random() > .3 ? 7 : 1;
-      } else if (h.kind !== 'behind' && h.kind !== 'wall') power = 6;
+      } else if (h.kind !== 'behind') power = 6;
       if (power) { warm.head.getWorldPosition(v1); aim(c.x + .25, c.y - .55, c.z, v1.x, v1.y, v1.z, power); renderer.shadowMap.needsUpdate = true; }
     }
 

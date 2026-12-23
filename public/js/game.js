@@ -407,22 +407,21 @@
     const u = await Ghost.load(kind); if (near && D()) { Sound.play('growl'); D().lunge(); await wait(720); } if (!u) return; const j = $('#jump'), i = j.firstElementChild; i.src = u; j.hidden = false; i.style.animation = 'none'; void i.offsetWidth; i.style.animation = '';
     Sound.play('scare'); try { navigator.vibrate?.([80, 40, 300]); } catch { } await wait(1150); j.hidden = true;
   }
-  async function haunt(t) { // thỉnh thoảng có thứ đứng nhìn ngoài sân mưa, càng quên nhiều càng hay gặp
-    $('#hauntI').setAttribute('href', await Ghost.load('drown'));
+  /* ---------- hù doạ ----------
+     Lần nào bị hù cũng phải có lý do. Xử sai một con quỷ thì nó chưa rời bến (run.loose): lúc bạn vào kho lấy đồ cho khách sau
+     nó đứng sau lưng; chưa vào kho thì hết khách đó đèn tắt và nó tiến lại quầy. Trượt đêm thì nó đến bắt.
+     Ngoài sân mưa chỉ có bóng đứng nhìn sau khi đã sai ít nhất một lần. */
+  function boo(kind) { return D()?.prowl(kind) || Promise.resolve(); }
+  async function haunt(t) {
+    $('#hauntI').setAttribute('href', await Ghost.load('drown')); let yard = performance.now() + 14000;
     while (t === token && run) {
-      await wait(11000 + Math.random() * 16000 - (full(run) - (run?.mem ?? 5)) * 1800); if (t !== token || !run) return;
-      const st = $('#stage').classList; if (calm() || st.contains('lit') || st.contains('shut') || $('#dlg').open || $('#s-game').classList.contains('tasking')) continue;
-      if (cur && !busy && due(.45)) { boo(Math.random() < .7 ? 'behind' : 'slam'); continue; }
-      Sound.play(Math.random() < .5 ? 'thunder' : 'whisper'); st.add('haunted'); await wait(2300); st.remove('haunted');
+      await wait(500); if (t !== token || !run) return; const st = $('#stage').classList, g = $('#s-game').classList;
+      if (calm() || modal() || busy || st.contains('lit') || st.contains('shut') || g.contains('tasking')) continue;
+      if (run.loose != null && run.loose < run.i && cur && g.contains('inStore')) { const d = D()?.prowl('behind'); if (d) { run.loose = null; keep(); await d; } continue; }
+      if (!run.slips?.length || performance.now() < yard) continue;
+      yard = performance.now() + 16000 + Math.random() * 16000; Sound.play('whisper'); st.add('haunted'); await wait(2300); st.remove('haunted');
     }
   }
-  /* ---------- hù doạ ----------
-     Quỷ không nằm trong danh sách khách: nó chỉ xuất hiện để doạ, không trừ gì. Càng lâu chưa bị doạ thì càng dễ gặp.
-     behind: đứng sau lưng, quay lại là gặp. dark: mất điện, mỗi lần chớp đèn nó gần hơn. rise: bật lên từ dưới quầy.
-     wall: soi đèn thấy nó đứng sau khách. slam: đập cửa. */
-  let booAt = 0;
-  const due = p => { const s = (performance.now() - booAt) / 1000; return !!D() && !!run && !calm() && !modal() && (run.night !== 1 || run.i > 1) && s > 20 && Math.random() < p + (s - 20) / 90; };
-  function boo(kind) { const d = D()?.prowl(kind); if (d) booAt = performance.now(); return d || Promise.resolve(); }
   const specter = async kind => { const u = await Ghost.load(kind), i = document.createElement('img'); i.className = 'specter'; i.alt = ''; i.src = u; if (scr === 'result') $('#s-result').prepend(i); };
 
   /* ---------- khách ---------- */
@@ -448,7 +447,7 @@
     if (d && !d.canLamp()) return; d?.dropPapers(); shutRules();
     run.batt--; keep(); Sound.play(z === 'zoom' ? 'zoom' : 'lamp'); hud(); rules(); toolState();
     if (z === 'zoom') { const c = cur; $('#stage').classList.add('zoom'); frame(); Sound.play('radio'); say('Camera số 2', 'Hình rõ lại được vài giây.'); if (sees(c) && !calm()) { after(2600, corrupt); after(4200, () => !busy && turn()); } clearTimeout(lamp); lamp = setTimeout(() => { $('#stage').classList.remove('zoom'); frame(); if (cur === c && !busy) say('Camera số 2', 'Camera lại nhiễu.'); }, 6500); return; }
-    $('#torchG').setAttribute('transform', 'translate(60,30)'); $('#stage').classList.add('lit'); clearTimeout(lamp); if (cur && !isGhost(cur) && due(.2)) setTimeout(() => $('#stage').classList.contains('lit') && !busy && boo('wall'), 900 + Math.random() * 1500); if (sees(cur) && !calm()) { after(1300, corrupt); after(2900, () => !busy && turn()); } lamp = setTimeout(() => { $('#stage').classList.remove('lit'); Sound.play('click'); }, 6500);
+    $('#torchG').setAttribute('transform', 'translate(60,30)'); $('#stage').classList.add('lit'); clearTimeout(lamp); if (sees(cur) && !calm()) { after(1300, corrupt); after(2900, () => !busy && turn()); } lamp = setTimeout(() => { $('#stage').classList.remove('lit'); Sound.play('click'); }, 6500);
   }
 
   /* Đồng hồ nhận khách tách khỏi đồng hồ hoá quỷ và việc chung.
@@ -510,8 +509,8 @@
   }
   const next = () => {
     run.i++; run.cur = null; run.done = 0; const t = token;
-    if (run.duo || run.mode === 'story' && Shift.lost(run) || !due(.22)) return step(); // ca đôi: hai máy phải đi cùng nhịp nên không chen vào giữa hai khách
-    keep(); blankDesk(); empty(); say('', ''); boo(Math.random() < .55 ? 'dark' : 'rise').then(() => t === token && run && step());
+    if (run.loose == null || run.i < run.loose + 2 || calm() || run.mode === 'story' && Shift.lost(run)) return step();
+    run.loose = null; keep(); blankDesk(); empty(); say('', ''); boo('dark').then(() => t === token && run && step());
   };
   // hết một lượt: chơi một mình thì đi tiếp, ca đôi thì đợi nhau, có khi còn việc trong quầy
   const advance = b => { if (!run) return; if (!run.duo) return next(); gate(1, b, () => choreDue(run.i) ? doChore() : next()); };
@@ -560,6 +559,7 @@
       const saved = !run.duo && Shop.spend('incense'); // nén nhang chết thay
       run.streak = 0; if (!saved) run.mem--; (run.slips ||= []).push([c.name, a === 'late' ? 'Để khách đợi quá lâu.' : c.why]); cls = 'bad'; head = (a === 'late' ? 'Hết giờ' : 'Sai rồi') + (saved ? '. Nén nhang vụt tắt' : '');
       out = a === 'late' ? WRONG.late : c.sol === 'bell' ? (a === 'give' ? WRONG.ghost : WRONG.ghost2) : a === 'bell' ? WRONG.live : a === 'give' ? WRONG.give : WRONG.keep;
+      if (isGhost(c) && !run.duo && run.mem) { run.loose = run.i; out += ' Nó chưa rời bến.'; } // ca đôi hai máy phải đi cùng nhịp nên nó không quay lại
       if (isGhost(c) && !calm()) { if (!form) { busy = false; corrupt(); busy = true; } setTimeout(() => { if (t !== token || cur !== c) return; st.add('scare'); st.remove('here', 'fiend'); jump(Ghost.kind(c), 1).then(() => st.remove('scare')); }, 480); } else { Sound.play('bad'); }
       if (!saved) { setTimeout(() => Sound.play('lose'), 500); flash('Bạn vừa quên: ' + MEM5[run.mem].toLowerCase()); }
     }
@@ -637,7 +637,7 @@
   }
 
   /* ---------- kết ca ---------- */
-  // trượt đêm: quên hết, hoặc hết giờ mà chưa đủ chỉ tiêu
+  // trượt đêm: quên hết, hoặc hết giờ mà chưa đủ chỉ tiêu. Vừa bị quỷ vồ vì lần sai cuối thì khỏi hù thêm
   function failed(why) {
     const r = run, k = r.night, two = r.duo; clearInterval(shiftTimer); token++; busy = true; Store.LS.del('run'); if (two) play = null;
     Store.commit(s => { s.history = [{ at: Date.now(), night: k, ...(two ? { duo: r.mate } : {}), fail: 1, ok: r.ok, total: r.total, pts: 0 }, ...s.history].slice(0, 20); });
@@ -647,7 +647,8 @@
         <div><ul class="tally"><li><span>Khách đúng</span><b>${r.ok}/${r.total}</b></li>${Shift.report(r)}</ul>${(r.slips || []).length ? `<ul class="slips">${r.slips.slice(-3).map(([n, w]) => `<li><b>${n}</b>${w}</li>`).join('')}</ul>` : ''}<button class="btn red" id="r1">${two ? 'Về phòng chờ' : 'Trực lại'}</button></div></div>${backBtn('id="r2"', 'Về bảng chấm công')}`;
       $('#r1').onclick = two ? duoOpen : () => startNight(k); $('#r2').onclick = hub; specter('grin');
     };
-    run = null; $('#stage').classList.remove('here'); $('#stage').classList.add('shut'); Sound.play('shutter'); setTimeout(showIt, 1100);
+    const shut = () => { if (run) return; $('#stage').classList.remove('here'); $('#stage').classList.add('shut'); Sound.play('shutter'); setTimeout(showIt, 1100); };
+    run = null; clearInterval(clockT); if (two || calm() || why === 'mind' && isGhost(cur)) return shut(); blankDesk(); empty(); say('', ''); boo(why === 'mind' ? 'dark' : 'rise').then(shut);
   }
   function finish(ending) {
     const r = run, k = r.night, items = [['Khách đúng', r.pts, `${r.ok}/${r.total}`], ['Ký ức', r.mem * 50, `${r.mem}/${full(r)}`]];
