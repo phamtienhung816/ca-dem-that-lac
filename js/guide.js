@@ -36,7 +36,7 @@ const Guide = (() => {
     document.body.append(d); const hole = d.firstChild, tip = d.lastChild, $ = s => d.querySelector(s); let i = -1, el = null, sel = '';
     const place = () => {
       if (!seen(el)) el = find(sel)[0]; if (!el) return; // chỗ bấm trong cảnh 3D đi theo góc nhìn, có lúc bị tạo lại
-      const r = el.getBoundingClientRect(), W = innerWidth, H = innerHeight, g = 6, w = tip.offsetWidth, h = tip.offsetHeight, m = 12;
+      const r = el.getBoundingClientRect(), W = Fit.w - Fit.right, H = innerHeight, g = 6, w = tip.offsetWidth, h = tip.offsetHeight, m = 12;
       const x0 = Math.max(4, r.left - g), y0 = Math.max(4, r.top - g), x1 = Math.min(W - 4, r.right + g), y1 = Math.min(H - 4, r.bottom + g, el.id === 'docs' ? document.querySelector('#acts').getBoundingClientRect().top - 2 : H); // giấy tờ cuộn bên dưới ba nút
       Object.assign(hole.style, { left: x0 + 'px', top: y0 + 'px', width: x1 - x0 + 'px', height: y1 - y0 + 'px' });
       const cx = Math.min(W - w - m, Math.max(m, (x0 + x1 - w) / 2)), cy = Math.min(H - h - m, Math.max(m, (y0 + y1 - h) / 2));
