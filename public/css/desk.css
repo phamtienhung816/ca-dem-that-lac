@@ -239,7 +239,7 @@
   .atDesk #s-game{grid-template:"hud hud" auto "mid mid" minmax(0,1fr) "talk talk" auto "pad pad" auto "acts acts" auto/minmax(0,1fr) auto;gap:0}
   .atDesk #s-game #hud{display:grid;grid-template-columns:auto auto auto minmax(0,1fr) auto auto;gap:4px 10px;padding:6px var(--edge) 4px}
   .atDesk #hud .shiftStat{padding-inline-start:10px}.atDesk #hud .shiftStat b{font-size:15px}.atDesk #hud .shiftStat span{font-size:11px;letter-spacing:.03em}
-  .atDesk #hud #bSound{grid-area:1/5}.atDesk #hud #bExit{grid-area:1/6}
+ .atDesk #hud #bExit{grid-area:1/6}
   .atDesk #hud .mem{grid-area:2/1/3/3;margin:0}.atDesk #hud .mem i{width:16px;height:20px;padding:2px 2px 5px}.atDesk #hud .batt{grid-area:2/3;justify-self:start;margin-left:10px}.atDesk #hud .pts{grid-area:2/4/3/7;display:flex;align-items:baseline;justify-content:flex-end;gap:5px}
   .atDesk #s-game #talk{padding:0 var(--edge) 8px;gap:8px}
   .atDesk #s-game #speech{min-height:5.7em}.atDesk #s-game #say{font-size:1.1em;line-height:1.42}

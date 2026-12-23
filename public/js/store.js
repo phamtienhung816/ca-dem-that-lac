@@ -9,7 +9,10 @@ const Store = (() => {
     set(k, v) { try { localStorage.setItem('qtl:' + k, JSON.stringify(v)); } catch { } },
     del(k) { try { localStorage.removeItem('qtl:' + k); } catch { } }
   };
-  const blank = () => ({ v: 1, nick: '', face: 0, nights: {}, endless: 0, eStreak: 0, eRuns: 0, duo: 0, duoWith: '', endings: [], book: [], struck: [], nf: {}, history: [], wallet: 0, at: 0 });
+  const blank = () => ({ v: 1, nick: '', face: 0, nights: {}, endless: 0, eStreak: 0, eRuns: 0, duo: 0, duoWith: '', endings: [], book: [], struck: [], nf: {}, history: [], wallet: 0, earned: 0, shop: {}, at: 0 });
+  // Ví = tổng đã kiếm trừ tổng đã tiêu. shop[món] = [đã mua, tiền đã trả, đã dùng]; mọi số chỉ tăng nên gộp hai bản không hoàn lại tiền.
+  const income = s => Math.max(Number(s.earned) || 0, Number(s.wallet) || 0); // bản lưu cũ chỉ có ví
+  const purse = s => Math.max(0, income(s) - Object.values(s.shop || {}).reduce((t, x) => t + (x[1] || 0), 0));
 
   let mode = 'guest', user = null, save = blank(), db, uid, canWrite = false, fresh = false, timer, chain = Promise.resolve(), onState = () => { };
 
@@ -18,8 +21,11 @@ const Store = (() => {
     if (!a) return { ...blank(), ...b }; if (!b) return a;
     const [n, o] = (a.at || 0) >= (b.at || 0) ? [a, b] : [b, a], r = { ...blank(), ...o, ...n };
     r.nights = { ...o.nights }; for (const k in n.nights) if (!r.nights[k] || n.nights[k].pts >= r.nights[k].pts) r.nights[k] = n.nights[k];
-    // Ví lấy số lớn hơn: hai bản cùng gốc, cộng lại là tính thưởng hai lần.
-    for (const k of ['endless', 'eStreak', 'eRuns', 'wallet']) r[k] = Math.max(a[k] || 0, b[k] || 0);
+    // Tiền đã kiếm lấy số lớn hơn: hai bản cùng gốc, cộng lại là tính thưởng hai lần.
+    for (const k of ['endless', 'eStreak', 'eRuns']) r[k] = Math.max(a[k] || 0, b[k] || 0);
+    r.earned = Math.max(income(a), income(b)); r.shop = {};
+    for (const s of [a, b]) for (const k in s.shop || {}) r.shop[k] = [0, 1, 2].map(i => Math.max(r.shop[k]?.[i] || 0, s.shop[k][i] || 0));
+    r.wallet = purse(r);
     [r.duo, r.duoWith] = (a.duo || 0) >= (b.duo || 0) ? [a.duo || 0, a.duoWith || ''] : [b.duo, b.duoWith || ''];
     for (const k of ['endings', 'book', 'struck']) r[k] = [...new Set([...(a[k] || []), ...(b[k] || [])])];
     r.nf = { ...o.nf, ...n.nf };
@@ -181,5 +187,5 @@ const Store = (() => {
     else if (mode === 'server') await api('POST', 'votes', { list });
   }
 
-  return { cloud, init, commit, auth, goGoogle, get mail() { return mail; }, askCode, proveCode, signup, justIn: false, gFail: '', ready: null, get google() { return google; }, logout, top, notes, leave, vote, story, LS, error: '', get mode() { return mode; }, get user() { return user; }, get save() { return save; }, get online() { return canWrite; } };
+  return { cloud, init, commit, auth, goGoogle, get mail() { return mail; }, askCode, proveCode, signup, justIn: false, gFail: '', ready: null, get google() { return google; }, logout, top, notes, leave, vote, story, purse, LS, error: '', get mode() { return mode; }, get user() { return user; }, get save() { return save; }, get online() { return canWrite; } };
 })();

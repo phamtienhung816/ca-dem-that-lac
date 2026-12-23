@@ -91,6 +91,16 @@ const Sound = (() => {
     [[210, 520, 5, 1.5], [820, 1500, 6, .8], [90, 70, 1, 1.1]].forEach(([a, b, q, k]) => { const f = ac.createBiquadFilter(), g = ac.createGain(); f.type = 'bandpass'; f.Q.value = q; f.frequency.setValueAtTime(a, t); f.frequency.linearRampToValueAtTime(b, t + d * .4); f.frequency.linearRampToValueAtTime(a, t + d); g.gain.value = k; throat.connect(f).connect(g).connect(all); });
     all.gain.setValueAtTime(0, t); all.gain.linearRampToValueAtTime(v, t + .16); all.gain.setValueAtTime(v, t + d * .55); all.gain.linearRampToValueAtTime(0, t + d); all.connect(fxb);
   }
+  // tắt nhạc và tiếng mưa trong chớp mắt để cú thét nghe như nổ sát tai
+  function duck(s) { for (const g of [amb, mus]) { if (!g) continue; const p = g.gain, v = p.value; p.cancelScheduledValues(ac.currentTime); p.setValueAtTime(.0001, ac.currentTime); p.setTargetAtTime(v, ac.currentTime + s, 1.2); } setTimeout(set2, s * 1000 + 3500); }
+  // tiếng thét: chùm giọng cao trượt lên rồi vỡ, bị cắt 70 lần mỗi giây nên nghe rát và gai người
+  function scream(d = 1.2, v = 1) {
+    const t = ac.currentTime + .005, cut = ac.createGain(), saw = ac.createOscillator(), dep = ac.createGain(), all = ac.createGain(); cut.gain.value = .55; dep.gain.value = .45; saw.type = 'square'; saw.frequency.setValueAtTime(74, t); saw.frequency.linearRampToValueAtTime(48, t + d); saw.connect(dep).connect(cut.gain); saw.start(t); saw.stop(t + d);
+    [560, 593, 841, 902, 1260, 1337].forEach((f, i) => { const o = ac.createOscillator(), g = ac.createGain(); o.type = 'sawtooth'; o.frequency.setValueAtTime(f * .8, t); o.frequency.exponentialRampToValueAtTime(f * 1.75, t + d * .22); o.frequency.exponentialRampToValueAtTime(f * (.62 + i * .05), t + d); g.gain.value = .2; o.connect(g).connect(cut); o.start(t); o.stop(t + d); });
+    const n = ac.createBufferSource(), ng = ac.createGain(); n.buffer = noiseBuf; n.loop = true; ng.gain.value = .5; n.connect(ng).connect(cut); n.start(t, Math.random()); n.stop(t + d);
+    [[1150, 3, 1.3], [2700, 4, 1.1], [500, 1.5, .6]].forEach(([f, q, k]) => { const b = ac.createBiquadFilter(), g = ac.createGain(); b.type = 'bandpass'; b.frequency.value = f; b.Q.value = q; g.gain.value = k; cut.connect(b).connect(g).connect(all); });
+    all.gain.setValueAtTime(v, t); all.gain.setValueAtTime(v, t + d * .5); all.gain.linearRampToValueAtTime(0, t + d); all.connect(fxb);
+  }
   const FX = {
     hover: () => { tone(1240, .07, .06, 'sine'); hiss(.04, .1, 3400, 'highpass'); },
     pick: () => { hiss(.05, .4, 900); tone(147, 1.1, .2, 'triangle'); tone(155.6, 1.1, .11, 'triangle', .02); tone(55, .7, .4, 'sine', 0, 36); },
@@ -120,9 +130,14 @@ const Sound = (() => {
     ring: () => { for (let i = 0; i < 14; i++) tone(i % 2 ? 480 : 620, .06, .16, 'triangle', i * .06); },
     good: () => { tone(523, .25, .1, 'triangle'); tone(784, .4, .1, 'triangle', .1); },
     bad: () => { tone(140, .9, .3, 'sawtooth', 0, 52); tone(148, .9, .24, 'sawtooth', 0, 49); hiss(.5, .2, 700); },
-    scare: () => { // tiếng thét: nhiều giọng lệch nhau, trượt lên rồi vỡ, kèm cú dội trầm
-      [430, 457, 611, 648, 905, 962].forEach((f, i) => { tone(f, .5, .13, 'sawtooth', 0, f * 1.7); tone(f * 1.7, .95, .12, 'sawtooth', .42, f * (.7 + i * .04)); });
-      hiss(1.3, .9, 2300, 'bandpass'); hiss(.8, .6, 4200, 'highpass', .1); tone(62, 1.5, .8, 'sine', 0, 27); tone(41, 1.6, .6, 'triangle', .05, 24); },
+    scare: () => { duck(1.6); scream(1.45, 1.25); hiss(.09, 1.6, 900, 'lowpass'); hiss(1.1, .8, 2300, 'bandpass'); tone(62, 1.5, 1, 'sine', 0, 27); tone(41, 1.6, .7, 'triangle', .05, 24); },
+    // hù bất chợt: im bặt rồi thét ngay, ngắn và gắt hơn
+    boo: () => { duck(1.3); scream(.85, 1.5); hiss(.06, 2, 1400, 'lowpass'); hiss(.6, 1, 2800, 'bandpass'); tone(74, 1.1, 1.1, 'sine', 0, 24); tone(52, 1.2, .8, 'square', 0, 22); },
+    cut: () => { duck(3.2); hiss(.05, .9, 1600, 'bandpass'); tone(120, .5, .3, 'sawtooth', 0, 30); tone(38, 2.6, .5, 'sine', .3, 30); gust(ac.currentTime + .5, 2.2, .3, 300, 700, 14, 0); },
+    zap: () => { for (let i = 0; i < 5; i++) hiss(.025, .8, 3600 + Math.random() * 2500, 'highpass', i * .03); [311, 329, 466].forEach(f => tone(f, .4, .12, 'sawtooth', 0, f * 1.06)); tone(55, .4, .7, 'sine', 0, 32); },
+    slam: () => { hiss(.05, 1.5, 700, 'lowpass'); hiss(.3, .8, 240, 'lowpass', .02); tone(66, .5, 1, 'sine', 0, 28); tone(210, .09, .3, 'square', 0, 90); },
+    behind: () => { via = fxb; whisper(ac.currentTime + .1, 1.4); via = null; hiss(1.4, .16, 620, 'bandpass', .5); [0, .55].forEach(t => { hiss(.1, .5, 300, 'lowpass', t); tone(64, .12, .25, 'sine', t, 40); }); },
+    cat: () => { hiss(1.1, .5, 5200, 'highpass'); hiss(.9, .35, 3000, 'bandpass', .05); growl(1.4, .55); tone(340, .9, .1, 'sawtooth', .1, 210); },
     shriek: () => { [520, 551, 733].forEach(f => tone(f, .9, .07, 'sawtooth', 0, f * .35)); hiss(.9, .3, 1900, 'bandpass'); },
     crack: () => { for (let i = 0; i < 7; i++) { hiss(.03, .5, 1500 + Math.random() * 1800, 'bandpass', i * .09 + Math.random() * .05); } tone(70, .8, .25, 'sawtooth', 0, 48); },
     turn: () => { for (let i = 0; i < 12; i++) hiss(.035, .6, 1200 + Math.random() * 2200, 'bandpass', i * .07); [98, 104, 147].forEach(f => tone(f, 1.5, .16, 'sawtooth', 0, f * 3.4)); tone(44, 1.8, .6, 'sine', .3, 30); },

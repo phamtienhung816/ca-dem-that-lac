@@ -36,7 +36,7 @@ const { NIGHTS } = S, intro = NIGHTS[0].intro, stranger = NIGHTS[5].q.find(e => 
 const drawer = NIGHTS[5].q.find(e => e.still === 'you');
 check(S.named('Mốc A') === 'Mốc A', 'named() phải trả lại tên đã làm sạch');
 const mark = texts(), places = Object.keys(mark).filter(k => mark[k] !== first[k]);
-check(places.length === 10, 'Số chỗ gọi tên đã đổi:', places.length, places);
+check(places.length === 11, 'Số chỗ gọi tên đã đổi:', places.length, places);
 
 const NICKS = [
   ['Hưng'], ['Minh Anh'], ['Bé Na'], ['An'], ['đêm'], ['  Lê   Thị  Bưởi ', 'Lê Thị Bưởi'], ['O\'Brien & "Co"', 'OBrien Co'],
