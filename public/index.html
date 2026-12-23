@@ -5,15 +5,17 @@
 <title>Ca đêm thất lạc</title>
 <meta name="claude:search" content="Game kinh dị quy tắc tiếng Việt: người chơi trực đêm ở quầy thất lạc bến xe, đối chiếu phiếu với sổ, soi đèn tìm ma quỷ giả làm khách, có cảnh giật mình, gạch quy tắc giả. Chơi một mình hoặc hai người: người ngoài quầy, người trong kho xem camera, nói chuyện qua bộ đàm và cùng làm việc trong quầy. Có 7 đêm cốt truyện, 5 đêm khó, 4 kết thúc, tạp hoá, ca vô tận, bảng xếp hạng và cẩm nang tránh bẫy việc làm. Trang bìa là cửa cuốn đỏ trong đêm, menu ở giữa. Phong cách tranh minh hoạ tường vôi xanh, đèn tuýp, mưa đêm. Tên cũ: Quầy thất lạc. Gần với Papers Please và That's Not My Neighbor.">
 <meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
-<link rel="stylesheet" href="css/fonts.css?v=14">
+<meta name="theme-color" content="#071012">
+<script src="js/fit.js?v=15"></script>
+<link rel="stylesheet" href="css/fonts.css?v=15">
 <link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Be+Vietnam+Pro:wght@400;600;700&family=Saira+Stencil+One&family=Patrick+Hand&family=Mali:wght@500&family=Itim&family=Sriracha&family=Charm:wght@700&family=Dancing+Script:wght@600&family=Pangolin&display=swap">
-<link rel="stylesheet" href="css/style.css?v=14">
-<link rel="stylesheet" href="css/shift.css?v=14">
-<link rel="stylesheet" href="css/night.css?v=14">
-<link rel="stylesheet" href="css/desk.css?v=14">
-<link rel="stylesheet" href="css/touch.css?v=14">
-<link rel="stylesheet" href="css/real.css?v=14">
-<link rel="stylesheet" href="css/menu.css?v=14">
+<link rel="stylesheet" href="css/style.css?v=15">
+<link rel="stylesheet" href="css/shift.css?v=15">
+<link rel="stylesheet" href="css/night.css?v=15">
+<link rel="stylesheet" href="css/desk.css?v=15">
+<link rel="stylesheet" href="css/touch.css?v=15">
+<link rel="stylesheet" href="css/real.css?v=15">
+<link rel="stylesheet" href="css/menu.css?v=15">
 </head>
 <body>
 <canvas id="world" hidden aria-hidden="true"></canvas>
@@ -66,7 +68,6 @@
       <div id="acts"></div>
     </div>
     <div id="spots"></div>
-    <div id="dot" aria-hidden="true"></div>
     <p id="hint" role="status"></p>
     <div id="pad">
       <div id="stick" aria-hidden="true"><svg viewBox="0 0 100 100"><path d="M43 15l7-7 7 7M43 85l7 7 7-7M15 43l-7 7 7 7M85 43l7 7-7 7"/></svg><i></i></div>
@@ -80,25 +81,25 @@
 </main>
 <div id="jump" hidden aria-hidden="true"><img alt=""></div>
 <dialog id="dlg" aria-labelledby="dlgT"><div class="dhead"><h2 id="dlgT"></h2><button class="ico" id="dlgX" aria-label="Đóng"></button></div><div id="dlgB"></div></dialog>
-<script src="js/art.js?v=14"></script>
-<script src="js/ghost.js?v=14"></script>
-<script src="js/story.js?v=14"></script>
-<script src="js/audio.js?v=14"></script>
-<script src="js/config.js?v=14"></script>
-<script src="js/store.js?v=14"></script>
-<script src="js/shop.js?v=14"></script>
-<script src="js/duo.js?v=14"></script>
-<script src="js/tasks.js?v=14"></script>
-<script src="js/guide.js?v=14"></script>
-<script src="js/shift.js?v=14"></script>
+<script src="js/art.js?v=15"></script>
+<script src="js/ghost.js?v=15"></script>
+<script src="js/story.js?v=15"></script>
+<script src="js/audio.js?v=15"></script>
+<script src="js/config.js?v=15"></script>
+<script src="js/store.js?v=15"></script>
+<script src="js/shop.js?v=15"></script>
+<script src="js/duo.js?v=15"></script>
+<script src="js/tasks.js?v=15"></script>
+<script src="js/guide.js?v=15"></script>
+<script src="js/shift.js?v=15"></script>
 <script src="js/vendor/three.js"></script>
-<script src="js/people3d.js?v=14"></script>
-<script src="js/props3d.js?v=14"></script>
-<script src="js/station3d.js?v=14"></script>
-<script src="js/items3d.js?v=14"></script>
-<script src="js/room3d.js?v=14"></script>
-<script src="js/counter3d.js?v=14"></script>
-<script src="js/world.js?v=14"></script>
-<script src="js/game.js?v=14"></script>
+<script src="js/people3d.js?v=15"></script>
+<script src="js/props3d.js?v=15"></script>
+<script src="js/station3d.js?v=15"></script>
+<script src="js/items3d.js?v=15"></script>
+<script src="js/room3d.js?v=15"></script>
+<script src="js/counter3d.js?v=15"></script>
+<script src="js/world.js?v=15"></script>
+<script src="js/game.js?v=15"></script>
 </body>
 </html>

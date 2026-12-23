@@ -361,7 +361,7 @@ window.Counter3D = (() => {
       b.onclick = e => { e.stopPropagation(); if (!moved) s.act(); if (e.detail) b.blur(); }; return b;
     }
     function layout() {
-      if (!layer) return; const W = innerWidth, H = innerHeight, f = H / 2 / Math.tan(camera.fov * PI / 360), touch = matchMedia('(pointer:coarse)').matches; let near = null, nd = 1e9; const aim3 = locked(), busy = trip || stage.contains('scare') || haunter && haunter.kind !== 'behind' || guest?.mode === 'lunge' || game.classList.contains('tasking') || game.classList.contains('reading');
+      if (!layer) return; const W = Fit.w, H = Fit.h, f = H / 2 / Math.tan(camera.fov * PI / 360), touch = matchMedia('(pointer:coarse)').matches; let near = null, nd = 1e9; const aim3 = locked(), busy = trip || stage.contains('scare') || haunter && haunter.kind !== 'behind' || guest?.mode === 'lunge' || game.classList.contains('tasking') || game.classList.contains('reading');
       shelfSpots();
       for (const s of spots.values()) {
         let ok = !busy && s.show(), p = null;
