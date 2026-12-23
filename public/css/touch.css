@@ -1,0 +1,145 @@
+/* Điện thoại và máy tính bảng.
+   Nạp sau cùng. Phần đầu dùng cho mọi màn hình, phần sau chỉ cho quầy 3D trên máy cảm ứng:
+   màn dọc xếp từ trên xuống (cảnh, lời thoại, câu hỏi, cần tròn và bốn nút, ba quyết định),
+   màn ngang chia hai tay (đi lại bên trái, quyết định bên phải). */
+
+html{-webkit-text-size-adjust:100%;text-size-adjust:100%;-webkit-tap-highlight-color:transparent;overscroll-behavior:none}
+#stick,.tc,.tcT,.turn{display:none}
+@media(pointer:coarse) and (orientation:portrait) and (max-width:599px){.turn{display:block;color:#ffd98a;font-weight:600}}
+.qs{display:contents}
+@media(hover:none){.tc{display:grid}.tcT{display:block}}
+.tc dd{font-weight:600;color:#ffd98a}
+
+/* ---------- tai thỏ, góc bo, thanh vuốt ---------- */
+#s-title .foot{padding-left:max(20px,2vw,env(safe-area-inset-left));padding-right:max(20px,2vw,env(safe-area-inset-right));padding-bottom:max(8px,env(safe-area-inset-bottom) - 6px)}
+#s-title #acc{left:max(12px,env(safe-area-inset-left));top:max(10px,env(safe-area-inset-top))}
+#s-title #tSound{right:max(12px,env(safe-area-inset-right));top:max(10px,env(safe-area-inset-top))}
+#s-title .gate{border-top:env(safe-area-inset-top) solid #0000}
+#s-hub,#s-duo,#s-result{padding:env(safe-area-inset-top) env(safe-area-inset-right) env(safe-area-inset-bottom) env(safe-area-inset-left)}
+#s-cut{padding:max(24px,env(safe-area-inset-top)) max(6vw,20px,env(safe-area-inset-right)) max(24px,env(safe-area-inset-bottom)) max(6vw,20px,env(safe-area-inset-left))}
+dialog#dlg{max-height:calc(100% - 24px - env(safe-area-inset-top) - env(safe-area-inset-bottom))}
+
+/* ---------- trang bìa, bảng chấm công, cảnh chuyển ---------- */
+#s-hub .badge .row{gap:4px 12px;padding-inline:10px}
+#s-hub .card:has(i) span:last-of-type{padding-right:30px}
+@media(max-width:900px) and (min-width:761px){.hub{grid-template-columns:250px minmax(0,1fr)}#s-hub .hub{gap:28px}#s-hub .cards{gap:10px}#s-hub .card{padding:12px}}
+@media(orientation:portrait) and (min-width:700px){#s-hub .hub{min-height:100%;align-content:center;padding-block:32px}}
+@media(max-height:520px) and (orientation:landscape){
+  #s-hub .hub{grid-template-columns:230px minmax(0,1fr);gap:22px;padding-top:16px;padding-bottom:20px}#s-hub .hub h1{font-size:30px}#s-hub .cards{gap:10px;margin:10px 0 14px}
+  #s-hub .badge::before{height:40px}#s-hub .badge::after{top:9px}#s-hub .badge .face{width:88px;height:104px;margin-top:-14px}#s-hub .badge h2{font-size:22px}
+  #s-cut{padding-block:14px max(14px,env(safe-area-inset-bottom))}.cut{width:min(760px,100%);gap:10px}.cut h2{font-size:30px}.cut .ln{font-size:16px;line-height:1.45}.cut .hand{font-size:19px}
+  #dlg .dhead{padding-block:3px}#dlg .dhead h2{font-size:21px}#dlgB{padding-block:12px 16px;gap:10px}
+  #af{grid-template-columns:repeat(2,minmax(0,1fr));align-items:end}#af>:not(label){grid-column:1/-1}
+}
+@media(min-height:521px) and (min-width:761px){#s-duo #duoB{min-height:100%;display:grid}#s-duo .lob{width:100%;min-height:0;box-sizing:border-box}}
+@media(max-height:520px) and (orientation:landscape){#s-duo .lob{align-content:start;align-items:start;padding-block:16px 20px}}
+@media(max-height:400px) and (orientation:landscape){
+  #s-title .gate{padding-top:max(8px,env(safe-area-inset-top));padding-bottom:14px}#s-title .menu h1{font-size:40px;margin-bottom:2px}.slit{min-height:64px}#s-title .foot{padding-top:4px}
+}
+/* truyện dài hơn màn hình thì nút đi tiếp vẫn nằm sẵn ở đáy */
+@media(max-height:700px){#s-cut .cut:not(:has(.phone))>.row:last-child{position:sticky;bottom:calc(0px - max(14px,env(safe-area-inset-bottom)));z-index:1;margin:0 -12px;padding:14px 12px max(14px,env(safe-area-inset-bottom));background:linear-gradient(#04131000,#050f10f2 22%)}}
+
+/* ---------- quầy 3D ---------- */
+.atDesk #s-game{--sl:env(safe-area-inset-left);--sr:env(safe-area-inset-right);--pb:0px;padding:max(0px,env(safe-area-inset-top) - 6px) var(--sr) var(--pb) var(--sl)}
+@media(hover:none){ /* chạm xong thì nút không giữ màu như đang rê chuột */
+  .atDesk #s-game #tools button:hover:enabled{background:#071213b8;border-color:#e8dcbf45;color:#efe5cd}.atDesk #s-game #tools .lamp:hover:enabled{color:#ffd27d}
+  .atDesk #s-game #tools button:active:enabled{background:#a32118;border-color:#ff9c74}
+  .atDesk #s-game #acts .btn:hover:enabled{filter:none}.atDesk #s-game #acts .btn:active:enabled{filter:brightness(1.25)}
+  .atDesk #s-game #acts .opt:hover:enabled{background:#081415d1;color:#f1e8d2;border-color:#e8dcbf4d}.atDesk #s-game #acts .opt:active:enabled{background:#e8dcbf;color:#251a14}
+}
+@media(pointer:coarse){
+  .atDesk #s-game{--edge:12px;--row:46px;--st:100px;--cap:none}
+  .atDesk #stick{display:block;position:relative;box-sizing:border-box;width:var(--st);height:var(--st);border-radius:50%;touch-action:none;background:radial-gradient(circle,#0712134d 40%,#071213b8 72%);border:1px solid #e8dcbf59;box-shadow:0 0 0 1px #0008}
+  .atDesk #stick svg{position:absolute;inset:0;width:100%;height:100%;fill:none;stroke:#efe5cd;stroke-width:2.6;stroke-linecap:round;stroke-linejoin:round;opacity:.7}
+  .atDesk #stick i{position:absolute;inset:27%;border-radius:50%;background:radial-gradient(circle at 38% 32%,#fff0d0,#cdb68a 46%,#7d6540);box-shadow:0 3px 10px #000b,inset 0 0 0 1px #fff6;transition:transform .12s ease-out;pointer-events:none}
+  .atDesk #stick:active i{transition:none}
+  .atDesk #s-game #pad button{padding-inline:.5em;text-align:center}
+}
+
+/* ----- màn ngang ----- */
+@media(pointer:coarse) and (orientation:landscape) and (min-width:821px),(pointer:coarse) and (max-height:520px) and (min-width:540px){
+  .atDesk #s-game{--pb:max(0px,env(safe-area-inset-bottom) - 10px);--padH:calc(var(--st) + 4px)}
+  .atDesk #s-game #pad{display:grid;grid-template:1fr auto auto/auto auto;gap:6px 8px;margin:0 0 var(--edge) var(--edge)}
+  .atDesk #stick{grid-area:1/1/4/2}.atDesk #s-game #pad #bDrop{grid-area:2/2}.atDesk #s-game #pad #bWalk{grid-area:3/2}
+  .atDesk #s-game #tools :is(#bLamp,#bDocs,#bRules){left:calc(var(--edge) + var(--sl));bottom:calc(var(--edge) + var(--pb) + var(--st) + 8px + var(--n)*(var(--row) + 4px))}
+  .atDesk #s-game :is(#rulesPane,#clip,#rulesX){--cb:calc(-1.5em - var(--pb))}
+}
+@media(pointer:coarse) and (min-height:600px) and (min-width:821px){.atDesk #s-game{--edge:18px;--row:50px;--st:128px}}
+@media(pointer:coarse) and (max-height:520px) and (orientation:landscape){
+  .atDesk #s-game{--edge:10px;--row:42px;--st:96px}
+  .atDesk #s-game #tools [data-q]{font-size:.85em;padding-inline:.65em}.atDesk #s-game [data-q]:disabled{display:none}
+}
+@media(pointer:coarse) and (max-height:520px) and (min-width:740px) and (orientation:landscape){ /* hai tờ giấy nằm lọt giữa cột nút trái và ba quyết định */
+  .atDesk #s-game #docs{font-size:12.5px;translate:-3.75em 0}.atDesk #s-game:has(#docs:is(.stubUp,.bookUp)) #pad{opacity:0;pointer-events:none}
+}
+@media(pointer:coarse) and (max-width:739px) and (max-height:520px) and (orientation:landscape){.atDesk #s-game{--st:88px;--row:40px}.atDesk #s-game #tools button,.atDesk #s-game #pad button{min-height:40px}}
+
+/* bộ đàm nằm cạnh cần tròn, trên hai nút đi lại, để cột trái đủ chỗ cho ba nút */
+@media(pointer:coarse) and (max-height:520px) and (min-width:540px) and (orientation:landscape){
+  .atDesk #s-game:not(.radio) #bRadio{place-self:end start;width:46px;margin:0 0 calc(var(--edge) + 2*var(--row) + 14px) calc(var(--edge) + var(--st) + 30px)}
+}
+
+/* ----- màn dọc ----- */
+@media(pointer:coarse) and (orientation:portrait),(pointer:coarse) and (max-width:820px) and (min-height:521px){
+  .atDesk #s-game{--pb:max(var(--edge),env(safe-area-inset-bottom) - 6px);gap:6px;align-content:end;
+    grid-template:"hud hud hud hud hud hud hud hud hud" auto "mid mid mid mid mid mid mid mid mid" minmax(0,1fr) "say say say say say say say say say" auto "qs qs qs qs qs qs qs qs qs" auto ". st a1 a1 a2 a2 a3 a3 ." auto ". st b1 b1 b2 b2 b3 b3 ." auto "acts acts acts acts acts acts acts acts acts" auto/calc(var(--edge) - 6px) var(--st) minmax(0,1fr) minmax(0,1fr) minmax(0,1fr) minmax(0,1fr) minmax(0,1fr) minmax(0,1fr) calc(var(--edge) - 6px)}
+  .atDesk #s-game :is(#talk,#tools,#pad){display:contents}
+  .atDesk #s-game #hud{display:grid;grid-template-columns:auto auto auto minmax(0,1fr) auto auto;gap:4px 10px;padding:6px var(--edge) 0}
+  .atDesk #hud .shiftStat{padding-inline-start:10px}.atDesk #hud #bSound{grid-area:1/5}.atDesk #hud #bExit{grid-area:1/6}
+  .atDesk #hud .mem{grid-area:2/1/3/3;margin:0}.atDesk #hud .batt{grid-area:2/3;justify-self:start;margin-left:10px}.atDesk #hud .pts{grid-area:2/4/3/7;display:flex;align-items:baseline;justify-content:flex-end;gap:5px}
+  .atDesk #s-game #speech,.atDesk #s-game.duo #speech{grid-area:say;z-index:4;align-self:end;min-height:4.6em;padding:0 var(--edge);text-align:center}
+  .atDesk #s-game #say{font-size:1.1em;line-height:1.42}
+  .atDesk #s-game .qs{grid-area:qs;z-index:4;display:flex;flex-wrap:wrap;justify-content:center;gap:6px;padding:0 var(--edge)}.atDesk #s-game .qs:not(:has(:enabled)){display:none}
+  .atDesk #s-game #tools [data-q]{flex:1 1 40%;max-width:26em;justify-content:center;text-align:center;min-height:44px;padding:.25em .7em;font-size:.94em;line-height:1.22}.atDesk #s-game #tools [data-q]:disabled{display:none}
+  .atDesk #stick{grid-area:st;z-index:4}
+  .atDesk #s-game :is(#tools :is(#bLamp,#bDocs,#bRules),#pad :is(#bWalk,#bDrop)){z-index:4;justify-content:center;text-align:center;min-height:calc(var(--st)/2 - 3px);padding:.2em .4em;font-size:.94em;font-weight:600;line-height:1.2}
+  .atDesk #s-game #tools #bLamp{grid-area:5/3/6/6}.atDesk #s-game #tools #bDocs{grid-area:5/6/6/9}.atDesk #s-game #tools #bRules{grid-area:6/3/7/6}.atDesk #s-game #pad #bWalk{grid-area:6/6/7/9}
+  .atDesk #s-game.front #pad #bWalk,.atDesk #s-game:not(:has(#bRules)) #pad #bWalk{grid-area:6/3/7/9}.atDesk #s-game:not(:has(#bLamp)) #pad #bWalk{grid-area:5/3/7/9}
+  .atDesk #s-game:has(#bDrop:not([hidden])) #tools #bRules{grid-area:6/3/7/5}.atDesk #s-game #pad #bDrop{grid-area:6/5/7/7}.atDesk #s-game:has(#bDrop:not([hidden])) #pad #bWalk{grid-area:6/7/7/9}
+  /* trong kho: nhường chỗ cho kệ */
+  .atDesk #s-game.inStore:has(#bLamp):not(:has(#bNext)) :is(#speech,.qs,#tools #bLamp,#tools #bRules){display:none}
+  .atDesk #s-game.inStore:has(#bLamp) #tools #bDocs{grid-area:5/3/6/9}.atDesk #s-game.inStore:has(#bLamp) #pad #bWalk{grid-area:6/3/7/9}
+  .atDesk #s-game.inStore:has(#bLamp):has(#bDrop:not([hidden])) #pad #bDrop{grid-area:6/3/7/6}.atDesk #s-game.inStore:has(#bLamp):has(#bDrop:not([hidden])) #pad #bWalk{grid-area:6/6/7/9}
+
+  .atDesk #s-game #acts{grid-area:acts;place-self:end stretch;width:auto;margin-top:2px;padding:0 var(--edge);box-sizing:border-box;grid-template-columns:minmax(0,1fr) minmax(0,1fr) minmax(0,1.24fr);gap:8px}
+  .atDesk #s-game #acts .btn{min-height:54px;font-size:1.04em;letter-spacing:.025em;padding:.3em .6em}
+  .atDesk #s-game #acts:has(.opt,.verdict){width:auto;max-height:44vh;grid-template-columns:minmax(0,1fr);padding:10px var(--edge) 4px}
+  .atDesk #s-game:has(#acts :is(.opt,#bNext)) #pad{display:none}
+  .atDesk #s-game #agree{margin:0 0 2px;text-align:center;font-size:.88em;line-height:1.3}
+
+  .atDesk #s-game #docs{grid-area:mid;grid-template-columns:minmax(0,15em) minmax(0,15em);justify-content:center;gap:8px;width:auto;max-width:none;padding:0 var(--edge) 6px}
+  .atDesk #s-game:has(#docs:is(.stubUp,.bookUp)) :is(#speech,.qs){display:none}
+  .atDesk #s-game:is(.front,.back) #docs{grid-template-columns:minmax(0,17em)}
+  .atDesk #s-game #docs:has(.job){display:none}
+
+  .atDesk #s-game :is(#rulesPane,#clip,#rulesX),.atDesk #s-game.duo.reading :is(#rulesPane,#clip,#rulesX){--cw:min(32em,calc(100% - 20px));--cr:calc((100% - var(--cw))/2);--ct:clamp(40px,14vh,190px);--cb:calc(-14px - var(--pb))}
+  .atDesk #s-game.reading #rulesPane,.atDesk #s-game.reading #clip{transform:rotate(-.6deg)}
+  .atDesk #s-game.reading :is(#speech,.qs,#tools button,#pad>*,#acts){visibility:hidden}
+  .atDesk #s-game:has(#stage.scare) :is(#speech,.qs,#tools button,#pad>*){visibility:hidden}
+
+  /* bộ đàm: nút ở góc phải cảnh, mở ra thì thay chỗ lời thoại và cần tròn */
+  .atDesk #s-game.duo #bRadio:not([hidden]){display:grid}.atDesk #s-game.tasking #bRadio:not([hidden]){display:none}
+  .atDesk #s-game #bRadio{grid-area:mid;place-self:end;margin:0 var(--edge) 4px}
+  .atDesk #s-game.radio #bRadio{grid-area:3/1/7/-1;place-self:start end;margin:8px var(--edge) 0;transform:none}
+  .atDesk #s-game:is(.radio,.tasking) #radio{grid-area:3/1/7/-1;align-self:stretch;width:auto;height:auto;min-height:16.5em;margin:0;padding:8px var(--edge);border-width:1px 0}
+  .atDesk #s-game.radio #radio header{padding-right:62px}
+  .atDesk #s-game.radio :is(#speech,.qs,#tools button,#pad>*){visibility:hidden}
+  .atDesk #s-game.tasking #radio{grid-area:4/1/8/-1;min-height:0}.atDesk #s-game.tasking #rLog{flex:none;height:4.6em}
+  .atDesk #s-game.tasking #speech{min-height:0}.atDesk #s-game.tasking #pad{display:none}
+  .atDesk #s-game #flash{top:.4rem}
+}
+/* màn dọc thấp: gọn lại để còn thấy mặt khách */
+@media(pointer:coarse) and (orientation:portrait) and (max-height:620px){
+  .atDesk #s-game{--st:88px;gap:4px 6px}.atDesk #s-game #acts .btn{min-height:46px}.atDesk #s-game #speech,.atDesk #s-game.duo #speech{min-height:3.4em}.atDesk #s-game #say{font-size:1.02em;line-height:1.36}
+}
+/* máy tính bảng dựng dọc: cần tròn, bốn nút, ba quyết định nằm cùng một hàng */
+@media(pointer:coarse) and (min-width:600px) and (min-height:621px) and (orientation:portrait),(pointer:coarse) and (min-width:600px) and (max-width:820px) and (min-height:621px){
+  .atDesk #s-game{--edge:18px;--st:124px;
+    grid-template:"hud hud hud hud hud hud hud hud hud hud" auto "mid mid mid mid mid mid mid mid mid mid" minmax(0,1fr) "say say say say say say say say say say" auto "qs qs qs qs qs qs qs qs qs qs" auto ". st a1 a1 a2 a2 a3 a3 acts ." auto ". st b1 b1 b2 b2 b3 b3 acts ." auto "full full full full full full full full full full" auto/calc(var(--edge) - 6px) var(--st) minmax(0,1fr) minmax(0,1fr) minmax(0,1fr) minmax(0,1fr) minmax(0,1fr) minmax(0,1fr) auto calc(var(--edge) - 6px)}
+  .atDesk #hud .shiftStat b{font-size:17px}.atDesk #hud .shiftStat span{font-size:12px}.atDesk #s-game #say{font-size:1.16em}
+  .atDesk #s-game .qs{padding-bottom:6px}.atDesk #s-game #tools [data-q]{flex:0 1 auto;padding-inline:1.2em}
+  .atDesk #s-game #acts{width:clamp(18.5em,43vw,25em);padding:0 0 0 12px;margin:0;gap:9px}.atDesk #s-game #acts .btn{min-height:62px;font-size:.98em;padding-inline:.4em;white-space:nowrap}
+  .atDesk #s-game #acts:has(.opt,.verdict){grid-area:full;width:min(34em,100% - 36px);max-height:46vh;justify-self:center;padding:10px 0 0}
+  .atDesk #s-game #docs{gap:0 3em;padding-bottom:14px}
+  .atDesk #s-game:is(.radio,.tasking) #radio{justify-self:center;width:min(38em,100%);border-width:1px}
+}

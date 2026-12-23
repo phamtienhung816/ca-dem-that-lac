@@ -1,6 +1,7 @@
 /* Hướng dẫn cho người mới.
    basic(), duo(ghế)  tờ cách chơi, dùng trong hộp thoại và trước ca đôi đầu tiên
    keys()             bảng phím của quầy 3D, tự ẩn trên máy cảm ứng
+   touch()            cách chạm của quầy 3D, chỉ hiện trên máy cảm ứng
    tour(bước, xong)   làm sáng từng chỗ trên màn hình thật; mỗi bước: [bộ chọn, tiêu đề, lời] */
 const Guide = (() => {
   const in3D = () => !!window.World?.desk;
@@ -19,6 +20,8 @@ const Guide = (() => {
     <section><h3>Đưa đồ</h3><p>Người trong kho lấy đồ, đưa qua ô cửa cho người ngoài quầy.</p></section>` : ''}
     <section><h3>Việc chung</h3><p>Kịp giờ: +1 pin, +80 điểm. Hết giờ: mất 1 ký ức.</p></section></div>`;
   const KEYS = [['W A S D', 'Đi'], ['Kéo chuột', 'Nhìn quanh'], ['F', 'Vào kho, về quầy'], ['E', 'Cầm, đưa'], ['Q', 'Đặt xuống'], ['C', 'Phiếu và sổ'], ['R', 'Nội quy'], ['L', 'Soi đèn'], ['1 2 3', 'Trả, từ chối, chuông'], ['Cách', 'Bỏ qua lời thoại']];
+  const TOUCH = [['Cần tròn', 'Đi'], ['Vuốt màn hình', 'Nhìn quanh'], ['Chạm vào đồ', 'Cầm, đưa']];
+  const touch = () => `<dl class="kb tc">${TOUCH.map(([k, v]) => `<div><dt>${v}</dt><dd>${k}</dd></div>`).join('')}</dl>`;
   const keys = () => `<dl class="kb">${KEYS.map(([k, v]) => `<div><dt>${v}</dt><dd>${(/^\S( \S)+$/.test(k) ? k.split(' ') : [k]).map(x => `<kbd>${x}</kbd>`).join('')}</dd></div>`).join('')}</dl>`;
 
   // phần tử đầu tiên trong danh sách bộ chọn đang thật sự nhìn thấy được
@@ -28,7 +31,7 @@ const Guide = (() => {
   let on = null;
   function stop() { if (!on) return; clearInterval(on.t); removeEventListener('resize', on.place); on.d.remove(); on = null; }
   function tour(steps, done) {
-    stop(); const d = document.createElement('dialog'); d.id = 'tour'; d.setAttribute('aria-labelledby', 'trT');
+    stop(); steps = steps.filter(x => find(x[0])[0]); const d = document.createElement('dialog'); d.id = 'tour'; d.setAttribute('aria-labelledby', 'trT');
     d.innerHTML = '<div class="hole"></div><div class="coach"><small></small><h2 id="trT"></h2><p></p><div class="row"><button class="btn red" id="trN"></button><button class="link" id="trX">Bỏ qua</button></div></div>';
     document.body.append(d); const hole = d.firstChild, tip = d.lastChild, $ = s => d.querySelector(s); let i = -1, el = null, sel = '';
     const place = () => {
@@ -49,5 +52,5 @@ const Guide = (() => {
     $('#trN').onclick = () => { Sound.play('click'); go(); }; const quit = () => { stop(); done(); }; $('#trX').onclick = quit; d.addEventListener('cancel', e => { e.preventDefault(); quit(); });
     d.showModal(); on = { d, place, t: setInterval(place, 250) }; addEventListener('resize', place); go(); $('#trN').focus();
   }
-  return { basic, duo, keys, tour, stop };
+  return { basic, duo, keys, touch, tour, stop };
 })();

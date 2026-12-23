@@ -33,7 +33,7 @@
 
   /* hướng dẫn: tự hiện một lần cho người mới, xem lại lúc nào cũng được */
   const knows = k => Store.LS.get('guide')?.[k], learnt = k => Store.LS.set('guide', { ...Store.LS.get('guide'), [k]: 1 });
-  const howTo = () => dialog('Cách chơi', `${Guide.basic()}<h2>Hai người</h2>${Guide.duo(SEATS())}${D() ? `<h2 class="kbT">Phím</h2>${Guide.keys()}` : ''}`);
+  const howTo = () => dialog('Cách chơi', `${Guide.basic()}<h2>Hai người</h2>${Guide.duo(SEATS())}${D() ? `<h2 class="kbT">Phím</h2>${Guide.keys()}<h2 class="tcT">Điều khiển</h2>${Guide.touch()}` : ''}`);
   const TOUR = [
     ['#stage', 'Người đến nhận đồ', 'Nhìn kỹ vị khách trước mặt. Có gì lạ thì hỏi thêm.'],
     ['#docs', 'So phiếu với sổ', 'Đối chiếu số phiếu, họ tên và món đồ. Lệch một chữ cũng phải từ chối.'],
@@ -46,6 +46,7 @@
     [['#spots [data-id=stub]', '#bDocs'], 'Phiếu và sổ', 'Bấm vào phiếu và sổ trên quầy để cầm lên so. Lệch một chữ cũng phải từ chối.'],
     [['#spots [data-id=rules]', '#bRules'], 'Nội quy', 'Bấm vào tờ giấy để đọc. Trong lúc đọc, đồng hồ vẫn chạy.'],
     ['#bLamp', 'Soi đèn', 'Nhìn bóng trên tường sau lưng khách. Mỗi lần soi tốn một pin.'],
+    ['#stick', 'Đi lại', 'Đẩy cần tròn để đi. Vuốt màn hình để nhìn quanh.'],
     ['#bWalk', 'Vào kho', 'Tìm món đồ mang đúng số trong sổ, cầm về quầy rồi đưa cho khách.'],
     ['#acts', 'Quyết định', 'Phiếu khớp thì trả đồ. Phiếu sai thì từ chối. Không phải người thì bấm chuông.'],
     ['#hMem', 'Ký ức', 'Mỗi lần xử lý sai, bạn quên một điều. Quên hết cả năm là phải trực lại.']
@@ -65,11 +66,21 @@
     pick([...$('#titleBtns').children].find(e => e.textContent === was) || $('#titleBtns').firstChild);
     $('#who-am').textContent = Store.error || ''; drawAcc(); lurk();
   }
-  /* cửa cuốn lúc mới vào: trình duyệt chỉ cho phát tiếng sau lần chạm đầu tiên, nên cú chạm mở cửa cũng là cú bật nhạc.
-     Máy nào cho phát ngay, hoặc người chơi đã tắt âm thanh, thì cửa tự mở. */
-  let shutUp = true;
-  function openUp(quiet) { if (!shutUp) return; shutUp = false; $('#s-title').classList.remove('closed'); $('#gateBtn').hidden = true; if (!quiet) Sound.play('shutter'); setTimeout(lurk, quiet ? 0 : 700); }
-  $('#s-title').addEventListener('click', () => { if (shutUp && !$('#gateBtn').hidden) { Sound.boot(); openUp(); } });
+  /* cửa cuốn lúc mới vào: chữ đổi dần, chạm thì cửa kéo lên. Trình duyệt chỉ cho phát tiếng sau lần chạm đầu tiên,
+     nên cú chạm mở cửa cũng là cú bật nhạc. Dòng có số 1 ở cuối là lời của thứ đứng sau cửa. */
+  const DOOR = [['Thất lạc', 'Chạm để mở cửa'], ['Lost & Found', 'Tap to open the door'], ['Objets trouvés', 'Touchez pour ouvrir la porte'], ['Đừng mở', 'Nó đứng ngay sau cửa', 1],
+    ['忘れ物', 'タップしてドアを開ける'], ['Fundbüro', 'Tippe, um die Tür zu öffnen'], ['분실물', '탭하여 문 열기'], ['02:17', 'Có ai gõ cửa', 1],
+    ['ของหาย', 'แตะเพื่อเปิดประตู'], ['Objetos perdidos', 'Toca para abrir la puerta'], ['失物招领', '点击开门'], ['Quên gì à?', 'Vào mà tìm', 1]];
+  let shutUp = true, doorT = 0;
+  (function turnSign(i) {
+    if (!shutUp) return; const [t, p, bad] = DOOR[i % DOOR.length], g = $('#gateBtn'), b = document.createElement('b'), s = document.createElement('span');
+    b.textContent = t; s.textContent = p; g.classList.toggle('bad', !!bad); g.replaceChildren(b, s); doorT = setTimeout(turnSign, bad ? 950 : 1350, i + 1);
+  })(0);
+  function openUp(quiet) {
+    if (!shutUp) return; shutUp = false; clearTimeout(doorT); const l = $('#s-title').classList, room = $('#gap'); if (!room.firstChild) room.innerHTML = Art.gap(); l.remove('closed'); setTimeout(() => { $('#gateBtn').hidden = true; }, 260);
+    if (!quiet) { Sound.play('shutter'); l.add('lift'); setTimeout(() => l.remove('lift'), 1300); } setTimeout(lurk, quiet ? 0 : 900);
+  }
+  $('#s-title').addEventListener('click', () => { if (shutUp) { Sound.boot(); openUp(); } });
   for (const k of ['pointerup', 'keydown', 'click']) addEventListener(k, () => set.sound && Sound.boot(), true);
   async function lurk() { if (shutUp || $('#gap').offsetWidth === 0) return; // thứ nằm sau cửa cuốn: tắt "cảnh giật mình" trong Cài đặt thì nó không ra
     const g = $('#gap'); if (!g.firstChild) g.innerHTML = Art.gap(); document.querySelectorAll('#s-title .peek, #s-title .grip').forEach(e => { if (!set.scare) e.remove(); });
@@ -232,7 +243,7 @@
     try { ns = await Promise.race([Store.notes(w), wait(8000).then(() => { throw 0; })]); } catch { fail = 1; }
     ns = ns.filter(n => !n.me); const show2 = [];
     for (const s of Object.keys(SIGNS).sort(() => Math.random() - .5)) { const c = ns.filter(n => n.sign === s); if (c.length && show2.length < 3) show2.push(c[Math.floor(Math.random() * c.length)]); }
-    const v = await cut(`<h2>Ca vô tận</h2><p class="ln">Hôm nay là ngày ${Story.DATE}. Sai năm lần là hết ca. Đạt 50.000 ₫ doanh thu, thưởng 20.000 ₫.</p><p class="ln">Dấu hiệu lạ tuần này: khách ${Object.values(SIGNS).join(', ')}.</p>
+    const v = await cut(`<h2>Ca vô tận</h2><p class="ln">Hôm nay là ngày ${Story.DATE}. Sai năm lần là hết ca. Đạt 50.000\u00a0₫ doanh thu, thưởng 20.000\u00a0₫.</p><p class="ln">Dấu hiệu lạ tuần này: khách ${Object.values(SIGNS).join(', ')}.</p>
       ${show2.length ? `<p class="ln">Lời người trước để lại, chưa chắc là thật:</p>${show2.map(noteHtml).join('')}` : ''}
       <div class="row"><button class="btn red" data-go="1">Vào ca</button><button class="btn green" data-go="0">Về bảng chấm công</button></div>`);
     if (v === '0') return hub();
@@ -435,7 +446,7 @@
     const t = token; busy = false; cur = c; Sound.play('paper');
     person(c.look, { fingers: c.fingers, noShadow: c.noShadow, glow: c.glow, tears: c.tears }, c.face);
     setTimeout(() => t === token && cur === c && Sound.play(c.face && seat !== 'back' ? 'drag' : 'steps'), 120); armGhost(c); docs(c.tk, c.bk, { red: c.red, pay: c.pay });
-    $('#tools').innerHTML = `<button class="lamp" id="bLamp"></button>${(c.ask || []).map((q, i) => `<button data-q="${i}">${q[0]}</button>`).join('')}<button id="bRules">Nội quy</button>`; if (seat === 'back') $('#tools').innerHTML = '<button class="lamp" id="bLamp"></button><button id="bRules">Nội quy</button>'; if (D()) $('#bRules').insertAdjacentHTML('beforebegin', `<button id="bDocs">${{ front: 'Phiếu', back: 'Sổ' }[seat] || 'Phiếu và sổ'}</button>`); toolState(); whisper(c);
+    $('#tools').innerHTML = `<button class="lamp" id="bLamp"></button><div class="qs">${(c.ask || []).map((q, i) => `<button data-q="${i}">${q[0]}</button>`).join('')}</div><button id="bRules">Nội quy</button>`; if (seat === 'back') $('#tools').innerHTML = '<button class="lamp" id="bLamp"></button><button id="bRules">Nội quy</button>'; if (D()) $('#bRules').insertAdjacentHTML('beforebegin', `<button id="bDocs">${{ front: 'Phiếu', back: 'Sổ' }[seat] || 'Phiếu và sổ'}</button>`); toolState(); whisper(c);
     $('#tools').onclick = e => { const b = e.target.closest('button'); if (!b) return; if (b.id === 'bLamp') return shine(); if (b.id === 'bRules') return openRules(); if (b.id === 'bDocs') return D()?.lift('both'); if (b.dataset.q && !busy) { say(c.name, c.ask[b.dataset.q][1]); b.disabled = true; if (![...document.querySelectorAll('#tools [data-q]')].some(x => !x.disabled)) after(900, corrupt); } };
     $('#acts').innerHTML = `<button class="btn green" data-d="give" data-k="give">Trả đồ</button><button class="btn red" data-d="refuse" data-k="refuse">Từ chối</button><button class="btn brass" data-d="bell" data-k="bell">Bấm chuông</button>`;
     if (seat === 'back') say('Camera số 2', 'Phóng to hình để tìm bóng khách trên tường.'); else say(c.name, c.line);
@@ -810,7 +821,7 @@ new ResizeObserver(frame).observe($('#stage'));
   }
   $('#bExit').onclick = () => { if (run?.duo) { const b = dialog('Rời ca đôi?', `<p>Ca này sẽ kết thúc.</p><div class="row"><button class="btn red" id="x1">Rời ca</button><button class="btn green" id="x2">Ở lại</button></div>`); b.querySelector('#x1').onclick = () => { close(); play = null; run = null; Store.LS.del('run'); Duo.leave(); hub(); }; b.querySelector('#x2').onclick = close; return; } const b = dialog('Rời quầy?', '<p>Lần sau bạn có thể tiếp tục từ lượt này.</p><div class="row"><button class="btn red" id="x1">Rời quầy</button><button class="btn green" id="x2">Ở lại</button></div>'); b.querySelector('#x1').onclick = () => { close(); run = null; show('title'); drawTitle(); }; b.querySelector('#x2').onclick = close; };
   addEventListener('keydown', e => { // menu trang bìa: phím mũi tên và Enter
-    if (scr !== 'title' || modal()) return; if (shutUp) { if (/^(Enter| |Arrow.*)$/.test(e.key) && !$('#gateBtn').hidden) { e.preventDefault(); openUp(); } return; } if (!/^(ArrowUp|ArrowDown|Enter)$/.test(e.key)) return;
+    if (scr !== 'title' || modal()) return; if (shutUp) { if (/^(Enter| |Arrow.*)$/.test(e.key)) { e.preventDefault(); openUp(); } return; } if (!/^(ArrowUp|ArrowDown|Enter)$/.test(e.key)) return;
     const l = [...$('#titleBtns').children], i = l.findIndex(x => x.classList.contains('on')); if (e.key === 'Enter') { if (document.activeElement === document.body) l[i]?.click(); return; }
     e.preventDefault(); l[(i + (e.key === 'ArrowDown' ? 1 : l.length - 1)) % l.length].focus();
   });
@@ -844,7 +855,7 @@ new ResizeObserver(frame).observe($('#stage'));
   const hot = window.claude?.hot;
   hot?.snapshot(() => ({ scr, run, nick: $('#nick')?.value }));
   const start = d => {
-    drawTitle(); openUp(1); if (d?.run && d.scr === 'game' && !d.run.duo) resume(d.run); // ca đôi: bấm tải lại thì vào thẳng quầy, vì đồng nghiệp đang đợi
+    drawTitle(); if (d?.run && d.scr === 'game' && !d.run.duo) resume(d.run); // ca đôi: bấm tải lại thì vào thẳng quầy, vì đồng nghiệp đang đợi
     const kept = Store.LS.get('run'), again = d?.run?.duo && d.scr === 'game' ? d.run : kept?.duo && Store.LS.get('duo') && performance.getEntriesByType('navigation')[0]?.type === 'reload' ? kept : null;
     const inv = /^#ca-([a-z0-9]{5})$/i.exec(location.hash)?.[1]; let asked = 0;
     Store.init(() => { if (inv && !asked && !run && Store.mode !== 'claude-wait') { asked = 1; const go = () => duoDoor('', inv.toUpperCase()); S().nick ? go() : profile(go); } if (scr === 'duo' && door && !Duo.live && Duo.can() && !$('#dNew')) duoDoor('', $('#dCode')?.value || (inv || '').toUpperCase()); if (scr === 'title') drawTitle(); if (scr === 'hub' && Store.error) hub(); if (Store.gFail && !modal()) { const m = Store.gFail; Store.gFail = ''; authDialog(m); } if (Store.justIn) { Store.justIn = false; if (!modal()) landed(); } }).then(() => { if (again) return resume(again); if (scr === 'title' && d?.scr === 'hub') hub(); if (d?.nick && scr !== 'game') { profile(hub); $('#nick').value = d.nick; } });

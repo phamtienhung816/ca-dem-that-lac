@@ -10,7 +10,7 @@ window.Shift = (() => {
   const lastCall = 15000; // còn ít hơn thế này thì không kịp phục vụ thêm ai
   const goal = night => goals[night] * 10000;
   const duration = (night, duo) => seconds[night] * (duo ? 1500 : 1000);
-  const currency = n => (Number(n) || 0).toLocaleString('vi-VN') + ' ₫';
+  const currency = n => (Number(n) || 0).toLocaleString('vi-VN') + '\u00a0₫';
   const stamp = ms => {
     const s = Math.ceil(ms / 1000);
     return String(Math.floor(s / 60)).padStart(2, '0') + ':' + String(s % 60).padStart(2, '0');
@@ -66,8 +66,8 @@ window.Shift = (() => {
   function brief(night, duo, save) {
     const count = power(night, duo, save);
     return '<p class="shiftBrief">' + stamp(duration(night, duo)) + ' nhận khách · ' + count + ' pin' +
-      (duo ? ' mỗi người' : '') + '<br>Bến trả 10.000 ₫ mỗi lượt đúng. Đạt ' +
-      currency(goal(night)) + ' thưởng 20.000 ₫.</p>';
+      (duo ? ' mỗi người' : '') + '<br>Bến trả 10.000\u00a0₫ mỗi lượt đúng. Đạt ' +
+      currency(goal(night)) + ' thưởng 20.000\u00a0₫.</p>';
   }
   function report(r) {
     return '<li><span>Doanh thu</span><b>' + currency(r.shift.earned) + ' / ' + currency(goal(r.night)) +
@@ -76,7 +76,7 @@ window.Shift = (() => {
   function hud(r) {
     const cash = document.getElementById('hCash'), time = document.getElementById('hLimit');
     const { ms, earned } = r.shift, target = goal(r.night);
-    cash.textContent = earned / 1000 + '/' + target / 1000 + 'k ₫';
+    cash.textContent = earned / 1000 + '/' + target / 1000 + 'k\u00a0₫';
     cash.title = 'Doanh thu ' + currency(earned) + ' / ' + currency(target) + ' · Thưởng ' + currency(bonus(r));
     cash.setAttribute('aria-label', cash.title);
     cash.classList.toggle('met', earned >= target);
@@ -107,7 +107,7 @@ window.Shift = (() => {
   function prompt(r) {
     const remaining = goal(r.night) - r.shift.earned;
     const note = remaining > 0 ? 'Còn thiếu ' + currency(remaining) + ' để nhận thưởng.' :
-      'Thưởng ' + currency(bonus(r)) + '. Cứ thêm 30.000 ₫, thưởng thêm 10.000 ₫.';
+      'Thưởng ' + currency(bonus(r)) + '. Cứ thêm 30.000\u00a0₫, thưởng thêm 10.000\u00a0₫.';
     return note + ' Đúng 3 khách thêm được 1 pin.';
   }
   function visitor(r, random) {

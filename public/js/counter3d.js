@@ -30,13 +30,15 @@ window.Counter3D = (() => {
 
     /* ---------- người trực ---------- */
     const me = { x: 0, z: 1.8, a: 0, p: -.33, bob: 0, step: 0, sway: 0 }, keys = {}, mouse = { x: 0, y: 0 };
+    const push = { x: 0, y: 0, id: null }; // cần tròn trên màn cảm ứng: x sang phải, y tới trước, từ -1 tới 1
     let trip = null, focus = 0, side = 1, shake = 0, nod = null;
     camera.rotation.order = 'YXZ';
     const rig = new T.Group(); camera.add(rig); scene.add(camera); rig.visible = false;
-    const tall = () => camera.aspect < .8;
+    const tall = () => camera.aspect < .9;
     function view(name) {
       const v = VIEWS[seat][name].slice(); if (seat === 'both') v[0] *= side;
-      if (tall()) { v[3] -= name === 'desk' ? .06 : .14; if (seat !== 'front' && seat !== 'back') v[1] += name === 'desk' ? .12 : -.3; }
+      if (tall()) { v[3] -= name === 'desk' ? .06 + clamp((800 - innerHeight) / 1700, 0, .07) : .14; // máy thấp: cúi thêm để mặt bàn không khuất sau nút
+        if (seat !== 'front' && seat !== 'back') v[1] += name === 'desk' ? .12 : -.3; }
       return v;
     }
     const atDesk = () => Math.cos(me.a) > .2, away = () => Math.cos(me.a) < 0;
@@ -54,11 +56,11 @@ window.Counter3D = (() => {
         if (trip.t >= 1) { const g = trip.then; trip = null; g?.(); }
         return;
       }
-      const f = (keys.f ? 1 : 0) - (keys.b ? 1 : 0), s = (keys.d ? 1 : 0) - (keys.s ? 1 : 0), r = (keys.l ? 1 : 0) - (keys.r ? 1 : 0);
+      const f = (keys.f ? 1 : 0) - (keys.b ? 1 : 0) + push.y, s = (keys.d ? 1 : 0) - (keys.s ? 1 : 0) + push.x, r = (keys.l ? 1 : 0) - (keys.r ? 1 : 0);
       me.a += r * dt * 1.9; if (!f && !s) return;
-      const n = Math.hypot(f, s), v = dt * 1.75 / n, sin = Math.sin(me.a), cos = Math.cos(me.a), [w, near, end] = FREE[seat], ox = me.x, oz = me.z;
+      const n = Math.hypot(f, s), v = dt * 1.75 / Math.max(1, n), sin = Math.sin(me.a), cos = Math.cos(me.a), [w, near, end] = FREE[seat], ox = me.x, oz = me.z;
       me.x = clamp(me.x + (-sin * f + cos * s) * v, -w, w); me.z = clamp(me.z + (-cos * f - sin * s) * v, near, end);
-      if (Math.hypot(me.x - ox, me.z - oz) > v * .2) stride(dt, .8);
+      if (Math.hypot(me.x - ox, me.z - oz) > v * n * .2) stride(dt, .8 * Math.min(1, n));
     }
     function stride(dt, k) { me.step += dt * 1.9; me.sway = Math.min(1, me.sway + dt * 5) * k; if (me.step > 1) { me.step -= 1; call('sound', 'foot'); } }
 
@@ -313,15 +315,22 @@ window.Counter3D = (() => {
       drag = { id: e.pointerId, x: e.clientX, y: e.clientY, sx: e.clientX, sy: e.clientY }; moved = false;
     });
     addEventListener('pointermove', e => {
-      if (!shown) return; mouse.x = e.clientX / innerWidth * 2 - 1; mouse.y = e.clientY / innerHeight * 2 - 1;
+      if (!shown || push.id === e.pointerId) return; mouse.x = e.clientX / innerWidth * 2 - 1; mouse.y = e.clientY / innerHeight * 2 - 1;
       if (!drag || drag.id !== e.pointerId) return; if (Math.hypot(e.clientX - drag.sx, e.clientY - drag.sy) > 7) moved = true; if (!moved) return;
       const k = camera.fov * PI / 180 / innerHeight * 1.25; me.a += (e.clientX - drag.x) * k; me.p = clamp(me.p + (e.clientY - drag.y) * k, -1.05, .55); drag.x = e.clientX; drag.y = e.clientY; trip = null;
     });
     const letGo = e => { if (drag?.id === e.pointerId) { drag = null; setTimeout(() => moved = false); } };
     addEventListener('pointerup', letGo); addEventListener('pointercancel', letGo);
-    const pad = $('#pad'); pad?.addEventListener('pointerdown', e => { const b = e.target.closest('[data-go]'); if (!b) return; e.preventDefault(); trip = null; keys[b.dataset.go] = 1; try { b.setPointerCapture(e.pointerId); } catch { } const off = () => { keys[b.dataset.go] = 0; b.removeEventListener('pointerup', off); b.removeEventListener('pointercancel', off); b.removeEventListener('lostpointercapture', off); }; for (const k of ['pointerup', 'pointercancel', 'lostpointercapture']) b.addEventListener(k, off); });
-    pad?.addEventListener('contextmenu', e => e.preventDefault());
-    pad?.addEventListener('keydown', e => { const b = e.target.closest('[data-go]'); if (b && (e.key === 'Enter' || e.key === ' ')) { e.preventDefault(); keys[b.dataset.go] = 1; setTimeout(() => keys[b.dataset.go] = 0, 220); } });
+    const stick = $('#stick'), knob = stick?.querySelector('i');
+    const halt = () => { push.x = push.y = 0; push.id = null; if (knob) knob.style.transform = ''; };
+    function steer(e) {
+      const b = stick.getBoundingClientRect(), R = b.width / 2; let x = (e.clientX - b.left - R) / (R * .8), y = (b.top + R - e.clientY) / (R * .8); const n = Math.hypot(x, y); if (n > 1) { x /= n; y /= n; }
+      knob.style.transform = `translate(${(x * R * .52).toFixed(1)}px,${(-y * R * .52).toFixed(1)}px)`; if (n < .2) x = y = 0; else trip = null; push.x = x; push.y = y;
+    }
+    stick?.addEventListener('pointerdown', e => { if (push.id !== null) return; e.preventDefault(); push.id = e.pointerId; try { stick.setPointerCapture(e.pointerId); } catch { } steer(e); });
+    stick?.addEventListener('pointermove', e => { if (push.id === e.pointerId) steer(e); });
+    for (const k of ['pointerup', 'pointercancel', 'lostpointercapture']) stick?.addEventListener(k, e => { if (push.id === e.pointerId) halt(); });
+    $('#pad')?.addEventListener('contextmenu', e => e.preventDefault());
     const toggle = () => { go(place() === 'desk' ? 'store' : 'desk'); };
     if ($('#bWalk')) $('#bWalk').onclick = toggle; if ($('#bDrop')) $('#bDrop').onclick = drop;
     const MOVE = { KeyW: 'f', ArrowUp: 'f', KeyS: 'b', ArrowDown: 'b', KeyA: 's', KeyD: 'd', ArrowLeft: 'l', ArrowRight: 'r' };
@@ -332,7 +341,7 @@ window.Counter3D = (() => {
     }
     // nút bám theo cảnh nằm sát mép: đừng để trình duyệt tự cuộn màn chơi tới nút đang chọn
     for (const e of [game, layer, $('#app')]) e?.addEventListener('scroll', () => { if (shown) e.scrollTop = e.scrollLeft = 0; });
-    addEventListener('blur', () => { for (const k in keys) keys[k] = 0; });
+    addEventListener('blur', () => { for (const k in keys) keys[k] = 0; halt(); });
 
     /* ---------- mỗi khung hình ---------- */
     let walkText = '';
@@ -373,7 +382,7 @@ window.Counter3D = (() => {
       rig.visible = true; shoot(t); layout();
       const wt = seat === 'front' ? (place() === 'desk' ? 'Quay lại' : 'Về quầy') : place() === 'desk' ? (seat === 'back' ? 'Kệ đồ' : 'Vào kho') : seat === 'back' ? 'Bàn sổ' : 'Về quầy'; if (wt !== walkText && $('#bWalk')) { walkText = wt; $('#bWalk').textContent = wt; }
       if ($('#bDrop')) $('#bDrop').hidden = !carry; game.classList.toggle('inStore', place() === 'store');
-      if (on.pose) call('pose', { x: me.x, z: me.z, a: me.a, h: carry?.item || '', e: ge, m: trip || keys.f || keys.b || keys.s || keys.d ? 1 : 0 });
+      if (on.pose) call('pose', { x: me.x, z: me.z, a: me.a, h: carry?.item || '', e: ge, m: trip || keys.f || keys.b || keys.s || keys.d || push.x || push.y ? 1 : 0 });
     }
     const flick = t => calm ? 1 : 1 - (Math.sin(t * 23) > .985 ? .5 : 0) - Math.sin(t * 7) * .02;
     let offHook = false;
