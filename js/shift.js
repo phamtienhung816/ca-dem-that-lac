@@ -1,10 +1,13 @@
 /* Bến trả tiền theo lượt xử lý. Ca truyện chỉ tính giờ lúc có khách:
    cuộc gọi, lời kể, chấm công và việc chung có nhịp riêng. */
 window.Shift = (() => {
-  // Chỉ số 0 là ca vô tận, có hạn riêng cho từng khách.
-  const seconds = [0, 180, 180, 180, 120, 150, 120, 60];
-  const goals = [5, 3, 4, 5, 4, 6, 5, 1];
-  const cells = [4, 3, 4, 4, 4, 5, 5, 2];
+  /* Chỉ số 0 là ca vô tận, có hạn riêng cho từng khách.
+     Cân theo bản 3D: mỗi lần trả đồ mất chừng 7 giây đi lấy, đọc nội quy vẫn tính giờ.
+     Người làm kỹ dư khoảng 40% giờ ở đêm 1, còn khoảng 20% ở đêm 6. check-shift.js tính lại các số này. */
+  const seconds = [0, 220, 190, 250, 145, 220, 190, 70];
+  const goals = [5, 3, 4, 5, 4, 6, 5, 2];
+  const cells = [4, 3, 3, 4, 3, 5, 4, 1];
+  const lastCall = 15000; // còn ít hơn thế này thì không kịp phục vụ thêm ai
   const goal = night => goals[night] * 10000;
   const duration = (night, duo) => seconds[night] * (duo ? 1500 : 1000);
   const currency = n => (Number(n) || 0).toLocaleString('vi-VN') + ' ₫';
@@ -12,6 +15,12 @@ window.Shift = (() => {
     const s = Math.ceil(ms / 1000);
     return String(Math.floor(s / 60)).padStart(2, '0') + ':' + String(s % 60).padStart(2, '0');
   };
+
+  // Số giây chờ của khách thứ i trong ca vô tận. desk: bản 3D, phải đi lấy đồ.
+  function patience(i, duo, desk) {
+    if (desk) return duo ? Math.max(34, 72 - i) : Math.max(20, 48 - i * .9);
+    return duo ? Math.max(26, 60 - i) : Math.max(13, 34 - i * .7);
+  }
 
   function power(night, duo, save) {
     if (duo) return night ? 2 : 3;
@@ -72,7 +81,7 @@ window.Shift = (() => {
     cash.setAttribute('aria-label', cash.title);
     cash.classList.toggle('met', earned >= target);
     time.textContent = r.night ? stamp(ms) : '∞';
-    time.classList.toggle('low', !!r.night && ms <= 20000);
+    time.classList.toggle('low', !!r.night && ms <= 30000);
     time.title = r.night ? 'Giờ nhận khách còn lại' : 'Giới hạn riêng cho từng khách';
     time.setAttribute('aria-label', time.title + ' ' + time.textContent);
   }
@@ -85,7 +94,7 @@ window.Shift = (() => {
   function enter(r) {
     if (!r.night || r.shift.closeAt != null) return;
     const delta = r.i - firstOffer(r);
-    if (delta >= 0 && delta % 2 === 0 && !r.shift.ms) r.shift.closeAt = r.i;
+    if (delta >= 0 && delta % 2 === 0 && r.shift.ms < lastCall) r.shift.closeAt = r.i;
   }
   function queue(r) {
     const original = Story.NIGHTS[r.night - 1].q;
@@ -99,17 +108,20 @@ window.Shift = (() => {
     const remaining = goal(r.night) - r.shift.earned;
     const note = remaining > 0 ? 'Còn thiếu ' + currency(remaining) + ' để nhận thưởng.' :
       'Thưởng ' + currency(bonus(r)) + '. Cứ thêm 30.000 ₫, thưởng thêm 10.000 ₫.';
-    return note + ' Khách thêm chỉ tính hạng và doanh thu. Đúng 3 lượt được 1 pin.';
+    return note + ' Đúng 3 khách thêm được 1 pin.';
   }
   function visitor(r, random) {
     const { date, rules } = Story.NIGHTS[r.night - 1];
+    // Hết pin thì không gặp khách phải soi mới biết. Ca đôi, hai máy phải ra cùng một khách
+    // nên không nhìn pin được: khách kiểu đó chỉ tới đầu mỗi nhóm ba, ngay sau lượt thưởng pin.
+    const dark = r.duo ? (r.i - firstOffer(r) - 1) % 6 !== 0 : !r.batt;
     // Mức 0 không sinh luật ẩn tuần. Chỉ nhận khách có dấu hiệu đã học.
     for (let i = 0; i < 40; i++) {
       const c = Story.gen(0, random), age = Story.DATE - c.tk.date;
       if (c.noShadow && !rules.includes(2) || c.fingers > 5 && !rules.includes(5) ||
           c.glow && !rules.includes(9) || c.red && !rules.includes(7) ||
           c.pay && !rules.includes(8) || age > 7 && !rules.includes('p2')) continue;
-      if (!r.duo && !r.batt && (c.noShadow || c.glow)) continue;
+      if (dark && (c.noShadow || c.glow)) continue;
       c.tk.date = c.bk.date = Math.max(1, date - age);
       if (age > 7) c.why = 'Gửi ngày ' + c.tk.date + ', nay là ngày ' + date + '. Quá 7 đêm.';
       c.extra = true;
@@ -121,5 +133,5 @@ window.Shift = (() => {
     c.extra = true;
     return c;
   }
-  return { start, resume, power, tick, bonus, record, pay, brief, report, hud, queue, enter, visitor, prompt, currency, firstOffer };
+  return { start, resume, power, patience, tick, bonus, record, pay, brief, report, hud, queue, enter, visitor, prompt, currency, firstOffer };
 })();

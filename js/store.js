@@ -9,16 +9,17 @@ const Store = (() => {
     set(k, v) { try { localStorage.setItem('qtl:' + k, JSON.stringify(v)); } catch { } },
     del(k) { try { localStorage.removeItem('qtl:' + k); } catch { } }
   };
-  const blank = () => ({ v: 1, nick: '', face: 0, nights: {}, endless: 0, eStreak: 0, eRuns: 0, duo: 0, duoWith: '', endings: [], book: [], struck: [], nf: {}, history: [], at: 0 });
+  const blank = () => ({ v: 1, nick: '', face: 0, nights: {}, endless: 0, eStreak: 0, eRuns: 0, duo: 0, duoWith: '', endings: [], book: [], struck: [], nf: {}, history: [], wallet: 0, at: 0 });
 
   let mode = 'guest', user = null, save = blank(), db, uid, canWrite = false, fresh = false, timer, chain = Promise.resolve(), onState = () => { };
 
   // Gộp hai bản lưu: giữ điểm cao nhất, không làm mất tiến độ của bên nào.
   function merge(a, b) {
-    if (!a) return b || blank(); if (!b) return a;
+    if (!a) return { ...blank(), ...b }; if (!b) return a;
     const [n, o] = (a.at || 0) >= (b.at || 0) ? [a, b] : [b, a], r = { ...blank(), ...o, ...n };
     r.nights = { ...o.nights }; for (const k in n.nights) if (!r.nights[k] || n.nights[k].pts >= r.nights[k].pts) r.nights[k] = n.nights[k];
-    for (const k of ['endless', 'eStreak', 'eRuns']) r[k] = Math.max(a[k] || 0, b[k] || 0);
+    // Ví lấy số lớn hơn: hai bản cùng gốc, cộng lại là tính thưởng hai lần.
+    for (const k of ['endless', 'eStreak', 'eRuns', 'wallet']) r[k] = Math.max(a[k] || 0, b[k] || 0);
     [r.duo, r.duoWith] = (a.duo || 0) >= (b.duo || 0) ? [a.duo || 0, a.duoWith || ''] : [b.duo, b.duoWith || ''];
     for (const k of ['endings', 'book', 'struck']) r[k] = [...new Set([...(a[k] || []), ...(b[k] || [])])];
     r.nf = { ...o.nf, ...n.nf };

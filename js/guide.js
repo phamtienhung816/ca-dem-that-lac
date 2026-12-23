@@ -1,29 +1,39 @@
 /* Hướng dẫn cho người mới.
    basic(), duo(ghế)  tờ cách chơi, dùng trong hộp thoại và trước ca đôi đầu tiên
+   keys()             bảng phím của quầy 3D, tự ẩn trên máy cảm ứng
    tour(bước, xong)   làm sáng từng chỗ trên màn hình thật; mỗi bước: [bộ chọn, tiêu đề, lời] */
 const Guide = (() => {
+  const in3D = () => !!window.World?.desk;
   const row = (k, v, c = '') => `<dt>${k}</dt><dd class="${c}">${v}</dd>`;
   const body = 'M34,96q0,-26 18,-29q-10,-9 -10,-24q0,-19 18,-19t18,19q0,15 -10,24q18,3 18,29Z';
   const wall = shade => `<svg viewBox="0 0 120 96" aria-hidden="true"><path d="M0,0h120v96H0Z" fill="#2f6b60"/><circle cx="66" cy="44" r="42" fill="#ffe9a8" opacity=".8"/>${shade ? `<path d="${body}" transform="translate(20,-7)" fill="#1c3b36" opacity=".75"/>` : ''}<path d="${body}" fill="#7c2f2a"/><circle cx="60" cy="43" r="15" fill="#e2b48f"/></svg>`;
   const basic = () => `<div class="how">
     <section><div class="cmp"><div class="doc stub"><h3>Phiếu</h3><dl>${row('Số', '0388', 'no off')}${row('Món đồ', 'Chìa khoá')}</dl></div><div class="doc book"><h3>Sổ quầy</h3><dl>${row('Số', '0338', 'no off')}${row('Món đồ', 'Chìa khoá')}</dl></div></div>
-      <h3>So phiếu với sổ</h3><p>Lệch một chữ cũng không trả.</p></section>
+      <h3>So phiếu với sổ</h3><p>${in3D() ? 'Cầm hai tờ lên so. ' : ''}Lệch một chữ cũng không trả.</p></section>
     <section><div class="cmp"><figure>${wall(1)}<figcaption>Có bóng</figcaption></figure><figure>${wall(0)}<figcaption>Không có bóng</figcaption></figure></div>
-      <h3>Soi bóng</h3><p>Không có bóng thì không phải người. Mỗi lần soi tốn 1 pin. Dấu hiệu khác xem trong nội quy.</p></section>
-    <section><h3>Quyết định</h3><ul><li><span class="btn green">Trả đồ</span>Phiếu khớp</li><li><span class="btn red">Từ chối</span>Phiếu sai, hoặc nội quy cấm trả</li><li><span class="btn brass">Bấm chuông</span>Không phải người</li></ul></section>
-    <section><h3>Ký ức</h3><p>Sai một lần mất một. Mất cả năm là thua. Khách hoá quỷ thì bấm chuông ngay.</p></section></div>`;
+      <h3>Soi bóng</h3><p>Không có bóng thì không phải người. Mỗi lần soi tốn 1 pin.</p></section>
+    <section><h3>Quyết định</h3><ul><li><span class="btn green">Trả đồ</span>Phiếu khớp${in3D() ? '. Vào kho lấy đúng số' : ''}</li><li><span class="btn red">Từ chối</span>Phiếu sai, hoặc nội quy cấm</li><li><span class="btn brass">Bấm chuông</span>Không phải người</li></ul></section>
+    <section><h3>Ký ức</h3><p>Sai một lần mất một. Mất cả năm là thua.</p></section></div>`;
   const duo = seats => `${seats}<div class="how">
-    <section><h3>Bộ đàm</h3><p>Bấm vào một dòng trên phiếu hoặc sổ để đọc cho đồng nghiệp. Chọn giống nhau mới tính.</p></section>
+    <section><h3>Bộ đàm</h3><p>Bấm vào một dòng trên phiếu hoặc sổ để đọc cho đồng nghiệp. Chọn giống nhau mới tính.</p></section>${in3D() ? `
+    <section><h3>Đưa đồ</h3><p>Người trong kho lấy đồ, đưa qua ô cửa cho người ngoài quầy.</p></section>` : ''}
     <section><h3>Việc chung</h3><p>Kịp giờ: +1 pin, +80 điểm. Hết giờ: mất 1 ký ức.</p></section></div>`;
+  const KEYS = [['W A S D', 'Đi'], ['Kéo chuột', 'Nhìn quanh'], ['F', 'Vào kho, về quầy'], ['E', 'Cầm, đưa'], ['Q', 'Đặt xuống'], ['C', 'Phiếu và sổ'], ['R', 'Nội quy'], ['L', 'Soi đèn'], ['1 2 3', 'Trả, từ chối, chuông'], ['Cách', 'Bỏ qua lời thoại']];
+  const keys = () => `<dl class="kb">${KEYS.map(([k, v]) => `<div><dt>${v}</dt><dd>${(/^\S( \S)+$/.test(k) ? k.split(' ') : [k]).map(x => `<kbd>${x}</kbd>`).join('')}</dd></div>`).join('')}</dl>`;
+
+  // phần tử đầu tiên trong danh sách bộ chọn đang thật sự nhìn thấy được
+  const seen = e => !!e?.offsetWidth && (e.checkVisibility?.({ visibilityProperty: true }) ?? true);
+  const find = sel => { const l = [].concat(sel); for (let i = 0; i < l.length; i++) for (const e of document.querySelectorAll(l[i])) if (seen(e)) return [e, i]; return [null, -1]; };
 
   let on = null;
   function stop() { if (!on) return; clearInterval(on.t); removeEventListener('resize', on.place); on.d.remove(); on = null; }
   function tour(steps, done) {
     stop(); const d = document.createElement('dialog'); d.id = 'tour'; d.setAttribute('aria-labelledby', 'trT');
     d.innerHTML = '<div class="hole"></div><div class="coach"><small></small><h2 id="trT"></h2><p></p><div class="row"><button class="btn red" id="trN"></button><button class="link" id="trX">Bỏ qua</button></div></div>';
-    document.body.append(d); const hole = d.firstChild, tip = d.lastChild, $ = s => d.querySelector(s); let i = -1, el = null;
+    document.body.append(d); const hole = d.firstChild, tip = d.lastChild, $ = s => d.querySelector(s); let i = -1, el = null, sel = '';
     const place = () => {
-      if (!el) return; const r = el.getBoundingClientRect(), W = innerWidth, H = innerHeight, g = 6, w = tip.offsetWidth, h = tip.offsetHeight, m = 12;
+      if (!seen(el)) el = find(sel)[0]; if (!el) return; // chỗ bấm trong cảnh 3D đi theo góc nhìn, có lúc bị tạo lại
+      const r = el.getBoundingClientRect(), W = innerWidth, H = innerHeight, g = 6, w = tip.offsetWidth, h = tip.offsetHeight, m = 12;
       const x0 = Math.max(4, r.left - g), y0 = Math.max(4, r.top - g), x1 = Math.min(W - 4, r.right + g), y1 = Math.min(H - 4, r.bottom + g, el.id === 'docs' ? document.querySelector('#acts').getBoundingClientRect().top - 2 : H); // giấy tờ cuộn bên dưới ba nút
       Object.assign(hole.style, { left: x0 + 'px', top: y0 + 'px', width: x1 - x0 + 'px', height: y1 - y0 + 'px' });
       const cx = Math.min(W - w - m, Math.max(m, (x0 + x1 - w) / 2)), cy = Math.min(H - h - m, Math.max(m, (y0 + y1 - h) / 2));
@@ -32,12 +42,12 @@ const Guide = (() => {
     };
     const go = () => {
       if (++i >= steps.length) { stop(); return done(); }
-      const [sel, t, p] = steps[i], hit = [].concat(sel).findIndex(s => document.querySelector(s)?.offsetWidth); if (hit < 0) return go();
-      el = document.querySelector([].concat(sel)[hit]); el.scrollIntoView({ block: 'nearest' });
+      const [s, t, p] = steps[i], [e, hit] = find(s); if (!e) return go();
+      sel = s; el = e; if (!el.matches('.spot')) el.scrollIntoView({ block: 'nearest' });
       $('small').textContent = `${i + 1}/${steps.length}`; $('h2').textContent = t; $('p').textContent = [].concat(p)[hit] || [].concat(p)[0]; $('#trN').textContent = i === steps.length - 1 ? 'Bắt đầu' : 'Tiếp'; $('#trX').hidden = i === steps.length - 1; place();
     };
     $('#trN').onclick = () => { Sound.play('click'); go(); }; const quit = () => { stop(); done(); }; $('#trX').onclick = quit; d.addEventListener('cancel', e => { e.preventDefault(); quit(); });
     d.showModal(); on = { d, place, t: setInterval(place, 250) }; addEventListener('resize', place); go(); $('#trN').focus();
   }
-  return { basic, duo, tour, stop };
+  return { basic, duo, keys, tour, stop };
 })();
