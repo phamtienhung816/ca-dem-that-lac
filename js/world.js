@@ -38,8 +38,8 @@ window.World = (() => {
         const breathe=quiet.matches?0:Math.sin(t*.34)*.043;
         camera.fov=43;
         const aspect=camera.aspect;
-        camera.position.set(2.04+breathe+scrollX,1.29+scrollY,-4.8-Math.max(0,1.43-aspect)*1.85);
-        camera.lookAt(1.2*aspect,1.64,.12);
+        camera.position.set(2.04+breathe+scrollX,1.20+scrollY,-6.32-Math.max(0,1.43-aspect)*1.85);
+        camera.lookAt(.81*aspect,1.44,.12);
         camera.updateProjectionMatrix();
         station.reflect(renderer,camera,t);
       }else desk.draw(t,dt);

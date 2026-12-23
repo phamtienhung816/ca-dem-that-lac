@@ -7,7 +7,7 @@ window.Shift = (() => {
   const cells = [4, 3, 4, 4, 4, 5, 5, 2];
   const goal = night => goals[night] * 10000;
   const duration = (night, duo) => seconds[night] * (duo ? 1500 : 1000);
-  const currency = n => (n || 0).toLocaleString('vi-VN') + ' ₫';
+  const currency = n => (Number(n) || 0).toLocaleString('vi-VN') + ' ₫';
   const stamp = ms => {
     const s = Math.ceil(ms / 1000);
     return String(Math.floor(s / 60)).padStart(2, '0') + ':' + String(s % 60).padStart(2, '0');
@@ -24,7 +24,7 @@ window.Shift = (() => {
     // Bản lưu cũ đã tới 02:17 phải tiếp tục đúng cảnh đó.
     if (r.shift) return;
     r.shift = start(r.night, r.duo);
-    if (r.night) r.shift.closeAt = Story.NIGHTS[r.night - 1].q.length - 1;
+    if (r.night && r.i >= firstOffer(r)) r.shift.closeAt = firstOffer(r);
   }
   function tick(r, elapsed) {
     r.shift.ms = Math.max(0, r.shift.ms - elapsed);
@@ -55,8 +55,8 @@ window.Shift = (() => {
     return { earned: r.shift.earned, bonus: award };
   }
   function brief(night, duo, save) {
-    const cells = power(night, duo, save);
-    return '<p class="shiftBrief">' + stamp(duration(night, duo)) + ' nhận khách · ' + cells + ' pin' +
+    const count = power(night, duo, save);
+    return '<p class="shiftBrief">' + stamp(duration(night, duo)) + ' nhận khách · ' + count + ' pin' +
       (duo ? ' mỗi người' : '') + '<br>Bến trả 10.000 ₫ mỗi lượt đúng. Đạt ' +
       currency(goal(night)) + ' thưởng 20.000 ₫.</p>';
   }
@@ -99,7 +99,7 @@ window.Shift = (() => {
     const remaining = goal(r.night) - r.shift.earned;
     const note = remaining > 0 ? 'Còn thiếu ' + currency(remaining) + ' để nhận thưởng.' :
       'Thưởng ' + currency(bonus(r)) + '. Cứ thêm 30.000 ₫, thưởng thêm 10.000 ₫.';
-    return note + ' Khách thêm tính hạng, không cộng điểm. Đúng 3 lượt thêm được 1 pin.';
+    return note + ' Khách thêm chỉ tính hạng và doanh thu. Đúng 3 lượt được 1 pin.';
   }
   function visitor(r, random) {
     const { date, rules } = Story.NIGHTS[r.night - 1];

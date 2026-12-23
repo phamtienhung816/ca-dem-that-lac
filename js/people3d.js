@@ -116,6 +116,7 @@ window.People3D = (() => {
     body.scale.x = build;
     head.scale.set(kid ? 1.1 : 1 + (p.jaw || 0) * .009, kid ? 1.015 : 1 + .038*cos(phase), 1);
     const human = joint(head), mouth = joint(human, 0, -79, 0), jaws = joint(head, 0, -75, 0);
+    const veins = joint(head);
     const eyes = [], arms = [], legs = [];
 
     // Mặt cắt hộp sọ theo xương hàm, gò má, hốc mắt, trán. Trục y=0 ngang mắt.
@@ -256,6 +257,15 @@ window.People3D = (() => {
         }
       }
     });
+    if (p.fingers>5 || p.glow || p.noShadow) part(veins, ({line})=>{
+      for (const s of sides) {
+        for (let i=0;i<3;i++) {
+          const x = 28+15*i;
+          line(0x291017, [at(s*x,-10,8),at(s*(x+4),-26,5),at(s*x,-35,4),at(s*(x-6),-54,3),at(s*(x-7),-66,3)],[4,3,2,2,.25]);
+          line(0x4c2020, [at(s*x,-35,4),at(s*(x+7),-38,3),at(s*(x+9),-49,2)], [1.9,1,.1]);
+        }
+      }
+    });
 
     const thin = hair === 'thin', bob = hair === 'bob', long = hair === 'long';
     part(head, ({ rings, oval, line, patch }) => {
@@ -356,7 +366,8 @@ window.People3D = (() => {
       }
       if (collared && !acc.includes('scarf')) for (const s of sides) {
         patch(coat?0xb9ad90:fold, [s*56,1398,49],[0,1364,85],[0,1324,110],[s*68,1360,90]);
-        patch(coat?ivory:piping, [s*56,1398,49],[s*(coat?68:92),1358,90],[s*58,1279,134],[0,1324,113]);
+        patch(coat?ivory:piping, [s*56,1398,49],[s*(coat?68:92),1358,96],[0,1324,113]);
+        patch(coat?ivory:piping, [s*(coat?68:92),1358,96],[s*58,1279,134],[0,1324,113]);
       }
       if (cloth === 'shirt' || cloth === 'uniform') {
         line(fold, [[64,1244,124],[64,1157,128],[107,1147,118],[150,1159,97],[150,1244,94],[64,1244,124]], 2);
@@ -397,6 +408,11 @@ window.People3D = (() => {
           if (!x) continue;
           const z = 131 - .00125*x*x;
           line(fold, [[x,848,z-7],[x*.91,1034,z-5],[x,1196,z],[x,1271,z-3],[x*.79,1340,z-26]], 2.5,4);
+          line(fold, [[x,829,-z-4],[x*.91,1034,9-z],[x,1196,16-z],[x,1271,19-z],[x*.79,1340,43-z]], 2.5,4);
+        }
+        if (wool) {
+          rings(fold,[[796,199,139],[812,200,139],[826,198,138]],16,.8);
+          line(piping,[[-168,1322,-45],[-84,1330,-82],[0,1313,-108],[84,1330,-82],[168,1322,-45]],4);
         }
       }
       if (acc.includes('scarf')) {
@@ -425,7 +441,8 @@ window.People3D = (() => {
         rings(0x10151a,[[-441,73,129,53],[-424,74,129,53]],12,.72);
       });
       const shoulder = joint(upper, s*186*build,1307,0), elbow = joint(shoulder,0,-250,0), hand = joint(elbow,0,-266,0);
-      arms.push({s,shoulder,elbow,hand});
+      const holding = p.prop === 'lunch' && s < 0;
+      arms.push({s,shoulder,elbow,hand,holding});
       part(shoulder, ({rings})=>{
         rings(fabric,[[-289,35,35],[-249,58,58],[-224,67,67],[-211,60,59,0,0,fold],[-111,71,76],[-27,76,86],[15,62,71],[37,38,42],[43,10,13,0,-s*22]],10);
       });
@@ -441,51 +458,72 @@ window.People3D = (() => {
         oval(skin,-s*22,35,16,20,33,11);
         line(shadow,[[s*w*.76,70,19],[s*7,62,25],[-s*27,64,24]],[.6,1.5,.5]);
         line(shadow,[[s*w*.76,43,21],[s*19,47,25],[-s*7,53,26]],[.4,1.25,.6]);
-        line(skin,[[-s*(w-19),30,5],[-s*(w+8),53,9],[-s*(w+27),78,15],[-s*(w+35),96,21],[-s*(w+34),103,23]],[20,16,13,11,6],8);
+        if (holding) line(skin,[[w-19,30,5],[w+6,48,24],[w-4,69,45],[w-11,81,52]],[19,16,13,9]);
+        else line(skin,[[-s*(w-19),30,5],[-s*(w+8),53,9],[-s*(w+27),78,15],[-s*(w+35),96,21],[-s*(w+34),103,23]],[20,16,13,11,6],8);
         for (let i=0;i<n;i++) {
           const f=i/(n-1), x=s*(2*f-1);
           const len=(f===1?70:87+10*sin(f*PI));
-          const ox=x*(w-10), spread=x*(28+4*(n-4));
-          const pt = (t,z) => [ox+spread*t, 83+len*t-abs(x)*3,z];
+          const ox=x*(w-10), spread=x*(relaxed ? 6 : 28+4*(n-4));
+          if (holding) {
+            line(skin, [[ox,75,0],[ox,106,6],[ox,111,38],[ox,85,48],[ox,77,46]],[13,12.5,11,9,7]);
+            continue;
+          }
+          const pt = (t,z) => [ox+spread*t, 83+len*t-abs(x)*3,z + (relaxed ? t*t*36 : 0)];
           line(skin,[pt(-.1,0),pt(.12,2),pt(.5,4),pt(.74,8),pt(.95,13),pt(1,13)],[12,10,9.8,9,8,5],8);
           for (const [t,z] of [[.48,13.5],[.73,16.8]]) {
-            const [x,y]=pt(t,z);
-            line(shadow,[[x-6,y,z-1],[x,y,z],[x+6,y,z-1]],.8,4);
+            const [x,y,h]=pt(t,z);
+            line(shadow,[[x-6,y,h-1],[x,y,h],[x+6,y,h-1]],.8,4);
           }
           oval(mix(skin,ivory,.29),...pt(.88,3),6,8,2);
         }
       });
       // Lồng cơm men ngà của mẹ.
-      if (p.prop === 'lunch' && s < 0) part(hand, ({line,rings})=>{
-        const metal = 0x91978c;
-        line(metal, [[-86,161,17],[-86,97,17],[-66,77,17],[66,77,17],[86,97,17],[86,161,17]],6);
-        rings(metal, [[149,91,91,17],[159,95,95,17],[373,88,88,17]],16);
+      if (holding) part(hand, ({line,rings,box,oval})=>{
+        const metal = 0x758482;
+        line(metal, [[-95,185,22],[-95,111,22],[-77,86,22],[77,86,22],[95,111,22],[95,185,22]],7);
+        line(0x502b1c,[[-58,86,22],[58,86,22]],11);
+        rings(metal, [[136,53,53,22],[148,91,91,22],[159,95,95,22],[373,88,88,22]],16);
         for (let i=0;i<3;i++) {
           const h=163+68*i;
-          rings(i===0?0x8cc6b4:ivory, [[h,94,94,17],[h+61,92,92,17]],16);
+          rings(i===0?0x8cc6b4:ivory, [[h,94,94,22],[h+56,92,92,22],[h+61,85,85,22]],16);
+          rings(i===0?0x326558:red,[[h+1,95,95,22],[h+6,95,95,22]],16);
+        }
+        for (const a of sides) {
+          box(metal,a*95,258,22,8,208,16);
+          box(ivory,a*100,179,22,3,21,28);
+          oval(brass,a*104,178,22,5,7,7);
+          around(5,t=>oval(red,13*cos(t),258+13*sin(t),22+a*92,8,8,3));
+          oval(brass,0,258,22+a*93,6,6,3);
         }
       });
     }
     const baseColor = new T.Color(0xffffff), sick = new T.Color(0x768675);
     const q = new T.Quaternion(), xAxis = new V(1,0,0);
+    const pose = sin(phase*5), posture = .85 + .15*sin(phase*3);
+    let gazeX = 0, gazeY = 0;
     function update(time, dt, state = {}) {
       const t = time + phase, walk = clamp(state.walk || 0), demon = clamp(state.demon || 0);
       const stride = sin(t*9) * walk, breathing = sin(t*2.2), talk = state.talking ? .5+.5*sin(t*25) : 0;
+      const response = 1-Math.exp(-max(0,dt)*6);
+      gazeX += (max(-.63,min(.63,state.lookX||0)) - gazeX) * response;
+      gazeY += (max(-.32,min(.29,state.lookY||0)) - gazeY) * response;
       const healed = !!state.healed, monster = demon > .42;
       const haunted = !healed && (p.face === 'grin' || p.face === 'drown' || p.face === 'claw');
       const blink = max(.035,clamp((1-cos(t*1.72))*99));
       upper.position.y = breathing*3 + abs(stride)*11;
-      upper.rotation.z = .007*sin(t*1.68) + stride*.026;
-      upper.rotation.y = stride*.077;
+      upper.rotation.z = .007*sin(t*1.68) + stride*.026 + .014*pose;
+      upper.rotation.y = stride*.077 + .034*pose;
       human.visible = p.face !== 'blank' || healed || monster;
+      veins.visible = monster;
       head.position.z = 12 + 6*breathing + demon*74;
-      head.rotation.set(.02 + .024*breathing + .034*talk - .13*demon,
-        .061*sin(.86*t) + .019*sin(2.6*t) + .035*demon*sin(47*t),
-        .026*sin(t*1.12) - .28*demon + .025*demon*sin(33*t));
+      head.rotation.set((kid ? -.11 : .02) + .024*breathing + .034*talk - .13*demon - gazeY,
+        .061*sin(.86*t) + .019*sin(2.6*t) + .035*demon*sin(47*t) + gazeX*.78,
+        .026*sin(t*1.12) - .28*demon + .025*demon*sin(33*t) + .039*pose);
       const glare = !!p.glow && state.lit;
       for (const eye of eyes) {
-        eye.root.scale.y = haunted || glare || monster ? 1 : blink;
-        eye.iris.position.x = clamp(4*sin(t*1.93))*1.7-1;
+        eye.root.scale.y = haunted || glare || monster ? 1 : blink*(kid ? 1.21 : posture);
+        eye.iris.position.x = clamp(4*sin(t*1.93))*1.7-1 + 5*gazeX;
+        eye.iris.position.y = 3*gazeY;
         eye.hollow.visible = (haunted || monster) && !glare;
         eye.shine.visible = !!glare;
         eye.normal.visible = !eye.hollow.visible && !glare;
@@ -500,15 +538,16 @@ window.People3D = (() => {
         hip.rotation.x = -.04 + s * stride * .44;
         knee.rotation.x = .07 + max(0,cos(t*9)*s)*walk*.61;
       }
-      for (const {s,shoulder,elbow,hand} of arms) {
+      for (const {s,shoulder,elbow,hand,holding} of arms) {
         const show = relaxed ? 0 : 1-walk;
         const raised = s<0;
-        shoulder.rotation.z = s * (.115 + show*.1);
-        shoulder.rotation.x = -.09 - show*.43 - s*stride*.45;
-        elbow.rotation.x = -.09 - show*(raised?1.72:1.15);
-        const angle = PI + show*(raised ? -PI-.04 : -1.62);
+        shoulder.rotation.z = s * (holding ? .237 : .119 + show*(.085 + .067*pose));
+        shoulder.rotation.x = -.09 - show*(.43 + .027*pose) - s*stride*.45;
+        elbow.rotation.x = -.09 - show*(raised?1.72 + .13*pose + .041*breathing + talk*.032 : .6 - pose*.049);
+        const angle = PI + show*(raised ? -PI-.14 : -1.58);
         hand.quaternion.copy(shoulder.quaternion).multiply(elbow.quaternion).invert().multiply(q.setFromAxisAngle(xAxis,angle));
-        hand.rotateZ(s*(.065 + .026*breathing + talk*.021));
+        hand.rotateY((1-show)*-s*1.44 + show*pose*.15);
+        hand.rotateZ(s*(.065 + .026*breathing + talk*.021 + show*.09*pose));
       }
     }
     function dispose() {
