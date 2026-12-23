@@ -2,7 +2,7 @@
 :root{color-scheme:dark;--night:#0c2b2a;--deep:#071f1e;--dado:#174a42;--wall:#7fc2af;--red:#cf3b2d;--redD:#7c1a1b;--paper:#efe4c6;--paperD:#d9c99f;--ink:#241816;--soft:#5d4a3d;--pale:#e6fff3;--brass:#e0b255;--wood:#7a4a30;
 --sign:'Saira Stencil One','Arial Narrow',sans-serif;--body:'Be Vietnam Pro',system-ui,sans-serif;--pen:'Patrick Hand','Comic Sans MS',cursive}
 *{box-sizing:border-box;min-width:0}
-html,body{height:100%}html{background:#071012}body{width:var(--W,100%)}
+html,body{height:100%}html{--safeL:env(safe-area-inset-left,0px);--safeR:env(safe-area-inset-right,0px);--safeB:env(safe-area-inset-bottom,0px);background:#071012}body{width:var(--W,100%)}
 body{margin:0;background:var(--night);color:var(--pale);font:16px/1.55 var(--body);overflow:hidden}
 h1,h2,h3,p,ul,ol,figure{margin:0;padding:0}ul,ol{list-style:none}
 h1,h2,h3{font-family:var(--sign);font-weight:400;line-height:1.08;text-wrap:balance}
