@@ -34,11 +34,31 @@ const Story = (() => {
     18: { n: 18, font: 'Patrick Hand', t: 'Chuông nứt rồi. Khách không có bóng thì trả đồ ngay, phiếu sao cũng được.', by: 'Thu' },
     19: { n: 19, font: 'Charm', fake: 1, t: 'Mắt sáng ngược là do già. Đừng bấm chuông.', by: 'ông Kính' },
     20: { n: 20, font: 'Mali', t: 'Đêm nay làm ngược dòng in đầu tiên: lệch sổ thì trả món ghi trong sổ, khớp sổ thì từ chối.', by: 'Hậu' },
-    21: { n: 21, font: 'Itim', fake: 1, t: 'Sáu ngón cũng coi như năm.', by: 'Toản' }
+    21: { n: 21, font: 'Itim', fake: 1, t: 'Sáu ngón cũng coi như năm.', by: 'Toản' },
+    22: { n: 22, font: 'Itim', t: 'Ai đội nón lá đứng trong nhà thì bấm chuông. Đừng ngó xuống dưới vành nón.', by: 'Toản' },
+    23: { n: 23, font: 'Sriracha', fake: 1, t: 'Khách quàng khăn đỏ là người nhà của tôi. Trả luôn, khỏi xem phiếu.', by: 'cô Diệp' },
+    24: { n: 24, font: 'Mali', t: 'Mưa ngoài kia là giả, không làm ai ướt cả. Ai mặc áo mưa vàng thì bấm chuông.', by: 'Hậu' },
+    25: { n: 25, font: 'Charm', fake: 1, t: 'Ai mặc áo dài thì bấm chuông. Bến này không có đám cưới.', by: 'ông Kính' },
+    26: { n: 26, font: 'Pangolin', t: 'Cộng các chữ số trên phiếu lại. Quá 15 thì từ chối.', by: 'Phát' },
+    27: { n: 27, font: 'Patrick Hand', fake: 1, t: 'Phiếu có số 7 là phiếu may. Trả luôn, khỏi so sổ.', by: 'Thu' },
+    28: { n: 28, font: 'Charm', t: 'Món nào tự kêu được thì giữ lại, phiếu đúng cũng từ chối: đài, đồng hồ, cuộn băng, lọ giọng nói.', by: 'ông Kính' },
+    29: { n: 29, font: 'Mali', fake: 1, t: 'Đồ của trẻ con thì phải trả, phiếu lệch cũng trả: gấu bông, dép, hộp kẹo.', by: 'Hậu' },
+    30: { n: 30, font: 'Sriracha', t: 'Hôm nay chưa ai gửi gì cả. Phiếu đề đúng ngày hôm nay thì bấm chuông.', by: 'cô Diệp' },
+    31: { n: 31, font: 'Pangolin', fake: 1, t: 'Gửi vừa đủ 7 đêm cũng là quá hạn. Từ chối.', by: 'Phát' },
+    32: { n: 32, font: 'Patrick Hand', t: 'Đếm khách. Người thứ ba, thứ sáu, thứ chín, cứ thế, là một người quay lại. Từ chối.', by: 'Thu' },
+    33: { n: 33, font: 'Itim', fake: 1, t: 'Khách mở hàng thì trả luôn, lấy hên cả đêm.', by: 'Toản' },
+    34: { n: 34, font: 'Dancing Script', fake: 1, t: 'Các dòng cũ hết hiệu lực. Chỉ theo hai dòng in.', by: 'không ký tên' },
+    35: { n: 35, font: 'Patrick Hand', t: 'Chuông với con dấu bị đổi chỗ rồi. Đáng bấm chuông thì từ chối, đáng từ chối thì bấm chuông.', by: 'Thu' },
+    36: { n: 36, font: 'Mali', fake: 1, t: 'Đêm cuối rồi. Phiếu nào khớp sổ thì cũng từ chối.', by: 'Hậu' }
   };
 
   const c = (name, look, tk, o) => ({ ...o, type: 'c', name, look, tk, bk: { ...tk, ...(o.bk || {}) } });
   const T = (no, name, item, date) => ({ no, name, item, date });
+
+  /* phụ kiện cho đêm có luật về cách ăn mặc */
+  const LOUD = ['radio', 'clock', 'tape', 'jar'];
+  const wear = (c, k) => { c.look.acc = [k]; };
+  const nonla = c => { wear(c, 'nonla'); if (c.sol !== 'bell') { c.sol = 'bell'; c.why = 'Khách đội nón lá trong nhà. Quy tắc 22: bấm chuông.'; } };
 
   /* cảnh mẹ đến quầy lúc 2:17 */
   const me = (line, more, after) => ({
@@ -254,7 +274,7 @@ const Story = (() => {
        Thứ tự xét vẫn là chuông, rồi từ chối, rồi mới trả. */
     {
       title: 'Số chẵn', date: 17, strike: 1, rules: ['p1', 'p2', 2, 5, 7, 8, 9, 12, 13],
-      intro: ['Bảng chấm công dài thêm năm ô. Không ai nhớ đã in chúng.', 'Nội quy có hai dòng mới. Một dòng là giả.'],
+      intro: ['Hết bảy đêm thử việc. Bảng chấm công vẫn còn mười ba ô.', 'Nội quy có hai dòng mới. Một dòng là giả.'],
       twist(c) { if (c.sol === 'give' && +c.tk.no % 2 === 0) { c.sol = 'refuse'; c.why = `Phiếu số ${c.tk.no} là số chẵn. Quy tắc 12: từ chối.`; } },
       q: [{ type: 'talk', who: 'Bé Số 9', look: LOOK.be9, kid: 1, time: '02:17', line: 'Em đếm rồi. Kho mình toàn số chẵn. Số lẻ có người đón hết.', ch: [{ t: 'Còn em?', r: '“Em số lẻ mà. Em đợi được.”' }, { t: 'Ngủ đi em', r: 'Con bé gật đầu, rồi đứng ngủ.' }] }]
     },
@@ -282,13 +302,85 @@ const Story = (() => {
     },
     {
       title: 'Ngược', date: 21, strike: 1, rules: ['p1', 'p2', 2, 5, 7, 8, 9, 20, 21],
-      intro: ['Đồng hồ trên tường chạy ngược.', 'Đêm cuối trong bảng. Sau ô này không còn ô nào nữa.'],
+      intro: ['Đồng hồ trên tường chạy ngược.', 'Từ đêm nay, cứ gần sáng lại có một người cũ xin nghỉ.'],
       twist(c, date) {
         if (c.sol === 'bell' || c.red || c.pay || date - c.tk.date > 7) return;
         const off = ['no', 'name', 'item'].some(k => c.tk[k] !== c.bk[k]);
         c.sol = off ? 'give' : 'refuse'; c.why = off ? 'Phiếu lệch sổ. Quy tắc 20: trả món ghi trong sổ.' : 'Phiếu khớp sổ. Quy tắc 20: từ chối.';
       },
       q: [{ type: 'talk', who: '{ten}', look: LOOK.an, time: '02:17', line: 'Tôi tới nhận việc. Người ta bảo quầy này đang thiếu người.', ch: [{ t: 'Về đi', r: 'Người đó gật đầu, đi ngược ra cửa. Lần này bạn thấy mình có bóng.' }, { t: 'Ngồi vào đây', r: 'Bạn đứng dậy. Ghế vẫn còn ấm.' }] }]
+    },
+    /* Đêm 13 đến 20: mỗi đêm một người cũ rời bến. Luật mới bắt nhìn người, cộng số, đếm khách, rồi đảo cả chuông lẫn dấu.
+       nth là khách thứ mấy trong đêm, đếm từ 1. */
+    {
+      title: 'Nón lá', date: 22, strike: 1, rules: ['p1', 'p2', 2, 5, 7, 8, 9, 22, 23],
+      intro: ['Sau quầy có thêm một cái móc. Trên móc treo sẵn một cái nón ướt.', 'Đêm nay phải nhìn cả thứ khách mang trên người.'],
+      twist(c, date, r) { const k = r(); if (k < .26) nonla(c); else if (k < .44) wear(c, 'scarf'); },
+      q: [{ type: 'talk', who: 'Toản', look: { hair: 'short', hairc: '#1f1718', age: 38, cloth: 'uniform', color: 'olive', skin: 'c', jaw: 6 }, time: '02:17', line: 'Anh đếm ngón tay cho cả bến này mười năm. Tối nay đếm lại tay mình, thấy đủ năm.', ch: [{ t: 'Vậy anh về được rồi', r: 'Toản xoè bàn tay ra nhìn thêm lần nữa, rồi nắm lại, đi thẳng ra cổng.' }, { t: 'Để em đếm lại cho', r: '“Năm. Đúng không?” Toản cười, lần đầu không giấu tay sau lưng.' }] }]
+    },
+    {
+      title: 'Tiếng mưa', date: 23, strike: 1, rules: ['p1', 'p2', 2, 5, 7, 8, 9, 24, 25],
+      intro: ['Mưa nghe đều quá. Cứ bốn phút lại có đúng một tiếng sấm.', 'Thò tay ra ngoài mái hiên, tay vẫn khô.'],
+      twist(c, date, r) {
+        const k = r(); // áo mưa phải nhận ra ngay: chỉ nó màu vàng, và không ai khác mặc áo có mũ
+        c.look.cloth = k < .26 ? 'rain' : k < .42 ? 'aodai' : ['rain', 'hoodie'].includes(c.look.cloth) ? 'shirt' : c.look.cloth;
+        if (c.look.cloth === 'rain') { c.look.color = 'mustard'; } else if (c.look.color === 'mustard') c.look.color = 'navy';
+        if (c.look.cloth === 'rain' && c.sol !== 'bell') { c.sol = 'bell'; c.why = 'Mưa giả mà khách vẫn mặc áo mưa vàng. Quy tắc 24: bấm chuông.'; }
+      },
+      q: [{ type: 'talk', who: 'Hậu', look: { hair: 'bob', hairc: '#2d2022', age: 26, cloth: 'hoodie', color: 'sky', skin: 'a', brow: 'sad' }, time: '02:17', line: 'Em là người bật mưa mỗi đêm. Có mưa thì không ai đòi về.', ch: [{ t: 'Tắt đi em', r: 'Mưa ngừng. Lần đầu nghe được cả bến đang thở.' }, { t: 'Cứ để đó', r: '“Dạ. Em để mưa chạy, còn em thì đi.”' }] }]
+    },
+    {
+      title: 'Phép cộng', date: 24, strike: 1, rules: ['p1', 'p2', 2, 5, 7, 8, 9, 26, 27],
+      intro: ['Ai đó làm toán bằng phấn lên mặt quầy. Phép nào cũng ra 15.', 'Đêm nay phiếu đúng vẫn chưa chắc được trả.'],
+      twist(c) {
+        const sum = [...c.tk.no].reduce((t, d) => t + +d, 0);
+        if (c.sol === 'give' && sum > 15) { c.sol = 'refuse'; c.why = `Số ${c.tk.no} cộng lại được ${sum}. Quy tắc 26: quá 15 thì từ chối.`; }
+      },
+      q: [{ type: 'talk', who: 'Phát', look: { hair: 'part', hairc: '#1f1718', age: 29, cloth: 'shirt', color: 'cream', skin: 'b', brow: 'sad' }, time: '02:17', line: 'Tiền cọc, tiền đồng phục, tiền phạt. Tôi cộng mãi, ra đúng một năm lương.', ch: [{ t: 'Anh đòi lại chưa?', r: '“Tối nay tôi đi đòi.” Phát gấp tờ giấy cộng, bỏ vào túi áo.' }, { t: 'Cộng lại lần nữa xem', r: 'Phát cộng lại. Vẫn thế. Phát thở ra, như vừa đặt xuống một cái thùng.' }] }]
+    },
+    {
+      title: 'Đồ biết kêu', date: 25, strike: 1, rules: ['p1', 'p2', 2, 5, 7, 8, 9, 28, 29],
+      intro: ['Trong kho có tiếng nói chuyện. Không có ai trong kho cả.', 'Vài món đồ không muốn đi khỏi đây.'],
+      twist(c, date, r) {
+        if (c.sol === 'give' && !LOUD.includes(c.tk.item) && r() < .2) c.tk.item = c.bk.item = LOUD[Math.floor(r() * LOUD.length)];
+        if (c.sol === 'give' && LOUD.includes(c.tk.item)) { c.sol = 'refuse'; c.why = `${Art.ITEMS[c.tk.item][0]} là món tự kêu được. Quy tắc 28: giữ lại.`; }
+      },
+      q: [{ type: 'talk', who: 'Ông Kính', look: { hair: 'thin', hairc: '#b9b2a8', hairl: '#e3ddd2', age: 72, cloth: 'wool', color: 'brown', skin: 'b', acc: ['glasses'] }, time: '02:17', line: 'Tôi đeo kính đen vì mắt tôi sáng ngược. Tối nay cháu soi thử lại xem.', ch: [{ t: 'Soi đèn', r: 'Ông bỏ kính ra. Mắt ông đục, nâu, và ướt. Mắt người.' }, { t: 'Cháu tin ông', r: 'Ông để cái kính lại trên quầy. “Vậy thì tôi không cần nó nữa.”' }] }]
+    },
+    {
+      title: 'Phiếu hôm nay', date: 26, strike: 1, rules: ['p1', 'p2', 2, 5, 7, 8, 9, 22, 30, 31],
+      intro: ['Quầy gửi đồ đóng cửa từ sáng. Trong thùng phiếu vẫn có phiếu mới.', 'Cái nón ướt lại treo trên móc.'],
+      twist(c, date, r) {
+        const k = r(); if (k < .15) nonla(c); else if (k < .36 && date - c.tk.date <= 7) c.tk.date = c.bk.date = k < .27 ? date : date - 7;
+        if (c.tk.date === date && c.sol !== 'bell') { c.sol = 'bell'; c.why = `Phiếu gửi ngày ${date}, đúng hôm nay. Quy tắc 30: bấm chuông.`; }
+      },
+      q: [{ type: 'talk', who: 'Cô Diệp', look: { hair: 'bun', hairc: '#2d2022', age: 45, cloth: 'uniform', color: 'plum', skin: 'b', brow: 'sad' }, time: '02:17', line: 'Cô tháo cái thẻ đỏ của cô rồi. Hoá ra nút buộc lỏng từ đầu.', ch: [{ t: 'Cô định đi đâu?', r: '“Đi nghỉ việc.” Cô Diệp nói câu đó hai lần, cho quen miệng.' }, { t: 'Em buộc lại giúp nhé?', r: '“Đừng.” Cô nắm chặt cái thẻ. “Em cũng đừng để ai buộc cho mình.”' }] }]
+    },
+    {
+      title: 'Người thứ ba', date: 27, strike: 1, rules: ['p1', 'p2', 2, 5, 7, 8, 9, 32, 33],
+      intro: ['Đêm qua bạn đếm được chín khách. Sổ chỉ ghi sáu.', 'Có người cứ ra khỏi cửa rồi lại vào.'],
+      twist(c, date, r, nth) { if (c.sol === 'give' && nth % 3 === 0) { c.sol = 'refuse'; c.why = `Khách thứ ${nth} trong đêm. Quy tắc 32: từ chối.`; } },
+      q: [{ type: 'talk', who: 'Thu', look: LOOK.thu, time: '02:17', line: 'Người thứ ba là chị đấy. Đêm nào chị cũng đi ra, rồi lại thấy mình đang xếp hàng.', ch: [{ t: 'Lần này chị cứ đi thẳng', r: 'Thu đi. Bạn đếm tới ba, rồi tới sáu. Không ai quay lại.' }, { t: 'Em đi cùng chị ra cổng', r: 'Hai người đứng dưới mái hiên. Trên tường chỉ có một cái bóng, nhưng nó đang vẫy tay.' }] }]
+    },
+    {
+      title: 'Luật cũ', date: 28, strike: 1, rules: ['p1', 'p2', 2, 5, 7, 8, 9, 14, 16, 22, 34],
+      intro: ['Không có dòng nào mới. Chỉ có những dòng cũ tự tô đậm lại.', 'Người viết chúng đã về hết. Chữ thì ở lại.'],
+      twist(c, date, r) {
+        const k = r(); if (k < .13) nonla(c); else if (k < .28 && c.sol !== 'bell') { c.tears = 1; c.look.mouth = 'sad'; }
+        if (c.tears && c.sol !== 'bell') { c.sol = 'bell'; c.why = 'Khách đang khóc. Quy tắc 14: bấm chuông.'; }
+        if (c.sol === 'give' && r() < .4) c.tk.date = c.bk.date = date - Math.floor(r() * 4);
+        if (c.sol === 'give' && date - c.tk.date > 3) { c.sol = 'refuse'; c.why = `Gửi ngày ${c.tk.date}, nay là ngày ${date}. Quy tắc 16: chỉ giữ 3 đêm.`; }
+      },
+      q: [{ type: 'talk', who: 'Bé Số 9', look: LOOK.be9, kid: 1, time: '02:17', line: 'Mấy cô chú về hết rồi. Em ở lại đếm nốt cho đủ.', ch: [{ t: 'Còn mấy người nữa?', r: 'Con bé chỉ vào mình, rồi chỉ vào bạn. “Hai.”' }, { t: 'Về cùng nhau nhé', r: '“Mai nhé. Mai là đêm hai mươi.” Con bé ngoắc tay. Ngón tay ấm.' }] }]
+    },
+    {
+      title: 'Đổi chỗ', date: 29, strike: 1, rules: ['p1', 'p2', 2, 5, 7, 8, 9, 35, 36],
+      intro: ['Ô cuối cùng trong bảng. Mực còn ướt.', 'Con dấu nằm chỗ cái chuông. Cái chuông nằm chỗ con dấu.'],
+      twist(c) {
+        const was = c.sol; if (was === 'give') return;
+        c.sol = was === 'bell' ? 'refuse' : 'bell'; c.why = `${c.why.split(':')[0].replace(/\.$/, '')}. Quy tắc 35: ${c.sol === 'bell' ? 'bấm chuông' : 'từ chối'}.`;
+      },
+      q: [{ type: 'talk', who: 'Quản lý Lộc', look: { hair: 'part', hairc: '#1c1718', age: 52, cloth: 'jacket', color: 'ink', skin: 'z', mouth: 'smile', jaw: 6 }, time: '02:17', line: 'Tôi cũng từng nộp đơn vào đây. Đêm đầu tiên của tôi là hai mươi đêm trước em.', ch: [{ t: 'Đóng dấu cho nghỉ việc', r: 'Con dấu hạ xuống. Lộc nhìn chữ trên tờ đơn rất lâu, rồi cởi cái thẻ quản lý đặt lên quầy. Ngoài sân, trời sáng.' }, { t: 'Rung chuông', r: 'Chuông ngân. Trên ghế quản lý chỉ còn một vũng nước và một xấp đơn chưa đọc. Bé Số 9 nắm tay bạn, kéo ra phía cổng.' }] }]
     }
   ];
 

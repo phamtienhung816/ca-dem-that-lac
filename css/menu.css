@@ -31,6 +31,7 @@
 .hub nav button:last-child{border:0}.hub nav button:hover:enabled,.hub nav button:focus-visible{padding-left:10px;color:var(--gold)}
 .hub nav span{font:600 13px var(--body);color:var(--dim)}
 .days{grid-area:days;display:grid;grid-template-columns:repeat(var(--n),minmax(0,1fr));gap:clamp(4px,.7vw,10px)}
+.hub .days{grid-template-columns:none;grid-auto-flow:column;grid-auto-columns:minmax(48px,1fr);overflow-x:auto;scrollbar-width:none;touch-action:pan-x}.hub .days::-webkit-scrollbar{display:none}
 .days button{position:relative;height:clamp(50px,9vh,76px);padding:6px 10px;display:flex;align-items:flex-start;border:1px solid #e9dfc733;border-top:3px solid #e9dfc75c;background:#060d0dbf}
 .days b{font:700 clamp(17px,2.8vh,24px)/1 var(--sign)}
 .days i{position:absolute;right:8px;bottom:5px;font:700 clamp(20px,3.6vh,30px)/1 var(--sign);color:var(--gold);transform:rotate(-9deg)}
