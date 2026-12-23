@@ -5,11 +5,12 @@
 <title>Ca đêm thất lạc</title>
 <meta name="claude:search" content="Game kinh dị quy tắc tiếng Việt: người chơi trực đêm ở quầy thất lạc bến xe, đối chiếu phiếu với sổ, soi đèn tìm ma quỷ giả làm khách, có cảnh giật mình, gạch quy tắc giả. Chơi một mình hoặc hai người: người ngoài quầy, người trong kho xem camera, nói chuyện qua bộ đàm và cùng làm việc trong quầy. Có 7 đêm cốt truyện, 4 kết thúc, ca vô tận, bảng xếp hạng và cẩm nang tránh bẫy việc làm. Trang bìa là cửa cuốn đỏ trong đêm, menu ở giữa. Phong cách tranh minh hoạ tường vôi xanh, đèn tuýp, mưa đêm. Tên cũ: Quầy thất lạc. Gần với Papers Please và That's Not My Neighbor.">
 <meta name="viewport" content="width=device-width, initial-scale=1">
-<link rel="stylesheet" href="css/fonts.css?v=9">
+<link rel="stylesheet" href="css/fonts.css?v=10">
 <link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Be+Vietnam+Pro:wght@400;600;700&family=Saira+Stencil+One&family=Patrick+Hand&family=Mali:wght@500&family=Itim&family=Sriracha&family=Charm:wght@700&family=Dancing+Script:wght@600&family=Pangolin&display=swap">
-<link rel="stylesheet" href="css/style.css?v=9">
-<link rel="stylesheet" href="css/shift.css?v=9">
-<link rel="stylesheet" href="css/night.css?v=9">
+<link rel="stylesheet" href="css/style.css?v=10">
+<link rel="stylesheet" href="css/shift.css?v=10">
+<link rel="stylesheet" href="css/night.css?v=10">
+<link rel="stylesheet" href="css/desk.css?v=10">
 </head>
 <body>
 <canvas id="world" hidden aria-hidden="true"></canvas>
@@ -47,6 +48,8 @@
     </header>
     <div id="side">
       <aside id="rulesPane" class="sheet" aria-label="Nội quy"></aside>
+      <svg id="clip" viewBox="0 0 180 62" aria-hidden="true"><defs><linearGradient id="clipG" x2="0" y2="1"><stop stop-color="#c3c4b8"/><stop offset=".35" stop-color="#84887f"/><stop offset=".55" stop-color="#a9aca1"/><stop offset="1" stop-color="#4a4d48"/></linearGradient></defs><path d="M58 30V16Q58 3 71 3h38q13 0 13 13v14Z" fill="none" stroke="#5c5f59" stroke-width="7"/><path d="M8 26h164l6 26q1 6-5 6H7q-6 0-5-6Z" fill="url(#clipG)" stroke="#2a2c29" stroke-width="1.500"/><path d="M12 31h156" stroke="#e6e7dc" stroke-opacity=".6"/><circle cx="34" cy="43" r="4.500" fill="#3a3c38"/><circle cx="146" cy="43" r="4.500" fill="#3a3c38"/><path d="M98 38l14 3-9 5 20 4" fill="none" stroke="#7a3f22" stroke-opacity=".55" stroke-width="3"/></svg>
+      <button id="rulesX">Đóng</button>
       <section id="radio" aria-label="Bộ đàm" hidden>
         <header><b id="rT"></b><button id="rKnock">Gõ tường</button><button id="rGive">Đưa pin</button></header>
         <ol id="rLog" aria-live="polite"></ol>
@@ -63,27 +66,42 @@
       <div id="docs"></div>
       <div id="acts"></div>
     </div>
+    <div id="spots"></div>
+    <div id="dot" aria-hidden="true"></div>
+    <p id="hint" role="status"></p>
+    <div id="pad">
+      <button data-go="f" aria-label="Tiến"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M5 15l7-7 7 7"/></svg></button>
+      <button data-go="b" aria-label="Lùi"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M5 9l7 7 7-7"/></svg></button>
+      <button data-go="l" aria-label="Quay trái"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M8 5 4 9l4 4M4 9h9a6 6 0 0 1 6 6v4"/></svg></button>
+      <button data-go="r" aria-label="Quay phải"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M16 5l4 4-4 4M20 9h-9a6 6 0 0 0-6 6v4"/></svg></button>
+      <button id="bWalk">Vào kho</button>
+      <button id="bDrop" hidden>Đặt xuống</button>
+    </div>
+    <button id="bRadio" aria-label="Bộ đàm" title="Bộ đàm" hidden><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M8 7V2M7 7h10v14H7ZM10 11h4M10 14h4"/></svg></button>
   </section>
 
   <section id="s-result" class="screen" hidden></section>
 </main>
 <div id="jump" hidden aria-hidden="true"><img alt=""></div>
 <dialog id="dlg" aria-labelledby="dlgT"><div class="dhead"><h2 id="dlgT"></h2><button class="ico" id="dlgX">Đóng</button></div><div id="dlgB"></div></dialog>
-<script src="js/art.js?v=9"></script>
-<script src="js/ghost.js?v=9"></script>
-<script src="js/story.js?v=9"></script>
-<script src="js/audio.js?v=9"></script>
-<script src="js/config.js?v=9"></script>
-<script src="js/store.js?v=9"></script>
-<script src="js/duo.js?v=9"></script>
-<script src="js/tasks.js?v=9"></script>
-<script src="js/guide.js?v=9"></script>
-<script src="js/shift.js?v=9"></script>
+<script src="js/art.js?v=10"></script>
+<script src="js/ghost.js?v=10"></script>
+<script src="js/story.js?v=10"></script>
+<script src="js/audio.js?v=10"></script>
+<script src="js/config.js?v=10"></script>
+<script src="js/store.js?v=10"></script>
+<script src="js/duo.js?v=10"></script>
+<script src="js/tasks.js?v=10"></script>
+<script src="js/guide.js?v=10"></script>
+<script src="js/shift.js?v=10"></script>
 <script src="js/vendor/three.js"></script>
-<script src="js/people3d.js?v=9"></script>
-<script src="js/props3d.js?v=9"></script>
-<script src="js/station3d.js?v=9"></script>
-<script src="js/world.js?v=9"></script>
-<script src="js/game.js?v=9"></script>
+<script src="js/people3d.js?v=10"></script>
+<script src="js/props3d.js?v=10"></script>
+<script src="js/station3d.js?v=10"></script>
+<script src="js/items3d.js?v=10"></script>
+<script src="js/room3d.js?v=10"></script>
+<script src="js/counter3d.js?v=10"></script>
+<script src="js/world.js?v=10"></script>
+<script src="js/game.js?v=10"></script>
 </body>
 </html>

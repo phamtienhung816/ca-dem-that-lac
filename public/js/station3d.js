@@ -41,6 +41,28 @@ window.Station3D = (() => {
       }
     });
   }
+  // Gộp nhiều khối thành một lưới, màu ghi vào đỉnh. parts: [{geo,matrix,color}]
+  function merge(parts) {
+    let n=0,o=0;
+    for(const {geo} of parts)n+=(geo.index||geo.attributes.position).count;
+    const pos=new Float32Array(n*3),nor=new Float32Array(n*3),col=new Float32Array(n*3);
+    const v=new T.Vector3(),turn=new T.Matrix3(),tint=new T.Color();
+    for(const {geo,matrix,color} of parts) {
+      const {position,normal}=geo.attributes,count=(geo.index||position).count,flip=matrix.determinant()<0;
+      turn.getNormalMatrix(matrix);tint.set(color);
+      for(let i=0;i<count;i++,o+=3) {
+        const j=flip?i-i%3+2-i%3:i,k=geo.index?geo.index.getX(j):j;
+        v.fromBufferAttribute(position,k).applyMatrix4(matrix).toArray(pos,o);
+        v.fromBufferAttribute(normal,k).applyMatrix3(turn).normalize().toArray(nor,o);
+        tint.toArray(col,o);
+      }
+    }
+    const g=new T.BufferGeometry();
+    g.setAttribute('position',new T.BufferAttribute(pos,3));
+    g.setAttribute('normal',new T.BufferAttribute(nor,3));
+    g.setAttribute('color',new T.BufferAttribute(col,3));
+    return g;
+  }
   function build(scene) {
     const base=new T.Group(), street=new T.Group(), boxes=new Map(), materials=new Map();
     scene.add(base,street);
@@ -79,7 +101,7 @@ window.Station3D = (() => {
     const floorMat=new T.MeshPhongMaterial({map:floor,specular:0x688e86,shininess:18});
     const ground=card(0,0,0,24,24,floorMat,0,base);ground.rotation.x=-pi/2;
     scene.background=new T.Color(0x09191e);scene.fog=new T.FogExp2(0x0b2023,.087);
-    scene.add(new T.HemisphereLight(0xc0e4ef,0x624432,.68));
+    const hemi=new T.HemisphereLight(0xc0e4ef,0x624432,.68);scene.add(hemi);
     box(0,3.74,1,17,.14,9,iron);
     for(let x=-7;x<=7;x+=2)box(x,3.6,0,.13,.25,9,dark);
     // Fenêtre du guichet
@@ -111,12 +133,14 @@ window.Station3D = (() => {
       for(const dx of [-.54,.54])box(x+dx,1.36,4.13,.04,2.72,.065,iron);
       for(let j=0;j<6;j++){
         const y=.17+j*.48;box(x,y,4.43,1.12,.052,.68,wood);
+        // 18 ô giữa kệ dành cho đồ thất lạc, hộp ở đó chỉ hiện ở trang bìa.
+        const on=i>0&&i<4&&(j===2||j===3)?street:base;
         for(let k=-1;k<=1;k++) {
           if(Math.random()<.15)continue;
           const cx=x+k*.344,h=.13+Math.random()*.26;
-          box(cx,y+.03+h/2,4.42,.32,h,.50,[0x564433,0x8b704f,0x39453c,0x93694d,0x674737][(i+j+k+1)%5]);
-          box(cx,y+.03+h/2,4.165,.026,h,.009,0xbaa88b);
-          box(cx+.078,y+.03+h/2,4.16,.094,.046,.01,j===1&&k===0?0xac3c2c:0xefe5bc);
+          box(cx,y+.03+h/2,4.42,.32,h,.50,[0x564433,0x8b704f,0x39453c,0x93694d,0x674737][(i+j+k+1)%5],on);
+          box(cx,y+.03+h/2,4.165,.026,h,.009,0xbaa88b,on);
+          box(cx+.078,y+.03+h/2,4.16,.094,.046,.01,j===1&&k===0?0xac3c2c:0xefe5bc,on);
         }
       }
     }
@@ -223,10 +247,21 @@ window.Station3D = (() => {
       renderer.setRenderTarget(mirror);renderer.render(scene,reflectedCamera);renderer.setRenderTarget(null);
       ground.visible=pool.visible=drops.visible=true;
     }
+    // Trong ca, đèn dời về đúng chỗ có bóng đèn: đèn bàn bên trái, máng tuýp ngoài sảnh.
+    let title=true;
+    function place(menu) {
+      if(menu){key.position.set(-.64,2.04,.96);warm.position.set(-.97,1.4,.91);rim.position.set(1.3,2,-1);tube.position.set(0,2.69,2.6);tube.color.set(0x87eee2);key.color.set(0xffddb2);rim.color.set(0x85ebee);rim.distance=4;}
+      else {key.position.set(-.46,1.96,1.12);warm.position.set(-.72,1.27,.86);rim.position.set(2.1,2.66,-.8);tube.position.set(0,2.62,2.92);tube.color.set(0xc6e8d8);key.color.set(0xffe2c0);rim.color.set(0xa9dccb);rim.distance=6;}
+    }
     function update(t,dt,menu,calm){
       street.visible=menu;
-      key.intensity=menu?.8:2.5;rim.intensity=menu?1.1:4.5;
-      tube.intensity=4.6+Math.sin(t*8)*.12;
+      const hum=Math.sin(t*8);
+      if(menu) {
+        hemi.intensity=.68;key.intensity=.8;warm.intensity=1.45;rim.intensity=1.1;tube.intensity=4.6+hum*.12;
+      } else {
+        hemi.intensity=.25;key.intensity=3;warm.intensity=1.15;rim.intensity=2.8;tube.intensity=5.2+hum*.12;
+      }
+      if(menu!==title)place(title=menu);
       const on=calm||t%11>0.36||Math.sin(t*45)>0?1:.22;
       litSign.material.color.setScalar(on);overhead.intensity=on*5.2;bloom.material.opacity=on*.57;
       wet.uniforms.clock.value=t;
@@ -235,9 +270,9 @@ window.Station3D = (() => {
         let y=rain[i+1]-dt*(3.3+i%11*.19);if(y<0)y+=4;rain[i+1]=y;rain[i+4]=y-.17;
       }
       g.attributes.position.needsUpdate=true;
-      drops.position.z=menu?0:-1.1;
+      drops.position.z=menu?0:-2.7; // trong ca: chỉ rơi ngoài hiên
     }
-    return {update,reflect,warm,street,card,halo};
+    return {update,reflect,warm,street,card,halo,maps:{wall,wood,floor,rust:red,glow},lights:{hemi,tube,warm,key,rim}};
   }
-  return {build,canvas};
+  return {build,canvas,merge};
 })();

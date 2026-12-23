@@ -49,12 +49,27 @@ const int = (v, max) => Math.max(0, Math.min(max, Math.floor(Number(v)) || 0));
 const rooms = new Map(), ABC = 'ABCDEFGHJKMNPQRSTUVWXYZ23456789';
 const pack = s => { const t = JSON.stringify(s ?? null); if (!s || typeof s !== 'object' || Array.isArray(s) || t.length > 6000) throw new Bad(400, 'Dữ liệu phòng không hợp lệ.'); return t; };
 const tell = (r, n) => { const b = r.seats[1 - n]; r.seats[n]?.res?.write(`data: {"on":${!!b?.res},"state":${b?.state || 'null'}}\n\n`); };
-function seat(b) {
+function find(b) {
   const r = rooms.get(String(b.code || '').toUpperCase()); if (!r) throw new Bad(404, 'Phòng này không còn mở.');
   const n = r.seats.findIndex(s => s && s.key === b.key); if (n < 0) throw new Bad(403, 'Bạn không còn ghế trong phòng này.');
-  r.at = Date.now(); return [r, n];
+  return [r, n];
 }
+function seat(b) { const s = find(b); s[0].at = Date.now(); return s; }
 const sit = b => ({ key: crypto.randomBytes(16).toString('hex'), state: pack(b.state), res: null, gone: Date.now(), seen: Date.now() });
+// Vị trí trong quầy: chỉ giữ bản mới nhất trong bộ nhớ, chuyển tối đa 5 lần mỗi giây, bản cuối luôn tới. Không tính là dấu hiệu còn sống.
+const lim = (v, lo, hi) => Math.round(Math.max(lo, Math.min(hi, v)) * 100) / 100;
+function spot(p) {
+  if (!p || ![p.x, p.z, p.a].every(Number.isFinite)) throw new Bad(400, 'Vị trí không hợp lệ.'); const [n, k] = Array.isArray(p.e) ? p.e : [];
+  return JSON.stringify({
+    x: lim(p.x, -1.6, 1.6), z: lim(p.z, 1.2, 3.7), a: lim(p.a, -3.14, 3.14), h: typeof p.h === 'string' && /^[\w-]{1,24}$/.test(p.h) ? p.h : '',
+    e: [Number.isFinite(n) ? Math.floor(Math.max(0, Math.min(1e9, n))) : 0, typeof k === 'string' && /^[a-z]{2,10}$/.test(k) ? k : ''], m: p.m ? 1 : 0
+  });
+}
+const point = (r, n) => { const p = r.seats[1 - n]?.pose; if (p) r.seats[n]?.res?.write(`event: pose\ndata: ${p}\n\n`); };
+function move(r, n, p) {
+  const s = r.seats[n], now = Date.now(); if (now - (s.from || 0) >= 1000) { s.from = now; s.count = 0; } if (++s.count > 12) throw new Bad(429, 'Gửi quá nhanh.');
+  s.pose = spot(p); s.plan ||= setTimeout(() => { s.plan = null; s.last = Date.now(); if (r.seats[n] === s) point(r, 1 - n); }, Math.max(0, 200 - now + (s.last || 0)));
+}
 // Cứ 6 giây hỏi thăm một lần, máy nào im quá 20 giây (mất sóng, khoá màn hình) thì coi như rớt.
 setInterval(() => {
   const n = Date.now();
@@ -66,7 +81,7 @@ setInterval(() => {
 function events(req, res, url) {
   const [r, n] = seat({ code: url.searchParams.get('code'), key: url.searchParams.get('key') }), s = r.seats[n];
   res.writeHead(200, { 'Content-Type': 'text/event-stream; charset=utf-8', 'Cache-Control': 'no-store', 'X-Accel-Buffering': 'no' }); res.write('retry: 1500\n\n');
-  s.res?.end(); s.res = res; s.seen = Date.now(); tell(r, n); tell(r, 1 - n);
+  s.res?.end(); s.res = res; s.seen = Date.now(); tell(r, n); point(r, n); tell(r, 1 - n);
   res.on('close', () => { if (s.res !== res) return; s.res = null; s.gone = Date.now(); r.at = Date.now(); tell(r, 1 - n); });
 }
 
@@ -83,6 +98,7 @@ const routes = {
   },
   'POST duo/ping'(b) { const [r, n] = seat(b); r.seats[n].seen = Date.now(); return {}; },
   'POST duo/state'(b) { const [r, n] = seat(b); r.seats[n].state = pack(b.state); r.seats[n].seen = Date.now(); tell(r, 1 - n); return {}; },
+  'POST duo/pose'(b) { const [r, n] = find(b); move(r, n, b.pose); return {}; },
   'POST duo/leave'(b) { const [r, n] = seat(b), s = r.seats[n]; r.seats[n] = null; s.res?.end(); if (n === 0 || !r.seats[0]) { r.seats[1]?.res?.end(); rooms.delete(String(b.code).toUpperCase()); } else tell(r, 1 - n); return {}; },
   'GET me': (_, u) => ({ user: u, save: u && readSave(u.id) }),
   async 'POST register'(b, _, res) {
@@ -125,7 +141,7 @@ const routes = {
     return {};
   }
 };
-const FREE = new Set(['GET me', 'POST register', 'POST login', 'GET top', 'GET notes', 'POST logout', 'POST duo/open', 'POST duo/join', 'POST duo/state', 'POST duo/ping', 'POST duo/leave']);
+const FREE = new Set(['GET me', 'POST register', 'POST login', 'GET top', 'GET notes', 'POST logout', 'POST duo/open', 'POST duo/join', 'POST duo/state', 'POST duo/ping', 'POST duo/pose', 'POST duo/leave']);
 const TYPE = { '.html': 'text/html; charset=utf-8', '.js': 'text/javascript; charset=utf-8', '.css': 'text/css; charset=utf-8', '.svg': 'image/svg+xml', '.png': 'image/png', '.woff2': 'font/woff2' };
 
 function body(req) {

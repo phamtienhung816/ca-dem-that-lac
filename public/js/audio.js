@@ -82,10 +82,27 @@ const Sound = (() => {
   const set2 = () => { if (mus) slide(mus.gain, !music || document.hidden ? 0 : scene === 'title' ? 1.35 : 1.1, document.hidden ? .1 : .5); if (amb) slide(amb.gain, document.hidden ? 0 : scene === 'shift' ? 1 : .45, .3); };
   document.addEventListener('visibilitychange', set2);
 
+  // tiếng gầm: ba dây thanh lệch nhau bị ngắt quãng theo nhịp cổ họng, qua hai khoang miệng đang há dần, kèm hơi ướt
+  function growl(d = 1.9, v = 1) {
+    const t = ac.currentTime + .01, throat = ac.createGain(), rasp = ac.createOscillator(), depth = ac.createGain(), all = ac.createGain();
+    rasp.type = 'triangle'; rasp.frequency.setValueAtTime(31, t); rasp.frequency.linearRampToValueAtTime(19, t + d); throat.gain.value = .5; depth.gain.value = .5; rasp.connect(depth).connect(throat.gain); rasp.start(t); rasp.stop(t + d);
+    [[58, 74, 41], [61.5, 79, 43], [116, 151, 80]].forEach(([a, b, c], i) => { const o = ac.createOscillator(), g = ac.createGain(); o.type = 'sawtooth'; o.frequency.setValueAtTime(a, t); o.frequency.linearRampToValueAtTime(b, t + d * .35); o.frequency.exponentialRampToValueAtTime(c, t + d); g.gain.value = i > 1 ? .3 : .5; o.connect(g).connect(throat); o.start(t); o.stop(t + d); });
+    const n = ac.createBufferSource(), wet = ac.createGain(); n.buffer = noiseBuf; n.loop = true; wet.gain.value = .5; n.connect(wet).connect(throat); n.start(t, Math.random()); n.stop(t + d);
+    [[210, 520, 5, 1.5], [820, 1500, 6, .8], [90, 70, 1, 1.1]].forEach(([a, b, q, k]) => { const f = ac.createBiquadFilter(), g = ac.createGain(); f.type = 'bandpass'; f.Q.value = q; f.frequency.setValueAtTime(a, t); f.frequency.linearRampToValueAtTime(b, t + d * .4); f.frequency.linearRampToValueAtTime(a, t + d); g.gain.value = k; throat.connect(f).connect(g).connect(all); });
+    all.gain.setValueAtTime(0, t); all.gain.linearRampToValueAtTime(v, t + .16); all.gain.setValueAtTime(v, t + d * .55); all.gain.linearRampToValueAtTime(0, t + d); all.connect(fxb);
+  }
   const FX = {
     hover: () => { tone(1240, .07, .06, 'sine'); hiss(.04, .1, 3400, 'highpass'); },
     pick: () => { hiss(.05, .4, 900); tone(147, 1.1, .2, 'triangle'); tone(155.6, 1.1, .11, 'triangle', .02); tone(55, .7, .4, 'sine', 0, 36); },
     steps: () => { for (let i = 0; i < 4; i++) { hiss(.09, .5 + i * .14, 480, 'lowpass', i * .21); hiss(.035, .22 + i * .06, 2600, 'bandpass', i * .21 + .02); } },
+    // một bước chân trên nền xi măng: gót rồi mũi, mỗi bước hơi khác
+    foot: () => { const k = rnd(.85, 1.15); hiss(.07, .26 * k, 420 * k); hiss(.03, .1 * k, 2300 * k, 'bandpass', .012); tone(78 * k, .07, .13, 'sine', 0, 46); hiss(.05, .09 * k, 900 * k, 'bandpass', .085); },
+    lift: () => { hiss(.17, .2, 1500, 'bandpass'); hiss(.1, .16, 2900, 'bandpass', .07); tone(205, .09, .05, 'triangle', .02, 300); }, // tay ôm, đồ rời mặt gỗ
+    put: () => { hiss(.08, .5, 340); tone(118, .14, .34, 'sine', 0, 62); hiss(.03, .16, 1900, 'bandpass', .01); hiss(.06, .13, 520, 'lowpass', .1); },
+    hatch: () => { for (let i = 0; i < 8; i++) hiss(.075, .1 + i * .018, 760 + i * 95, 'bandpass', i * .042); hiss(.34, .12, 2700, 'bandpass'); hiss(.07, .7, 420, 'lowpass', .36); tone(134, .13, .3, 'triangle', .36, 74); hiss(.03, .22, 2400, 'bandpass', .4); },
+    // bảng lật chữ: loạt lá thép rơi dày rồi thưa dần
+    board: () => { let t = 0; for (let i = 0; i < 26; i++) { const k = rnd(.7, 1.2); hiss(.022, .24 * k, 2100 * k, 'bandpass', t); hiss(.03, .15 * k, 620 * k, 'bandpass', t + .004); t += .019 + i * i * .00013 + rnd(0, .012); } hiss(.05, .3, 900, 'bandpass', t); },
+    growl: () => { growl(); tone(39, 1.7, .5, 'sine', .05, 26); hiss(.8, .12, 520, 'bandpass', 1.2); },
     drag: () => { for (let i = 0; i < 3; i++) { hiss(.38, .5 + i * .1, 620, 'bandpass', i * .42); hiss(.08, .7, 300, 'lowpass', i * .42 + .3); } },
     lamp: () => { hiss(.02, .5, 2600, 'highpass'); tone(2300, .03, .06, 'square'); tone(100, 1.6, .05, 'sawtooth', .04); },
     zoom: () => { tone(420, .5, .05, 'sawtooth', 0, 980); hiss(.5, .14, 2600, 'bandpass'); hiss(.03, .4, 3200, 'highpass', .5); },

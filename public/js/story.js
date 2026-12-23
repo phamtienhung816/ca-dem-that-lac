@@ -1,5 +1,6 @@
 /* Kịch bản. Mỗi khách: phiếu (tk) so với sổ (bk), dị thường, và cách xử lý đúng (sol).
-   sol: give = trả đồ, refuse = từ chối, bell = bấm chuông */
+   sol: give = trả đồ, refuse = từ chối, bell = bấm chuông
+   {ten}, {TEN}: tên trên thẻ của người chơi, named() điền vào. Đặt giữa câu, vì tên có thể viết thường. */
 const Story = (() => {
   const LOOK = {
     me: { hair: 'bun', hairc: '#3a2c2a', hairl: '#7b6a63', age: 54, cloth: 'wool', color: 'mint', skin: 'a', brow: 'sad', mouth: 'sad' },
@@ -40,7 +41,7 @@ const Story = (() => {
   const NIGHTS = [
     {
       title: 'Học việc', date: 10,
-      intro: ['Bạn là An, 22 tuổi. Bốn mươi ba lần nộp đơn, bốn mươi ba lần trượt.', 'Lỡ chuyến xe cuối. Trên cột đèn ở bến có tờ giấy: “Tuyển người trực đêm quầy thất lạc. Thử việc 7 đêm. Không cần kinh nghiệm.”', 'Không ai phỏng vấn. Cửa quầy mở sẵn. Trên bàn có một tờ nội quy, viết bằng nhiều nét chữ khác nhau.'],
+      intro: ['Đơn xin việc của bạn ghi: {ten}, 22 tuổi. Bốn mươi ba lần nộp, bốn mươi ba lần trượt.', 'Lỡ chuyến xe cuối. Trên cột đèn ở bến có tờ giấy: “Tuyển người trực đêm quầy thất lạc. Thử việc 7 đêm. Không cần kinh nghiệm.”', 'Không ai phỏng vấn. Cửa quầy mở sẵn. Trên bàn có một tờ nội quy, viết bằng nhiều nét chữ khác nhau.'],
       sms: { from: 'Mẹ', t: 'Đi làm về chưa con? Mẹ gọi mà không được.', ch: [{ t: 'Con đang tăng ca ở công ty mẹ ạ.', lie: 1, r: 'Ừ, cố lên con. Đừng bỏ bữa nhé.' }, { t: 'Con lỡ xe rồi. Con đang ở bến một mình.', truth: 1, r: 'Con ở bến nào? Con nói lại đi, máy mẹ rè quá.' }, { t: 'Không trả lời', r: 'Mẹ để phần cơm trong tủ nhé.' }] },
       rules: ['p1', 2, 3, 4],
       q: [
@@ -56,7 +57,7 @@ const Story = (() => {
           bk: { no: '0338' }, line: 'Nhanh giúp anh với em ơi. Chùm chìa khoá thôi mà, xem gì kỹ thế.',
           ask: [['Chìa này mở cửa nhà nào ạ?', 'Nhà anh chứ nhà ai. Mà… em có thấy ghi địa chỉ trên đó không?'], ['Anh mất ở đâu?', 'Ở đây. Hoặc ở gần đây. Quan trọng gì đâu em.']],
           sol: 'refuse', why: 'Phiếu ghi số 0388, sổ ghi số 0338.', out: '“À, nhầm,” anh ta cười. “Chìa khoá nhà người khác.”' }),
-        { type: 'phone', who: 'Quản lý Lộc', call: ['An phải không? Tôi là Lộc, quản lý bến. Em làm tốt lắm.', 'Lương à? Mình cứ làm quen việc đã, chuyện đó tính sau em nhé.', 'Nhớ kỹ quy tắc số 4. Chỉ cần nhớ mỗi điều đó thôi.'] },
+        { type: 'phone', who: 'Quản lý Lộc', call: ['Alo, {ten} phải không? Tôi là Lộc, quản lý bến. Em làm tốt lắm.', 'Lương à? Mình cứ làm quen việc đã, chuyện đó tính sau em nhé.', 'Nhớ kỹ quy tắc số 4. Chỉ cần nhớ mỗi điều đó thôi.'] },
         c('Cụ Lý', { hair: 'thin', hairc: '#d5cfc4', age: 78, cloth: 'baba', color: 'brown', skin: 'b' }, T('0409', 'Trần Thị Lý', 'candy', 6), {
           noShadow: 1, line: 'Cho bà xin lại hộp kẹo. Bà hứa mang về cho cháu, mà đi mãi chưa tới nhà.',
           ask: [['Bà đi từ bao giờ?', 'Từ hồi bến này còn lợp ngói.'], ['Bà có lạnh không ạ?', 'Bà có thấy gì đâu cháu.']],
@@ -144,7 +145,7 @@ const Story = (() => {
           line: 'Thư xin nghỉ việc của chị. Viết hai năm rồi, giờ chị mới dám gửi.',
           ask: [['Sao chị đổi ý?', 'Hôm qua chị khóc trong nhà vệ sinh công ty, lần thứ bốn mươi mấy. Chị hết đếm nổi.'], ['Chị có sợ không?', 'Sợ. Nhưng quen sợ rồi thì sợ cái này còn hơn.']],
           sol: 'give', why: 'Phiếu khớp sổ, còn hạn.', out: 'Chị Yến hôn lên phong bì. “Chúc em cũng gửi được bức của mình.”' }),
-        { type: 'phone', who: 'Quản lý Lộc', call: ['An à, em làm tốt quá. Tối nay anh cho em một cơ hội.', 'Em đặt cọc một ký ức thôi, loại nào không dùng tới ấy. Đổi lại anh cho em qua thử việc sớm.', 'Ai vào đây cũng cọc cả. Thủ tục thôi mà.'], ch: [{ t: 'Đồng ý đặt cọc một ký ức', r: '“Tốt lắm.” Có gì đó nhẹ bẫng đi trong đầu bạn. Không có hợp đồng nào được gửi tới.', deposit: 1 }, { t: 'Quầy này không thu cọc. Quy tắc số 8.', r: 'Đầu dây im rất lâu. “…Ai dạy em câu đó?”', pts: 150 }] },
+        { type: 'phone', who: 'Quản lý Lộc', call: ['Lại là anh đây, {ten}. Em làm tốt quá. Tối nay anh cho em một cơ hội.', 'Em đặt cọc một ký ức thôi, loại nào không dùng tới ấy. Đổi lại anh cho em qua thử việc sớm.', 'Ai vào đây cũng cọc cả. Thủ tục thôi mà.'], ch: [{ t: 'Đồng ý đặt cọc một ký ức', r: '“Tốt lắm.” Có gì đó nhẹ bẫng đi trong đầu bạn. Không có hợp đồng nào được gửi tới.', deposit: 1 }, { t: 'Quầy này không thu cọc. Quy tắc số 8.', r: 'Đầu dây im rất lâu. “…Ai dạy em câu đó?”', pts: 150 }] },
         c('Cô Kim', { hair: 'bun', hairc: '#2d2022', age: 46, cloth: 'jacket', color: 'red', skin: 'c', mouth: 'wide' }, T('0472', 'Tạ Kim', 'candy', 12), {
           pay: 1, fingers: 6, line: 'Cô có tiền đây. Cô có nhiều lắm. Cháu cầm đi, cầm nhiều tay cho nhanh.',
           ask: [['Cô lấy kẹo cho ai ạ?', 'Cho mấy đứa trong kho. Chúng nó gầy quá.'], ['Tiền này ở đâu ra?', 'Của những người đặt cọc trước cháu.']],
@@ -203,7 +204,7 @@ const Story = (() => {
           ask: [['Sao anh muốn lấy lại?', 'Vì năm đó đêm nào bố cũng thức đợi cửa. Tôi gửi nhầm luôn cả bố.'], ['Rồi sau anh có việc không?', 'Có chứ. Lần nộp thứ sáu mươi mốt.']],
           sol: 'give', why: 'Phiếu khớp sổ, còn hạn.', out: 'Anh Tín lật cuốn lịch. Trong từng ô gạch chéo có ai đó viết: “Cửa không khoá.”' }),
         c('Người mặc vest', { hair: 'short', cloth: 'jacket', color: 'ink', skin: 'c', mouth: 'wide', jaw: 2 }, T('0499', 'Lộc', 'keys', 15), {
-          glow: 1, noShadow: 1, line: 'Chào An. Tôi ghé xem em làm việc thế nào thôi. Đưa tôi chùm chìa khoá kho nhé.',
+          glow: 1, noShadow: 1, line: 'Chào {ten}. Tôi ghé xem em làm việc thế nào thôi. Đưa tôi chùm chìa khoá kho nhé.',
           ask: [['Anh là quản lý Lộc?', 'Tôi là người ký giấy cho em ở lại.'], ['Hợp đồng của em đâu?', 'Em đang ngồi trong nó đấy.']],
           sol: 'bell', why: 'Không có bóng, mắt sáng ngược. Là ai thì cũng bấm chuông.', out: 'Chuông ngân. Ông ta vẫn cười, nhưng bộ vest rỗng đổ gập xuống ghế.' }),
         c('Chú Hiền', { hair: 'short', hairc: '#3a3330', age: 48, cloth: 'jacket', color: 'brown', skin: 'b', mouth: 'smile' }, T('0497', 'Kiều Văn Hiền', 'jar', 13), {
@@ -214,11 +215,11 @@ const Story = (() => {
           line: 'Em không nhận ra giọng chị à? Chị đến lấy lại tên của mình. Tay chị vẫn nặng như xưa.',
           ask: [['Chị ra ngoài được sao?', 'Có người gạch quy tắc giả thì chị nhớ thêm được một ít. Đủ để viết cái phiếu.'], ['Chị ký thử cho em xem?', '(Chị viết một chữ T. Ngòi bút lún thủng cả giấy.)']],
           sol: 'give', why: 'Phiếu khớp sổ, còn hạn, có bóng, mắt thường, năm ngón.', out: 'Chị Thu đọc to tên mình ba lần. Rồi chị đi ra bằng cửa chính, thứ mà chưa nhân viên nào từng làm được.' }),
-        { type: 'talk', who: 'Ngăn số 0', still: 'you', line: 'Trong sổ có một dòng không số: “Một người. Khoảng 22 tuổi. Áo vàng, ba lô xanh. Tìm thấy lúc 2 giờ 17, đêm mùng 9.” Đêm bạn lỡ xe.', ch: [{ t: 'Mở ngăn số 0', r: 'Trong ngăn có một cái thẻ tên. Trên thẻ ghi: AN. Mặt sau ghi: Chưa có người nhận.', open0: 1 }, { t: 'Đóng sổ lại', r: 'Bạn gập sổ. Dòng chữ vẫn hằn qua bìa: AN. Chưa có người nhận.' }] },
+        { type: 'talk', who: 'Ngăn số 0', still: 'you', line: 'Trong sổ có một dòng không số: “Một người. Khoảng 22 tuổi. Áo vàng, ba lô xanh. Tìm thấy lúc 2 giờ 17, đêm mùng 9.” Đêm bạn lỡ xe.', ch: [{ t: 'Mở ngăn số 0', r: 'Trong ngăn có một cái thẻ tên. Trên thẻ ghi: {TEN}. Mặt sau ghi: Chưa có người nhận.', open0: 1 }, { t: 'Đóng sổ lại', r: 'Bạn gập sổ. Dòng chữ vẫn hằn qua bìa: {TEN}. Chưa có người nhận.' }] },
         { type: 'talk', who: 'Bé Số 9', look: LOOK.be9, kid: 1, line: 'Anh chị thử gọi tên em đi. Gọi đúng là em về được đó.', guess: 1, ch: [{ t: 'Dương', r: 'Con bé lắc đầu. “Cái đó ban ngày mà.”' }, { t: 'Minh Nguyệt', r: 'Số 9 trên thẻ nhoè đi. “Nguyệt! Đúng rồi, em là Minh Nguyệt!” Con bé ghé tai bạn: “Muốn ai cũng được về thì phải đốt tờ giấy đó đi.”', name9: 1, pts: 300 }, { t: 'Sao Mai', r: 'Con bé lắc đầu. “Cái đó đâu có tròn.”' }, { t: 'Vân', r: 'Con bé lắc đầu. “Cái đó che mất tên em thì có.”' }] },
-        c('Khách không tên', { hair: 'bob', cloth: 'rain', color: 'sky', skin: 'a' }, T('0501', 'An', 'you', 9), {
-          fingers: 6, bk: { no: '0000', name: 'An' }, line: 'Tôi đến nhận “một người”. Phiếu đây. Đưa em ấy ra cho tôi.',
-          ask: [['Chị là gì của An?', 'Là người nhận. Em cần được nhận mà, đúng không?'], ['An thích ăn gì?', '…Cơm?']],
+        c('Khách không tên', { hair: 'bob', cloth: 'rain', color: 'sky', skin: 'a' }, T('0501', '{ten}', 'you', 9), {
+          fingers: 6, bk: { no: '0000' }, line: 'Tôi đến nhận “một người”. Phiếu đây. Đưa em ấy ra cho tôi.',
+          ask: [['Chị là gì của {ten}?', 'Là người nhận. Em cần được nhận mà, đúng không?'], ['Thế {ten} thích ăn gì?', '…Cơm?']],
           sol: 'bell', why: 'Sáu ngón tay và phiếu sai số. Dấu hiệu không phải người luôn xét trước: bấm chuông.', out: 'Chuông ngân. Cái áo mưa rỗng rơi xuống, bên trong chỉ có nước.' }),
         { type: 'talk', who: 'Hai giờ mười bảy', still: 'lunch', time: '02:17', line: 'Đêm nay không ai đến. Trên quầy có một cặp lồng cơm còn ấm và một mẩu giấy: “Mai mẹ mang phiếu ra. Con đợi mẹ nhé.”', ch: [{ t: 'Mở cặp lồng ra ăn', r: 'Cơm cháy, đúng loại bạn thích. Bạn nhớ ra tất cả, trong đúng một miếng.', truth: 1 }, { t: 'Cất đi, không dám ăn', r: 'Bạn đặt nó lên kệ. Tay bạn run.' }] }
       ]
@@ -258,6 +259,25 @@ const Story = (() => {
     { t: 'Một người, chưa có ai nhận', from: 'Ngăn số 0', b: ['Trượt nhiều nơi không nói lên giá trị của bạn. Hãy ghi lại từng lần nộp: vị trí, ngày, phản hồi, một điều cần sửa.', 'Nói với một người thân rằng bạn đang tìm việc. Giấu thì mệt hơn, và dễ bị lừa hơn vì không có ai hỏi lại.', 'Nếu nhiều ngày liền mất ngủ, bỏ bữa hoặc thấy tuyệt vọng, hãy tìm gặp bác sĩ hoặc chuyên gia tâm lý.'], say: 'Mẹ ơi, con chưa có việc. Con đang tìm, con kể mẹ nghe chuyện hôm nay nhé.' },
     { t: 'Từ chối cũng là một kỹ năng', from: 'Người đến nhận', b: ['Bạn được phép từ chối một lời mời làm việc, kể cả khi đã thất nghiệp lâu.', 'Đã lỡ chuyển tiền cho nơi lừa đảo: lưu tin nhắn và biên lai, báo ngân hàng, trình báo công an nơi bạn ở.', 'Bị nợ lương hoặc giữ giấy tờ: hỏi công đoàn, hoặc cơ quan quản lý lao động ở địa phương.'], say: 'Em cảm ơn anh/chị đã dành thời gian. Sau khi cân nhắc, em xin phép không nhận vị trí này ạ.' }
   ];
+
+  /* ---------- Tên người chơi ---------- */
+  let name;
+  const slots = []; // [đối tượng, khoá, câu gốc], giữ lại để đổi tên lúc nào cũng được
+  (function scan(o) {
+    for (const k in o) {
+      if (typeof o[k] === 'string') { if (/\{ten\}/i.test(o[k])) slots.push([o, k, o[k]]); }
+      else if (o[k] && typeof o[k] === 'object') scan(o[k]);
+    }
+  })([NIGHTS, RULES, ENDINGS, MEM, BOOK]);
+  // Các câu này được chèn thẳng vào HTML nên tên phải sạch trước.
+  function named(nick) {
+    const text = String(nick ?? '').normalize('NFC').replace(/[<>&"'`]/g, '').replace(/[\s\p{Cc}]+/gu, ' ').trim();
+    name = [...text].slice(0, 16).join('').trim() || 'bạn';
+    const upper = name.toLocaleUpperCase('vi');
+    for (const [o, k, t] of slots) o[k] = t.replace(/\{ten\}|\{TEN\}/g, x => x === '{TEN}' ? upper : name);
+    return name;
+  }
+  named();
 
   /* ---------- Ca vô tận ---------- */
   let rnd = Math.random;
@@ -310,5 +330,5 @@ const Story = (() => {
     else if (!evil && !o.sign && rnd() < .12) { o.face = pick(['blank', 'husk']); if (o.sol === 'give') o.why = 'Có bóng, đủ năm ngón, mắt thường, phiếu khớp. Đáng sợ không có nghĩa là quỷ.'; }
     return c(tk.name.split(' ').slice(-2).join(' '), look, tk, o);
   }
-  return { NIGHTS, RULES, ENDINGS, MEM, BOOK, LOOK, SIGNS, ACTS, week, law, gen, DATE };
+  return { NIGHTS, RULES, ENDINGS, MEM, BOOK, LOOK, SIGNS, ACTS, week, law, gen, DATE, named, get NAME() { return name; } };
 })();

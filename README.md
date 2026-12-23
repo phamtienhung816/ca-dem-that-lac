@@ -19,6 +19,22 @@ Mở http://localhost:3000. Cơ sở dữ liệu SQLite được tạo ở `data
 | `SECURE_COOKIE` | trống | Đặt `1` khi chạy sau HTTPS |
 | `TRUST_PROXY` | trống | Đặt `1` khi máy chủ đứng sau proxy của nhà cung cấp, để giới hạn số lần thử theo đúng địa chỉ người chơi |
 
+## Điều khiển
+
+Màn chơi là quầy 3D góc nhìn người thứ nhất. Mọi thứ đều bấm hoặc chạm thẳng vào được.
+
+| Phím | Việc |
+|---|---|
+| `W` `A` `S` `D`, kéo chuột | Đi, nhìn quanh |
+| `F` | Vào kho, về quầy |
+| `E`, `Q` | Cầm hoặc đưa đồ, đặt xuống |
+| `R` | Mở nội quy. Đồng hồ vẫn chạy |
+| `C` | Giơ phiếu và sổ |
+| `L` | Soi đèn, tốn 1 pin |
+| `1` `2` `3` | Trả đồ, từ chối, bấm chuông |
+
+Trên điện thoại: vuốt để nhìn, giữ nút để đi. Máy không có WebGL 2 thì tự chuyển sang quầy vẽ 2D.
+
 ## Đưa lên mạng miễn phí: GitHub Pages + Supabase
 
 GitHub Pages phát trang game (thư mục `public/`). Supabase giữ tài khoản, điểm và phòng hai người.
@@ -94,19 +110,26 @@ Chơi thử trên cùng mạng Wi-Fi: chạy `npm start`, rồi máy kia mở `h
 ## Cấu trúc
 
 - `server.js`: máy chủ, tài khoản, cơ sở dữ liệu
-- `public/js/story.js`: cốt truyện, khách, nội quy
-- `public/js/ghost.js`: hình ma quỷ
-- `public/js/art.js`: nhân vật, cảnh, món đồ
+- `public/js/story.js`: cốt truyện, khách, nội quy. `{ten}` trong lời thoại là tên trên thẻ của người chơi
+- `public/js/shift.js`: giờ nhận khách, mục tiêu doanh thu, pin và tiền thưởng của từng đêm
 - `public/js/game.js`: luật chơi và màn hình
+- `public/js/world.js`: khung hình 3D dùng chung cho mọi màn
+- `public/js/counter3d.js`: màn chơi 3D: đi lại, cầm đồ, soi đèn
+- `public/js/room3d.js`: sảnh, sân mưa, kho và kệ đồ
+- `public/js/station3d.js`: bến xe ở trang bìa
+- `public/js/items3d.js`: món đồ thất lạc trên kệ
+- `public/js/people3d.js`, `public/js/props3d.js`: khách và đồ dùng trên quầy
+- `public/css/desk.css`: giao diện phủ trên quầy 3D
+- `public/js/art.js`, `public/js/ghost.js`: tranh 2D, hình ma quỷ
 - `supabase/schema.sql`: database cho bản miễn phí
 - `public/js/config.js`: địa chỉ Supabase, để trống thì dùng `server.js`
-- `public/js/vendor/supabase.js`: thư viện supabase-js 2.121.0, giấy phép MIT
+- `public/js/vendor/`: supabase-js 2.121.0 và three.js r170, đều giấy phép MIT
 - `public/js/duo.js`: phòng chơi hai người
 - `public/js/tasks.js`: năm việc làm chung trong quầy
 - `public/js/guide.js`: hướng dẫn cho người mới
 - `public/js/audio.js`: nhạc nền và âm thanh
 - `public/js/store.js`: lưu điểm
-- `npm test`: kiểm tra từng khách có đúng một đáp án theo nội quy
+- `npm test`: kiểm tra đáp án của từng khách, tên người chơi, giờ, pin và ví tiền. In ra bảng cân bằng bảy đêm
 
 ## Âm thanh
 

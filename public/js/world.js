@@ -3,6 +3,7 @@ window.World = (() => {
   const T=window.THREE, canvas=document.getElementById('world');
   const root=document.documentElement;
   let renderer,scene,camera,station,desk,view='title',then=0,scrollX=0,scrollY=0,width,height;
+  let detail=1,slow=0,count=0; // máy yếu thì giảm độ nét chứ không để giật
   const quiet=matchMedia('(prefers-reduced-motion:reduce)');
   function fallback(e) {
     console.warn('Đang dùng tranh 2D.',e?.message || 'WebGL không khả dụng');
@@ -12,7 +13,7 @@ window.World = (() => {
   }
   function resize(){
     width=innerWidth;height=innerHeight;
-    renderer.setPixelRatio(Math.min(devicePixelRatio,1.5,Math.sqrt(2050000/(width*height))));
+    renderer.setPixelRatio(Math.min(devicePixelRatio,1.5,Math.sqrt(2050000/(width*height)))*detail);
     renderer.setSize(width,height,false);
     camera.aspect=width/height;camera.updateProjectionMatrix();
   }
@@ -42,10 +43,15 @@ window.World = (() => {
         camera.lookAt(.81*aspect,1.44,.12);
         camera.updateProjectionMatrix();
         station.reflect(renderer,camera,t);
-      }else desk.draw(t,dt);
+      }else{desk.draw(t,dt);if(dt<.1)pace(dt*1000);}
       renderer.render(scene,camera);
     }catch(e){return fallback(e);}
     requestAnimationFrame(frame);
+  }
+  function pace(ms){
+    slow+=ms;if(++count<45)return;
+    const average=slow/count;slow=count=0;
+    if(average>27&&detail>.55){detail=Math.max(.55,detail*.8);resize();}
   }
   function start() {
     if(!T||!window.Station3D)return;
@@ -66,7 +72,7 @@ window.World = (() => {
       prop('lamp',.67,1.03,-.32);prop('rules',.93,.86,-.16);
       prop('bell',.36,.61,-.18);prop('book',.03,1.01,-.09);prop('stub',-.32,.92,.11);
       prop('parcel',-.55,.56,.06);
-      if(window.Counter3D)desk=Counter3D.build({scene,camera,station,canvas,props,items});
+      if(window.Counter3D)desk=Counter3D.build({scene,camera,renderer,station,canvas,props,items});
       root.classList.add('depth');
       canvas.addEventListener('webglcontextlost',()=>fallback());
       addEventListener('pointermove',e=>{

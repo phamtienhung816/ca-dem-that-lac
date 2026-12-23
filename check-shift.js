@@ -1,3 +1,4 @@
+// Kiểm tra ca trực: tiền, pin, khách thêm, ví, và ước lượng xem mỗi đêm có đủ giờ, đủ pin không.
 const assert = require('node:assert/strict');
 const fs = require('node:fs');
 const path = require('node:path');
@@ -8,12 +9,13 @@ const run = (night, duo = false) => ({
 });
 const seeded = seed => () => ((seed = Math.imul(1664525, seed) + 1013904223 >>> 0) / 4294967296);
 
+/* ---------- luồng ca trực ---------- */
 for (let k = 1; k <= 7; k++) {
   const n = Story.NIGHTS[k - 1];
   const r = run(k);
   assert.ok(r.batt <= 5);
   assert.ok(run(k, true).shift.ms > r.shift.ms);
-  // Missions before 02:17 retain their IDs, including after a timeout.
+  // Khách trong truyện giữ nguyên thứ tự, kể cả khi đã hết giờ.
   const late = run(k);
   Shift.tick(late, 1000000);
   for (let i = 0; i < n.q.length; i++) {
@@ -25,7 +27,7 @@ for (let k = 1; k <= 7; k++) {
   assert.equal(Shift.record(late, true), ' · Hết giờ tính tiền');
   assert.equal(late.shift.earned, 0);
 
-  // Multiple extra guests, then voluntarily end the shift.
+  // Nhận thêm nhiều khách rồi tự chốt sổ.
   r.i = n.q.length - 1;
   for (let i = 0; i < 24; i++) {
     Shift.enter(r);
@@ -38,7 +40,15 @@ for (let k = 1; k <= 7; k++) {
   r.i++;
   assert.equal(Shift.queue(r)[r.i], undefined);
 
-  // Save/reload, then expire during a bonus customer.
+  // Còn vài giây thì quầy tự đóng, không mời một khách chắc chắn không kịp.
+  for (const [ms, type] of [[15000, 'offer'], [14999, n.q.at(-1).type], [0, n.q.at(-1).type]]) {
+    const end = run(k);
+    end.i = n.q.length - 1; end.shift.ms = ms;
+    Shift.enter(end);
+    assert.equal(Shift.queue(end)[end.i].type, type);
+  }
+
+  // Lưu, tải lại, rồi hết giờ giữa lúc có khách thêm.
   const done = run(k);
   done.i = n.q.length;
   Shift.tick(done, 1000000);
@@ -53,24 +63,32 @@ for (let k = 1; k <= 7; k++) {
   Shift.resume(old);
   assert.equal(Shift.queue(old)[old.i], n.q.at(-1));
 
-  // Identical random extra guests for both seats, respecting today's rules.
-  const a = run(k, true), b = run(k, true);
-  b.batt = 0;
-  const rng1 = seeded(k), rng2 = seeded(k);
+  // Hai ghế ra cùng một khách dù pin khác nhau, và khách chỉ mang dấu hiệu đã học.
+  const a = run(k, true), b = run(k, true), dead = run(k);
+  b.batt = dead.batt = 0;
+  const rng1 = seeded(k), rng2 = seeded(k), rng3 = seeded(k + 50);
+  let hidden = 0;
   for (let i = 0; i < 1000; i++) {
-    const c = Shift.visitor(a, rng1);
+    a.i = b.i = n.q.length + i * 2;
+    const c = Shift.visitor(a, rng1), needsLamp = !!(c.noShadow || c.glow);
     assert.deepEqual(c, Shift.visitor(b, rng2));
+    if (needsLamp) { hidden++; assert.equal(i % 3, 0); }
+    const plain = Shift.visitor(dead, rng3);
+    assert.ok(!plain.noShadow && !plain.glow);
     assert.ok(!c.sign && c.tk.date > 0 && c.tk.date <= n.date && c.tk.date === c.bk.date);
-    const late = n.date - c.tk.date > 7;
-    for (const [flag, rule] of [[c.noShadow, 2], [c.fingers > 5, 5], [c.glow, 9], [c.red, 7], [c.pay, 8], [late, 'p2']]) {
+    const over = n.date - c.tk.date > 7;
+    for (const [flag, rule] of [[c.noShadow, 2], [c.fingers > 5, 5], [c.glow, 9], [c.red, 7], [c.pay, 8], [over, 'p2']]) {
       if (flag) assert.ok(n.rules.includes(rule));
     }
     const mismatch = ['no', 'name', 'item'].some(key => c.tk[key] !== c.bk[key]);
     const decision = c.noShadow || c.fingers > 5 || c.glow ? 'bell' :
-      late || c.red || c.pay || mismatch ? 'refuse' : 'give';
+      over || c.red || c.pay || mismatch ? 'refuse' : 'give';
     assert.equal(c.sol, decision);
   }
+  assert.equal(hidden > 0, n.rules.includes(2));
 }
+
+/* ---------- tiền và pin thưởng ---------- */
 const worker = run(1);
 worker.batt = 0;
 Shift.record(worker, false, false);
@@ -88,8 +106,136 @@ assert.equal(Shift.bonus(worker), 30000);
 const save = { wallet: 10000 };
 assert.deepEqual(Shift.pay(save, worker), { earned: 65000, bonus: 30000 });
 assert.equal(save.wallet, 40000);
-assert.equal(Shift.power(2, false, { nf: { 1: { reserve: 1 } } }), 5);
+assert.equal(Shift.power(2, false, { nf: { 1: { reserve: 1 } } }), Shift.power(2, false, {}) + 1);
 const endless = run(0);
 for (let i = 0; i < 5; i++) Shift.record(endless, true);
 assert.equal(Shift.bonus(endless), 20000);
-console.log('Ca trực: 7 đêm, 7.000 lượt khách ghép đôi, thời gian, pin, thưởng, lưu và chơi tiếp đạt.');
+
+/* ---------- hạn chờ trong ca vô tận ---------- */
+for (let i = 0; i <= 200; i++) {
+  assert.equal(Shift.patience(i, false, false), Math.max(13, 34 - i * .7));
+  assert.equal(Shift.patience(i, true, false), Math.max(26, 60 - i));
+  for (const duo of [false, true]) {
+    assert.ok(Shift.patience(i, duo, true) >= Shift.patience(i, duo, false) + 7);
+    assert.ok(Shift.patience(i + 1, duo, true) <= Shift.patience(i, duo, true));
+  }
+}
+
+/* ---------- đủ giờ, đủ pin ----------
+   Số giây cho từng việc, đo theo bản 3D. careful: người chơi kỹ, đọc hết lời, hỏi một câu.
+   sharp: người đã thuộc bài. come tính cả lúc khách đi vào, trip là đi lấy đồ rồi quay lại. */
+const PACE = {
+  careful: { come: 2.5, read: 17, docs: 6.5, look: 2, ask: 1.5, lamp: 3.5, trip: night => [11, 9][night - 1] ?? 7, act: 2, recall: 1.5 },
+  sharp: { come: 2.5, read: 60, docs: 3.5, look: 1, ask: 0, lamp: 3, trip: () => 5, act: 1.5, recall: 0 }
+};
+const matches = c => ['no', 'name', 'item'].every(k => c.tk[k] === c.bk[k]);
+// Khách không lộ gì nếu chưa soi đèn, kể cả khách có thẻ đỏ vì thẻ nằm ở kệ sau lưng.
+const unclear = (c, date) => matches(c) && date - c.tk.date <= 7 && !c.pay && !(c.fingers > 5);
+const lampOnly = c => (c.noShadow || c.glow) && !(c.fingers > 5);
+function need(c, night, p) {
+  const n = Story.NIGHTS[night - 1], doubt = unclear(c, n.date);
+  return p.come + c.line.length / p.read + p.docs + p.look + p.act + p.recall +
+    (p.ask && c.ask ? p.ask + c.ask[0][1].length / p.read : 0) +
+    (doubt && n.rules.includes(2) ? p.lamp : 0) +
+    (c.sol === 'give' || c.red && doubt ? p.trip(night) : 0);
+}
+const newRules = night => Story.NIGHTS[night - 1].rules.filter(k => night === 1 || !Story.NIGHTS[night - 2].rules.includes(k));
+const reading = (night, p) => 3 + newRules(night).reduce((t, k) => t + Story.RULES[k].t.length, night === 1 ? 200 : 0) / p.read;
+const guests = night => Story.NIGHTS[night - 1].q.filter(e => e.type === 'c');
+const story = (night, p) => reading(night, p) + guests(night).reduce((t, c) => t + need(c, night, p), 0);
+function extraNeed(night, p) {
+  const r = run(night), random = seeded(night * 77);
+  let t = 0;
+  for (let i = 0; i < 600; i++) t += need(Shift.visitor(r, random), night, p);
+  return t / 600;
+}
+
+// Chơi thử cả đêm bằng đúng các hàm của game. Trả về đã đạt thưởng chưa.
+function play(night, p, skill, slow, random) {
+  const r = run(night);
+  Shift.tick(r, reading(night, p) * slow * 1000);
+  for (; ; r.i++) {
+    Shift.enter(r);
+    const e = Shift.queue(r)[r.i];
+    if (!e) return Shift.bonus(r) > 0;
+    if (e.type === 'offer' && Shift.bonus(r) > 0) return true;
+    if (e.type !== 'c') continue;
+    const c = e.extra ? Shift.visitor(r, random) : e;
+    Shift.tick(r, need(c, night, p) * slow * (.8 + random() * .4) * 1000);
+    Shift.record(r, r.shift.ms > 0 && random() < skill, false, e.extra);
+  }
+}
+const chance = (night, skill, slow) => {
+  const random = seeded(night * 991);
+  let won = 0;
+  for (let i = 0; i < 500; i++) won += play(night, PACE.careful, skill, slow, random);
+  return won / 500;
+};
+
+const table = [], slack = [0];
+let bonusNights = 0;
+for (let k = 1; k <= 7; k++) {
+  const n = Story.NIGHTS[k - 1], list = guests(k), time = Shift.start(k).ms / 1000, charges = Shift.power(k, false, {});
+  let target = 0;
+  for (const r = run(k); !Shift.bonus(r); target++) Shift.record(r, true);
+  const careful = story(k, PACE.careful), sharp = story(k, PACE.sharp);
+  const more = (time - careful) / extraNeed(k, PACE.careful), best = Math.floor((time - sharp) / extraNeed(k, PACE.sharp));
+  slack[k] = time / careful;
+
+  // Đủ pin cho khách phải soi mới biết, thêm hai lần soi khách thường và một lần soi chữ khi có quy tắc giả mới.
+  const hidden = list.filter(lampOnly).length, doubts = list.filter(c => unclear(c, n.date)).length;
+  const fakes = n.strike && newRules(k).some(key => Story.RULES[key].fake) ? 1 : 0;
+  assert.ok(charges >= hidden + Math.min(2, doubts - hidden) + (doubts > 1 ? fakes : 0), 'Thiếu pin đêm ' + k);
+  // Ca đôi: khách trong truyện đổi ghế sau hai người, mỗi ghế phải soi đủ khách của mình bằng pin ban đầu.
+  for (const host of [0, 1]) {
+    const mine = list.filter((c, i) => lampOnly(c) && (Math.floor(i / 2) % 2 === host) === !!c.glow).length;
+    assert.ok(Shift.power(k, true, {}) > mine, 'Thiếu pin ca đôi đêm ' + k);
+  }
+
+  const good = chance(k, .92, 1), weak = chance(k, .7, 1.25);
+  if (good >= .7) bonusNights++;
+  assert.ok(good - weak >= .15, 'Đêm ' + k + ' không phân biệt người chơi kỹ và chơi ẩu');
+  if (k <= 3) assert.ok(more >= 2 && slack[k] >= 1.3, 'Đêm ' + k + ' phải thoải mái');
+  else if (k <= 6) assert.ok(more >= 1 && more < 2 && slack[k] < 1.3, 'Đêm ' + k + ' phải căng');
+  else assert.ok(time <= 90 && more >= 1, 'Đêm 7 phải ngắn');
+  if (k > 1 && k < 7) assert.ok(slack[k] <= slack[k - 1], 'Đêm ' + k + ' dễ hơn đêm trước');
+  assert.ok(best >= (k < 7 ? 4 : 2), 'Người giỏi phải nhận thêm được vài khách');
+  table.push({
+    'Đêm': k, 'Giờ': time, 'Mục tiêu': target * 10 + 'k', 'Pin': charges, 'Khách': list.length, 'Phải soi': hidden,
+    'Cần (kỹ)': Math.round(careful), 'Cần (giỏi)': Math.round(sharp), 'Thêm (kỹ)': +more.toFixed(1), 'Thêm (giỏi)': best,
+    'Đạt thưởng (kỹ)': Math.round(good * 100) + '%', 'Đạt thưởng (ẩu)': Math.round(weak * 100) + '%'
+  });
+}
+assert.ok(bonusNights >= 6);
+// Ca vô tận 3D: đầu ca người chơi kỹ dư gấp đôi giờ, cuối ca chỉ người giỏi mới theo kịp.
+const [slowest, fastest] = ['careful', 'sharp'].map(p => extraNeed(6, PACE[p]));
+assert.ok(Shift.patience(0, false, true) >= slowest * 2);
+assert.ok(Shift.patience(99, false, true) < slowest && Shift.patience(99, false, true) > fastest * 1.3);
+console.table(table);
+
+/* ---------- ví tiền khi gộp hai bản lưu ---------- */
+async function open(local, remote) {
+  const disk = { 'qtl:save': JSON.stringify(local) };
+  const localStorage = { getItem: k => disk[k] ?? null, setItem: (k, v) => { disk[k] = v; }, removeItem: k => { delete disk[k]; } };
+  const fetch = async () => ({ ok: true, status: 200, json: async () => ({ user: remote && { id: 1, name: 'x' }, save: remote }) });
+  const Store = new Function('window', 'localStorage', 'sessionStorage', 'location', 'fetch', src('store') + '\nreturn Store;')({}, localStorage, localStorage, { protocol: 'http:' }, fetch);
+  await Store.init(() => { });
+  return { wallet: Store.save.wallet, disk: JSON.parse(disk['qtl:save']) };
+}
+(async () => {
+  for (const [mine, theirs, want] of [
+    [{ wallet: 30000, at: 1 }, { wallet: 20000, at: 2 }, 30000],
+    [{ wallet: 20000, at: 2 }, { wallet: 30000, at: 1 }, 30000],
+    [{ wallet: 40000, at: 5 }, { wallet: 40000, at: 5 }, 40000],
+    [{ wallet: 50000, at: 1 }, { at: 9 }, 50000],
+    [{ at: 9 }, { wallet: 50000, at: 1 }, 50000],
+    [{ at: 1 }, { at: 2 }, 0],
+    [{ wallet: 10000, at: 1 }, null, 10000]
+  ]) {
+    const first = await open(mine, theirs);
+    assert.equal(first.wallet, want);
+    // Mở lại bao nhiêu lần cũng không cộng thêm.
+    if (theirs) assert.equal((await open(first.disk, first.disk)).wallet, want);
+  }
+  console.log('Ca trực: 7 đêm, 7.000 lượt khách ghép đôi, giờ, pin, thưởng, ví, lưu và chơi tiếp đạt.');
+})().catch(e => { console.error(e); process.exit(1); });
