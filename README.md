@@ -116,7 +116,7 @@ Chơi thử trên cùng mạng Wi-Fi: chạy `npm start`, rồi máy kia mở `h
 - `public/js/world.js`: khung hình 3D dùng chung cho mọi màn
 - `public/js/counter3d.js`: màn chơi 3D: đi lại, cầm đồ, soi đèn
 - `public/js/room3d.js`: sảnh, sân mưa, kho và kệ đồ
-- `public/js/station3d.js`: bến xe ở trang bìa
+- `public/js/station3d.js`: bến xe, nền của bảng chấm công và quầy
 - `public/js/items3d.js`: món đồ thất lạc trên kệ
 - `public/js/people3d.js`, `public/js/props3d.js`: khách và đồ dùng trên quầy
 - `public/css/desk.css`: giao diện phủ trên quầy 3D

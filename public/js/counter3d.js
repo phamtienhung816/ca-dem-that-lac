@@ -264,6 +264,7 @@ window.Counter3D = (() => {
 
     /* ---------- điểm chạm: mỗi món đồ là một nút thật, bàn phím và ngón tay đều bấm được ---------- */
     const spots = new Map(); let best = null;
+    // tag: có nhãn chữ khi lại gần. Đồ trên mặt bàn chỉ có chấm sáng, tên để cho trình đọc màn hình.
     function spot(id, o) { spots.set(id, { id, r: .1, y: 0, ...o }); }
     const front = () => seat !== 'back', shop = () => !!guest && !!call('open'); // có khách cầm phiếu đang đợi
     spot('phone', { obj: items.phone, y: .1, r: .16, label: () => 'Điện thoại', act: () => call('phone'), show: () => front() && !!call('calling'), hot: () => stage.contains('ringing') });
@@ -273,19 +274,19 @@ window.Counter3D = (() => {
     spot('stub', { pos: () => ticket?.position, y: .01, r: .11, label: () => 'Phiếu', act: () => lift('stub'), show: () => !!ticket && slip >= 1 && !heldPaper.stub && !carry });
     spot('book', { pos: () => ledger?.position, y: .03, r: .15, label: () => 'Sổ', act: () => lift('book'), show: () => !!ledger && !heldPaper.book && !carry });
     if (room.stamp) spot('stamp', { obj: room.stamp, y: .05, r: .08, label: () => 'Từ chối', act: () => call('act', 'refuse'), show: () => front() && shop() });
-    spot('guest', { pos: () => guest && v1.set(guest.m.group.position.x, 1.3, guest.m.group.position.z + .2), r: .2, label: () => 'Đưa cho khách', act: () => call('act', 'give'), show: () => front() && shop() && !!carry && guest.mode === 'stay', hot: () => true });
-    spot('hatch', { pos: () => room.at?.hatch, y: .12, r: .17, label: () => seat === 'front' ? 'Lấy món đồ' : 'Đưa qua ô cửa', act: () => seat === 'front' ? pick(passed) : call('act', 'give'), show: () => seat === 'front' ? !!passed : seat === 'back' && !!carry && shop(), hot: () => true });
+    spot('guest', { tag: 1, pos: () => guest && v1.set(guest.m.group.position.x, 1.3, guest.m.group.position.z + .2), r: .2, label: () => 'Đưa cho khách', act: () => call('act', 'give'), show: () => front() && shop() && !!carry && guest.mode === 'stay', hot: () => true });
+    spot('hatch', { tag: 1, pos: () => room.at?.hatch, y: .12, r: .17, label: () => seat === 'front' ? 'Lấy món đồ' : 'Đưa qua ô cửa', act: () => seat === 'front' ? pick(passed) : call('act', 'give'), show: () => seat === 'front' ? !!passed : seat === 'back' && !!carry && shop(), hot: () => true });
     spot('monitor', { pos: () => room.at?.monitor, r: .2, label: () => `Phóng to · ${call('cells') ?? ''}`, act: () => call('lamp'), show: () => seat === 'back' && shop() && !stage.contains('zoom') });
-    spot('mate', { pos: () => mate && v1.set(mate.x, 1.35, mate.z), r: .16, label: () => mate.name, act: () => call('knock'), show: () => !!mate && (seat === 'front' || seat === 'back') && !carry && seen() });
+    spot('mate', { tag: 1, pos: () => mate && v1.set(mate.x, 1.35, mate.z), r: .16, label: () => mate.name, act: () => call('knock'), show: () => !!mate && (seat === 'front' || seat === 'back') && !carry && seen() });
     // chỉ thấy nhau khi tầm mắt lọt qua ô chuyền tay
     function seen() { const h = room.at?.hatch, d = mate.z - me.z; if (!h || Math.abs(d) < .1) return false; return Math.abs(me.x + (mate.x - me.x) * (h.z - me.z) / d - h.x) < .33; }
     function touchables() { return [...things, ...fillers]; }
     function shelfSpots() {
       const want = new Set(touchables().filter(x => x.home && x.g.visible)); for (const [id, s] of spots) if (s.thing && !want.has(s.thing)) { s.el?.remove(); spots.delete(id); }
-      for (const x of want) { const id = 'k' + x.no; if (!spots.has(id) || spots.get(id).thing !== x) spot(id, { thing: x, pos: () => x.g.position, y: .12, r: .15, label: () => carry ? 'Đổi' : 'Cầm', act: () => pick(x), show: () => seat !== 'front' && shop(), far: 2.9 }); }
+      for (const x of want) { const id = 'k' + x.no; if (!spots.has(id) || spots.get(id).thing !== x) spot(id, { tag: 1, thing: x, pos: () => x.g.position, y: .12, r: .15, label: () => carry ? 'Đổi' : 'Cầm', act: () => pick(x), show: () => seat !== 'front' && shop(), far: 2.9 }); }
     }
     function button(s) {
-      const b = document.createElement('button'); b.type = 'button'; b.className = 'spot'; b.dataset.id = s.id; b.innerHTML = '<i></i><span></span>'; layer.append(b); s.el = b;
+      const b = document.createElement('button'); b.type = 'button'; b.className = 'spot'; b.dataset.id = s.id; b.innerHTML = '<i></i>' + (s.tag ? '<span></span>' : ''); layer.append(b); s.el = b;
       b.onclick = e => { e.stopPropagation(); if (!moved) s.act(); if (e.detail) b.blur(); }; return b;
     }
     function layout() {
@@ -297,7 +298,7 @@ window.Counter3D = (() => {
         if (ok) { v2.y += s.y; const d = v2.distanceTo(camera.position); v2.applyMatrix4(camera.matrixWorldInverse); const z = -v2.z; ok = z > .2 && d < (s.far || 3.4); if (ok) { const x = W / 2 + v2.x / z * f, y = H / 2 - v2.y / z * f, r = Math.max(touch ? 24 : 16, s.r / z * f); ok = x > -r * .4 && x < W + r * .4 && y > 0 && y < H; if (ok) {
           const el = s.el || button(s), q = Math.hypot(x - W / 2, y - H * .5) + (s.hot?.() ? -400 : 0); if (q < nd) { nd = q; near = s; }
           if (Math.abs(x - (s.x || 0)) + Math.abs(y - (s.yy || 0)) + Math.abs(r - (s.rr || 0)) > .6 || s.off) { s.x = x; s.yy = y; s.rr = r; el.style.transform = `translate(${(x - r).toFixed(1)}px,${(y - r).toFixed(1)}px)`; el.style.width = el.style.height = (2 * r).toFixed(1) + 'px'; }
-          const l = s.label(); if (s.text !== l) { s.text = l; el.lastChild.textContent = l; el.setAttribute('aria-label', s.thing ? `Món số ${s.thing.no}: ${Art.ITEMS[s.thing.item][0]}` : l); } el.classList.toggle('hot', !!s.hot?.()); el.classList.toggle('far', !!s.thing && s !== best);
+          const l = s.label(); if (s.text !== l) { s.text = l; if (s.tag) el.lastChild.textContent = l; el.setAttribute('aria-label', s.thing ? `Món số ${s.thing.no}: ${Art.ITEMS[s.thing.item][0]}` : l); } el.classList.toggle('hot', !!s.hot?.()); el.classList.toggle('far', !!s.thing && s !== best);
           if (s.off !== false) { s.off = false; el.hidden = false; }
         } } }
         if (!ok && s.off !== true) { s.off = true; if (s.el) s.el.hidden = true; }
