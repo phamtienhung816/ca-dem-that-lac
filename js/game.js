@@ -4,7 +4,7 @@
   const { NIGHTS, RULES, ENDINGS, MEM, BOOK, LOOK, SIGNS, ACTS } = Story;
   const FAKES = Object.keys(RULES).filter(k => RULES[k].fake).map(Number), MEM5 = [...MEM, 'Tiếng mẹ gọi'], LAST = 7, MORE = NIGHTS.length; // LAST: đêm kết truyện, sau đó là ca khuya
   const FACES = [LOOK.an, { hair: 'long', cloth: 'aodai', color: 'plum', skin: 'c' }, { hair: 'part', cloth: 'shirt', color: 'sky', skin: 'b' }, { hair: 'bob', cloth: 'hoodie', color: 'pink', skin: 'a', mouth: 'smile' }, { hair: 'short', cloth: 'jacket', color: 'olive', skin: 'd', acc: ['helmet'] }, { hair: 'fringe', cloth: 'shirt', color: 'red', skin: 'c', acc: ['glasses'] }, { hair: 'bun', cloth: 'wool', color: 'mint', skin: 'd', mouth: 'smile' }, { hair: 'short', cloth: 'shirt', color: 'navy', skin: 'b', acc: ['nonla'] }];
-  const set = { sound: true, music: true, ...(Store.LS.get('set') || {}) };
+  const set = { sound: true, music: true, look: 1, ...(Store.LS.get('set') || {}) };
   const S = () => Store.save;
   let scr = 'title', run = null, busy = false, typing = null, lamp = 0, clockT = 0, token = 0, peeks = [], cur = null, form = 0; // form: 0 dạng người, 1 đang méo, 2 đã hoá quỷ
   const D = () => window.World?.desk; // quầy 3D, null khi đang dùng tranh 2D
@@ -259,8 +259,8 @@
   }
   function ends() { return `<div class="ends">${Object.entries(ENDINGS).map(([k, v]) => S().endings.includes(k) ? `<div><h3>${v.t}</h3><p>${v.hint}</p></div>` : `<div class="no"><h3>Chưa tìm ra</h3><p>Gợi ý: ${v.hint}</p></div>`).join('')}</div>`; }
   function hist() { const h = S().history; return h.length ? `<ul class="tally">${h.map(x => `<li><span>${x.night ? 'Đêm ' + x.night : 'Ca vô tận'}${x.duo ? ' với ' + esc(x.duo) : ''}, ${new Date(x.at).toLocaleString('vi-VN', { day: 'numeric', month: 'numeric', hour: '2-digit', minute: '2-digit' })}</span><b>${x.fail ? '' : num(x.pts) + ' điểm, '}${x.fail ? 'trượt, ' : ''}đúng ${x.ok}/${x.total}${x.bonus ? `, thưởng ${Shift.currency(x.bonus)}` : ''}</b></li>`).join('')}</ul>` : '<p>Chưa có ca nào.</p>'; }
-  const soundRows = () => `<label class="sw">Âm thanh<input type="checkbox" id="setSnd" ${set.sound ? 'checked' : ''}></label><label class="sw">Nhạc nền<input type="checkbox" id="setMus" ${set.music ? 'checked' : ''}></label>`;
-  const bindSound = b => { b.onchange = () => { set.sound = $('#setSnd').checked; set.music = $('#setMus').checked; Sound.music(set.music); Store.LS.set('set', set); Sound.boot(); Sound.set(set.sound); sndBtn(); if (scr === 'title') lurk(); }; };
+  const soundRows = () => `<label class="sw">Âm thanh<input type="checkbox" id="setSnd" ${set.sound ? 'checked' : ''}></label><label class="sw">Nhạc nền<input type="checkbox" id="setMus" ${set.music ? 'checked' : ''}></label><label class="sw">Độ nhạy<input type="range" id="setLook" min=".4" max="2" step=".1" value="${set.look}"></label>`;
+  const bindSound = b => { b.onchange = () => { set.sound = $('#setSnd').checked; set.music = $('#setMus').checked; set.look = +$('#setLook').value || 1; Sound.music(set.music); Store.LS.set('set', set); Sound.boot(); Sound.set(set.sound); sndBtn(); if (scr === 'title') lurk(); }; };
   function settings() {
     const acc = Store.mode === 'server';
     const b = dialog('Cài đặt', `${soundRows()}${acc ? `<button class="sw" id="setAcc">Tài khoản<span>${Store.user ? 'Đăng xuất' : 'Đăng nhập'}</span></button>` : ''}`, 'slim');
@@ -930,7 +930,7 @@ new ResizeObserver(frame).observe($('#stage'));
   /* ---------- nối với quầy 3D ---------- */
   if (D()) {
     Object.assign(D().on, {
-      open: () => !!cur && !busy, cells: () => run?.batt, calm, sound: k => Sound.play(k), lamp: shine, rules: openRules, ask: () => { $('#s-game').classList.toggle('asking', !!$('#tools [data-q]:enabled') && !$('#s-game').classList.contains('asking')); if ($('#speech').classList.contains('quiet')) { $('#speech').classList.remove('quiet'); clearTimeout(hushT); hushT = setTimeout(hush, 5500); } }, skip: () => typing?.stop(), phone: () => phone.pick?.(), calling: () => !!phone.pick,
+      open: () => !!cur && !busy, cells: () => run?.batt, calm, speed: () => set.look, sound: k => Sound.play(k), lamp: shine, rules: openRules, ask: () => { $('#s-game').classList.toggle('asking', !!$('#tools [data-q]:enabled') && !$('#s-game').classList.contains('asking')); if ($('#speech').classList.contains('quiet')) { $('#speech').classList.remove('quiet'); clearTimeout(hushT); hushT = setTimeout(hush, 5500); } }, skip: () => typing?.stop(), phone: () => phone.pick?.(), calling: () => !!phone.pick,
       act: k => $(`#acts [data-d=${k}]`)?.click(), knock: () => $('#rKnock').click(), pass: () => run?.duo && Duo.set({ hand: run.i }), held: giveLabel,
       tip: k => k === 'wrong' ? wrongItem() : hint({ wait: `Đợi ${Duo.mate?.nick || 'đồng nghiệp'} đưa món đồ qua ô cửa.` }[k] || ''),
       papersNeedMouse: () => !!run?.duo,

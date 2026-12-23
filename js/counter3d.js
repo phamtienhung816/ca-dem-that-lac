@@ -58,7 +58,7 @@ window.Counter3D = (() => {
         if (trip.t >= 1) { const g = trip.then; trip = null; g?.(); }
         return;
       }
-      const q = near1(locked() ? 45 : 30, dt), da = turn.a * q, dp = turn.p * q; me.a += da; turn.a -= da; me.p += dp; turn.p -= dp;
+      const q = near1(locked() ? 45 : 40, dt), da = turn.a * q, dp = turn.p * q; me.a += da; turn.a -= da; me.p += dp; turn.p -= dp;
       let f = (keys.f ? 1 : 0) - (keys.b ? 1 : 0) + push.y, s = (keys.d ? 1 : 0) - (keys.s ? 1 : 0) + push.x; const r = (keys.l ? 1 : 0) - (keys.r ? 1 : 0), far = Math.max(1, Math.hypot(f, s)), go = near1(f || s ? 13 : 11, dt);
       pace.f = mix(pace.f, f / far, go); pace.s = mix(pace.s, s / far, go); pace.r = mix(pace.r, r, near1(14, dt)); me.a += pace.r * dt * 1.9;
       f = pace.f; s = pace.s; const n = Math.hypot(f, s); if (n < .01) return;
@@ -387,7 +387,7 @@ window.Counter3D = (() => {
       else if (ours && shown && !needMouse() && !locked()) { ours = false; lock(); }
     }
     document.addEventListener('pointerlockchange', () => { const l = locked(); fresh = l; game.classList.toggle('aim', l); mouse.x = mouse.y = 0; if (l) freed = ours = false; else if (!ours) freed = true; });
-    document.addEventListener('mousemove', e => { if (!locked()) return; if (Math.abs(e.movementX) + Math.abs(e.movementY) > (fresh ? 60 : 400)) { fresh = false; return; } fresh = false; look(clamp(e.movementX, -160, 160), clamp(e.movementY, -160, 160), .0023); });
+    document.addEventListener('mousemove', e => { if (!locked()) return; if (Math.abs(e.movementX) + Math.abs(e.movementY) > (fresh ? 60 : 400)) { fresh = false; return; } fresh = false; look(clamp(e.movementX, -160, 160), clamp(e.movementY, -160, 160), .0023 * (call('speed') || 1)); });
     game.addEventListener('mousedown', e => { if (locked() && !e.button) { e.preventDefault(); const n = $('#bNext'); if (n) n.click(); else if (best) best.act(); else if (heldPaper.stub || heldPaper.book) api.dropPapers(); } else if (locked() && e.button === 2) call('lamp'); });
     game.addEventListener('contextmenu', e => e.preventDefault());
     game.addEventListener('pointerdown', e => {
@@ -398,8 +398,8 @@ window.Counter3D = (() => {
       if (!shown || locked() || push.id === e.pointerId) return;
       if (e.pointerType === 'mouse') { mouse.x = e.clientX / innerWidth * 2 - 1; mouse.y = e.clientY / innerHeight * 2 - 1; }
       if (!drag || drag.id !== e.pointerId) return;
-      if (!moved && Math.hypot(e.clientX - drag.sx, e.clientY - drag.sy) > 7) { moved = true; drag.x = e.clientX; drag.y = e.clientY; } if (!moved) return;
-      look(e.clientX - drag.x, e.clientY - drag.y, clamp(3.4 / innerWidth, .003, .005)); drag.x = e.clientX; drag.y = e.clientY;
+      if (!moved && Math.hypot(e.clientX - drag.sx, e.clientY - drag.sy) > 5) { moved = true; drag.x = e.clientX; drag.y = e.clientY; } if (!moved) return;
+      look(e.clientX - drag.x, e.clientY - drag.y, clamp(6 / innerWidth, .0052, .008) * (call('speed') || 1)); drag.x = e.clientX; drag.y = e.clientY;
     });
     // vuốt để nhìn thì đừng tính là bấm; bấm vào khoảng trống trong cảnh thì khoá chuột
     game.addEventListener('click', e => { if (moved) { e.stopPropagation(); e.preventDefault(); } else if (shown && !needMouse() && !e.target.closest('button,input,a,#docs .doc,#acts,#radio,#hud,#speech')) { if (heldPaper.stub || heldPaper.book) api.dropPapers(); else call('skip'); lock(); } }, true);
