@@ -55,21 +55,15 @@
   $('#dlg').addEventListener('click', e => { if (e.target === $('#dlg') && !stuck()) close(); });
   $('#dlg').addEventListener('cancel', e => { if (stuck()) e.preventDefault(); });
 
-  const menuIcon = t => ico(({
-    'Tiếp tục ca dở':'<path d="M5 4l14 8-14 8z"/>',
-    'Chơi hai người':'<circle cx="9" cy="8" r="3.5"/><path d="M2 20v-2a6 5 0 0113 0v2M16 5a3.5 3.5 0 010 7m2 3q4 1 4 5"/>',
-    'Bảng xếp hạng':'<path d="M8 20V5h8v15M3 20V11h5m8-3h5v12M2 20h20"/>',
-    'Cài đặt':'<circle cx="12" cy="12" r="3"/><path d="M10 2h4l.6 2.6 2 .9 2.4-1 2 3.5-1.9 1.7v4.4l1.9 1.8-2 3.5-2.4-1.1-2 1-.6 2.7h-4l-.6-2.7-2-1L5 19.4l-2-3.5 1.9-1.8V9.7L3 8l2-3.5 2.4 1 2-.9Z"/>'
-  })[t] || '<circle cx="12" cy="7" r="4"/><path d="M4 21v-2a8 6 0 0116 0v2"/>');
   function drawTitle() {
     const saved = Store.LS.get('run'), played = Object.keys(S().nights).length, b = [];
     if (saved) b.push(['Tiếp tục ca dở', () => resume(saved)]);
     b.push([played || S().nick ? 'Chơi một mình' : 'Nhận việc', enter], ['Chơi hai người', duoOpen]);
     b.push(['Bảng xếp hạng', () => board('story')], ['Cài đặt', settings]);
     const was = $('#titleBtns .on')?.textContent, pick = e => { for (const x of $('#titleBtns').children) x.classList.toggle('on', x === e); };
-    $('#titleBtns').replaceChildren(...b.map(([t, f]) => { const e = document.createElement('button'); e.innerHTML = menuIcon(t) + esc(t); e.onclick = () => { pick(e); Sound.boot(); Sound.play('pick'); f(); }; e.onpointerenter = e.onfocus = () => { if (!e.classList.contains('on')) Sound.play('hover'); pick(e); }; return e; }));
+    $('#titleBtns').replaceChildren(...b.map(([t, f]) => { const e = document.createElement('button'); e.textContent = t; e.onclick = () => { pick(e); Sound.boot(); Sound.play('pick'); f(); }; e.onpointerenter = e.onfocus = () => { if (!e.classList.contains('on')) Sound.play('hover'); pick(e); }; return e; }));
     pick([...$('#titleBtns').children].find(e => e.textContent === was) || $('#titleBtns').firstChild);
-    $('#who-am').textContent = Store.error || ''; drawAcc();
+    $('#who-am').textContent = Store.error || ''; drawAcc(); lurk();
   }
   /* cửa cuốn lúc mới vào: trình duyệt chỉ cho phát tiếng sau lần chạm đầu tiên, nên cú chạm mở cửa cũng là cú bật nhạc.
      Máy nào cho phát ngay, hoặc người chơi đã tắt âm thanh, thì cửa tự mở. */
@@ -261,7 +255,7 @@
     $('#lastBus').textContent = run.mode === 'story' ? last[run.night - 1] : 'KHÔNG CÓ';
     $('#shutT').textContent = run.mode === 'story' ? 'ĐÊM ' + run.night : 'CA VÔ TẬN'; $('#shutS').textContent = 'Đồ không ai nhận thuộc về quầy';
     D()?.open({ title: $('#shutT').textContent, sub: $('#shutS').textContent, board: $('#lastBus').textContent, look: FACES[S().face] || FACES[0], seed: (run.seed || 0) + run.night * 131 + 17, hard: run.night !== 1 });
-    if (run.duo) D()?.mate(FACES[Duo.mate?.face] || FACES[0], Duo.mate?.nick || 'Đồng nghiệp'); $('#spots')?.classList.toggle('names', run.night === 1); $('#s-game').classList.remove('reading', 'radio'); hint('');
+    if (run.duo) D()?.mate(FACES[Duo.mate?.face] || FACES[0], Duo.mate?.nick || 'Đồng nghiệp'); $('#s-game').classList.remove('reading', 'radio'); hint('');
     sndBtn(); takeSeat(seatOf(run.i), 1); rules(); hud(); blankDesk(); say('', ''); const t = ++token;
     setTimeout(() => { if (t !== token) return; Sound.play('shutter'); st.remove('shut'); setTimeout(() => t === token && step(), 900); }, 700); haunt(t);
   }

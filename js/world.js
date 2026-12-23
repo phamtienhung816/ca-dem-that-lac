@@ -2,7 +2,7 @@
 window.World = (() => {
   const T=window.THREE, canvas=document.getElementById('world');
   const root=document.documentElement;
-  let renderer,scene,camera,station,desk,view='title',then=0,scrollX=0,scrollY=0,width,height;
+  let renderer,scene,camera,station,desk,view='title',then=0,width,height;
   let detail=1,slow=0,count=0; // máy yếu thì giảm độ nét chứ không để giật
   const quiet=matchMedia('(prefers-reduced-motion:reduce)');
   function fallback(e) {
@@ -23,12 +23,12 @@ window.World = (() => {
     root.classList.toggle('atDesk',!!desk&&view==='game');
     const title=view!=='game';
     if(desk)desk.show(!title);
-    canvas.hidden=!title&&!desk;
+    canvas.hidden=view==='title'||(!title&&!desk); // trang bìa là cửa cuốn, không cần vẽ cảnh 3D
     if(!canvas.hidden&&!then) {then=performance.now();requestAnimationFrame(frame);}
   }
   function frame(now) {
     if(!renderer||canvas.hidden){then=0;return;}
-    if(now-then<(view==='game'?13:view==='title'?31:90)){requestAnimationFrame(frame);return;}
+    if(now-then<(view==='game'?13:90)){requestAnimationFrame(frame);return;}
     const dt=Math.min(.1,(now-then)/1000),t=now/1000;
     then=now;
     try {
@@ -39,7 +39,7 @@ window.World = (() => {
         const breathe=quiet.matches?0:Math.sin(t*.34)*.043;
         camera.fov=43;
         const aspect=camera.aspect;
-        camera.position.set(2.04+breathe+scrollX,1.20+scrollY,-6.32-Math.max(0,1.43-aspect)*1.85);
+        camera.position.set(2.04+breathe,1.20,-6.32-Math.max(0,1.43-aspect)*1.85);
         camera.lookAt(.81*aspect,1.44,.12);
         camera.updateProjectionMatrix();
         station.reflect(renderer,camera,t);
@@ -75,11 +75,6 @@ window.World = (() => {
       if(window.Counter3D)desk=Counter3D.build({scene,camera,renderer,station,canvas,props,items});
       root.classList.add('depth');
       canvas.addEventListener('webglcontextlost',()=>fallback());
-      addEventListener('pointermove',e=>{
-        if(view!=='title'||quiet.matches)return;
-        scrollX=(e.clientX/innerWidth-.5)*.1;
-        scrollY=(e.clientY/innerHeight-.5)*.06;
-      });
       screen(view);
     } catch(e){fallback(e);}
   }
