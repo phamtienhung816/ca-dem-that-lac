@@ -89,7 +89,7 @@
 .atDesk #s-game #acts .btn.full{--e:#d8c9a4;--v:#d8c9a4b3;color:#2a1b13;text-shadow:none}.atDesk #s-game #acts .btn.full.red{--e:#972b20;--v:#972b20b3;color:#f4ecd6}.atDesk #s-game #acts .btn.full.brass{--e:#b98434;--v:#b98434b3}
 .atDesk #s-game #acts .btn:hover:enabled{filter:brightness(1.2)}.atDesk #s-game #acts .btn:active:enabled{transform:translateY(2px)}
 .atDesk #s-game #acts .btn:disabled{filter:saturate(.35) brightness(.7);opacity:1}
-.atDesk #s-game #acts .btn[data-d]::before{position:absolute;left:1.35em}
+.atDesk #s-game #acts .btn[data-d]::before{position:absolute;left:1.35em}@media(max-width:820px){.atDesk #s-game #acts .btn[data-d]::before{display:none}}
 @media(pointer:fine) and (min-width:821px){.atDesk #s-game #acts .btn[data-d]{padding:.4em .9em .4em 2.4em}}
 .atDesk #s-game #acts [aria-pressed=true]{outline:3px solid #ffd98a;outline-offset:2px}
 .atDesk #acts .hers::after{right:-6px;top:-11px;padding:1px 9px;border-radius:2px;background:#f0c064;font:600 max(13px,.72em)/1.45 var(--body);letter-spacing:0;text-transform:none;text-shadow:none;box-shadow:0 2px 6px #000a;transform:rotate(2deg)}
@@ -224,7 +224,7 @@
   .atDesk #s-game #rulesPane{border-top-width:2.6em}.atDesk #s-game #rulesX{top:calc(var(--ct) - .35em)}
   .atDesk #s-game.radio #radio{height:auto;align-self:stretch;width:19em;margin:0 0 var(--edge) var(--edge)}
   .atDesk #s-game:not(.radio,.tasking) #radio:not([hidden]){inset:2.7em auto auto calc(var(--edge) + 152px);max-width:15.5em}
-  .atDesk #s-game #bRadio{grid-area:2/1/4/2;place-self:end start;min-height:46px;margin:0 0 calc(var(--edge) + 52px) calc(var(--edge) + 112px)} /* ô trống cạnh nút lùi */
+  .atDesk #s-game #bRadio{grid-area:2/1/4/2;place-self:start;min-height:46px;margin:8px 0 0 var(--edge)}
   .atDesk #s-game.radio #bRadio{grid-row:2;align-self:start;margin:8px 0 0 calc(var(--edge) + 19em - 60px)}.atDesk #s-game.radio #radio header{padding-right:58px}.atDesk #s-game.radio :is(#tools,#pad){visibility:hidden}
   /* mặt quầy nằm khuất sau lời thoại nên bớt nhãn; vào kho thì dọn bớt nút cho thấy kệ */
   .atDesk #s-game:not(.inStore,.back) .spot:not(.hot) span{opacity:0}
