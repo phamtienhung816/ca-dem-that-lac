@@ -2,7 +2,7 @@
    Chỉ có tác dụng khi html có lớp atDesk. Bản tranh 2D không dùng gì trong file này, trừ mấy dòng ẩn ngay dưới đây.
    Khung chính là lưới ba cột: đi lại bên trái, lời thoại ở giữa, quyết định bên phải.
    Điện thoại dọc thì xếp chồng từ dưới lên. */
-#spots,#pad,#dot,#hint,#clip,#rulesX,#bRadio{display:none}
+#spots,#pad,#hint,#clip,#rulesX,#bRadio{display:none}
 
 /* ---------- khung ---------- */
 .atDesk #s-game{--edge:20px;--row:38px;--padH:38px;--cap:inline-block;
@@ -71,7 +71,7 @@
 .atDesk #s-game #pad{grid-area:2/1/4/2;align-self:end;justify-self:start;z-index:4;display:flex;gap:4px;width:max-content;margin:0 0 var(--edge) var(--edge)}
 .atDesk #pad button{display:flex;align-items:center;justify-content:center;gap:.6em;min-height:var(--row);padding:.2em .7em;font-weight:600;line-height:1.15;color:#efe5cd;background:#071213a8;border:1px solid #e8dcbf45;border-radius:2px;touch-action:none}
 .atDesk #pad button:active{background:#a32118;border-color:#ff9c74}
-.atDesk #s-game.tasking :is(#pad,#spots,#dot){display:none}
+.atDesk #s-game.tasking :is(#pad,#spots){display:none}
 
 /* ---------- quyết định: ba tấm biển sắt tráng men ---------- */
 .atDesk #s-game #acts{position:static;grid-area:2/3/4/4;place-self:end;z-index:4;grid-template-columns:minmax(0,1fr);gap:9px;width:12em;max-height:100%;margin:0;padding:0 var(--edge) var(--edge) 0;background:none;box-sizing:content-box}
@@ -154,9 +154,8 @@
 .atDesk #s-game:has(#stage.scare) :is(#talk,#acts,#pad,#tools,#spots,#docs,#radio){opacity:0;pointer-events:none;transition:opacity .12s}
 .atDesk .spot.far{opacity:.45}.atDesk #spots .spot.far:not(:hover) span{opacity:0}
 .atDesk #s-game:is(.reading,:has(#docs:is(.stubUp,.bookUp))) #spots span{opacity:0}
-.atDesk #s-game #dot{display:block;position:absolute;left:50%;top:50%;z-index:1;width:18px;height:18px;margin:-9px;background:linear-gradient(#fff,#fff) 50%/2px 100% no-repeat,linear-gradient(#fff,#fff) 50%/100% 2px no-repeat;mix-blend-mode:difference;opacity:.75;pointer-events:none}
+
 .atDesk #s-game.aim{cursor:none}.atDesk #s-game.aim #spots{pointer-events:none}
-.atDesk #s-game:is(.reading,:has(#acts .opt)) #dot{display:none}
 
 /* ---------- bộ đàm (ca đôi) ---------- */
 .atDesk #s-game #radio{grid-area:2/1/4/2;align-self:end;z-index:5;display:flex;flex-direction:column;gap:7px;width:16em;height:min(33em,calc(100% - var(--padH) - var(--edge) - 3*var(--row) - 26px));margin:0 0 calc(var(--padH) + var(--edge) + 3*var(--row) + 16px) var(--edge);padding:10px;border:1px solid #e8dcbf33;border-radius:3px;background:radial-gradient(circle,#0a100e 1.200px,#0000 1.600px) calc(100% - 10px) 11px/6px 6px no-repeat,linear-gradient(#1b2723e8,#0f1816e8);touch-action:auto}

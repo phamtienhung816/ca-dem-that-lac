@@ -12,7 +12,7 @@ window.World = (() => {
     renderer?.dispose();renderer=null;
   }
   function resize(){
-    width=innerWidth;height=innerHeight;
+    width=Fit.w;height=Fit.h;
     renderer.setPixelRatio(Math.min(devicePixelRatio,1.5,Math.sqrt(2050000/(width*height)))*detail);
     renderer.setSize(width,height,false);
     camera.aspect=width/height;camera.updateProjectionMatrix();
@@ -32,7 +32,7 @@ window.World = (() => {
     const dt=Math.min(.1,(now-then)/1000),t=now/1000;
     then=now;
     try {
-      if(width!==innerWidth||height!==innerHeight)resize();
+      if(width!==Fit.w||height!==Fit.h)resize();
       const menu=view!=='game';
       station.update(t,dt,menu,quiet.matches);
       if(menu){
