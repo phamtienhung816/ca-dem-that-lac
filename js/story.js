@@ -33,8 +33,8 @@ const Story = (() => {
   const me = (line, more, after) => ({
     type: 'talk', who: 'Người phụ nữ xách cặp lồng', look: LOOK.me, prop: 'lunch', time: '02:17', line, mom: 1,
     ch: [
-      { t: 'Từ chối, theo nội quy số 4', r: after || 'Bà gật đầu, như đã quen bị từ chối. Trên mặt quầy còn một vòng hơi nước ấm.', refuse: 1 },
-      { t: 'Nghe bà nói thêm một câu', r: more, listen: 1 }
+      { t: 'Từ chối bà', r: after || 'Bà gật đầu, như đã quen bị từ chối. Trên mặt quầy còn một vòng hơi nước ấm.', refuse: 1 },
+      { t: 'Nghe bà nói', r: more, listen: 1 }
     ]
   });
 
@@ -145,7 +145,7 @@ const Story = (() => {
           line: 'Thư xin nghỉ việc của chị. Viết hai năm rồi, giờ chị mới dám gửi.',
           ask: [['Sao chị đổi ý?', 'Hôm qua chị khóc trong nhà vệ sinh công ty, lần thứ bốn mươi mấy. Chị hết đếm nổi.'], ['Chị có sợ không?', 'Sợ. Nhưng quen sợ rồi thì sợ cái này còn hơn.']],
           sol: 'give', why: 'Phiếu khớp sổ, còn hạn.', out: 'Chị Yến hôn lên phong bì. “Chúc em cũng gửi được bức của mình.”' }),
-        { type: 'phone', who: 'Quản lý Lộc', call: ['Lại là anh đây, {ten}. Em làm tốt quá. Tối nay anh cho em một cơ hội.', 'Em đặt cọc một ký ức thôi, loại nào không dùng tới ấy. Đổi lại anh cho em qua thử việc sớm.', 'Ai vào đây cũng cọc cả. Thủ tục thôi mà.'], ch: [{ t: 'Đồng ý đặt cọc một ký ức', r: '“Tốt lắm.” Có gì đó nhẹ bẫng đi trong đầu bạn. Không có hợp đồng nào được gửi tới.', deposit: 1 }, { t: 'Quầy này không thu cọc. Quy tắc số 8.', r: 'Đầu dây im rất lâu. “…Ai dạy em câu đó?”', pts: 150 }] },
+        { type: 'phone', who: 'Quản lý Lộc', call: ['Lại là anh đây, {ten}. Em làm tốt quá. Tối nay anh cho em một cơ hội.', 'Em đặt cọc một ký ức thôi, loại nào không dùng tới ấy. Đổi lại anh cho em qua thử việc sớm.', 'Ai vào đây cũng cọc cả. Thủ tục thôi mà.'], ch: [{ t: 'Đồng ý đặt cọc một ký ức', r: '“Tốt lắm.” Có gì đó nhẹ bẫng đi trong đầu bạn. Không có hợp đồng nào được gửi tới.', deposit: 1 }, { t: 'Không. Em không cọc gì hết.', r: 'Đầu dây im rất lâu. “…Ai dạy em câu đó?”', pts: 150 }] },
         c('Cô Kim', { hair: 'bun', hairc: '#2d2022', age: 46, cloth: 'jacket', color: 'red', skin: 'c', mouth: 'wide' }, T('0472', 'Tạ Kim', 'candy', 12), {
           pay: 1, fingers: 6, line: 'Cô có tiền đây. Cô có nhiều lắm. Cháu cầm đi, cầm nhiều tay cho nhanh.',
           ask: [['Cô lấy kẹo cho ai ạ?', 'Cho mấy đứa trong kho. Chúng nó gầy quá.'], ['Tiền này ở đâu ra?', 'Của những người đặt cọc trước cháu.']],

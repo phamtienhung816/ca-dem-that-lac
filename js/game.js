@@ -4,11 +4,11 @@
   const { NIGHTS, RULES, ENDINGS, MEM, BOOK, LOOK, SIGNS, ACTS } = Story;
   const FAKES = [4, 6, 10, 11];
   const FACES = [LOOK.an, { hair: 'long', cloth: 'aodai', color: 'plum', skin: 'c' }, { hair: 'part', cloth: 'shirt', color: 'sky', skin: 'b' }, { hair: 'bob', cloth: 'hoodie', color: 'pink', skin: 'a', mouth: 'smile' }, { hair: 'short', cloth: 'jacket', color: 'olive', skin: 'd', acc: ['helmet'] }, { hair: 'fringe', cloth: 'shirt', color: 'red', skin: 'c', acc: ['glasses'] }, { hair: 'bun', cloth: 'wool', color: 'mint', skin: 'd', mouth: 'smile' }, { hair: 'short', cloth: 'shirt', color: 'navy', skin: 'b', acc: ['nonla'] }];
-  const set = { sound: true, music: true, scare: true, ...(Store.LS.get('set') || {}) };
+  const set = { sound: true, music: true, ...(Store.LS.get('set') || {}) };
   const S = () => Store.save;
   let scr = 'title', run = null, busy = false, typing = null, lamp = 0, clockT = 0, token = 0, peeks = [], cur = null, form = 0; // form: 0 dạng người, 1 đang méo, 2 đã hoá quỷ
   const D = () => window.World?.desk; // quầy 3D, null khi đang dùng tranh 2D
-  const calm = () => !set.scare || matchMedia('(prefers-reduced-motion:reduce)').matches;
+  const calm = () => matchMedia('(prefers-reduced-motion:reduce)').matches;
 
   document.body.insertAdjacentHTML('afterbegin', `<svg width="0" height="0" style="position:absolute" aria-hidden="true">${Art.defs}</svg>`);
 
@@ -43,13 +43,11 @@
     ['#hMem', 'Ký ức', 'Mỗi lần xử lý sai, bạn quên một điều. Quên hết cả năm, bạn sẽ phải trực lại đêm nay.']
   ];
   const TOUR3 = [
-    [['#spots [data-id=stub]', '#bDocs'], 'Phiếu và sổ', 'Bấm vào phiếu và sổ trên quầy để cầm lên so. Lệch một chữ cũng phải từ chối.'],
-    [['#spots [data-id=rules]', '#bRules'], 'Nội quy', 'Bấm vào tờ giấy để đọc. Trong lúc đọc, đồng hồ vẫn chạy.'],
-    ['#bLamp', 'Soi đèn', 'Nhìn bóng trên tường sau lưng khách. Mỗi lần soi tốn một pin.'],
-    ['#stick', 'Đi lại', 'Đẩy cần tròn để đi. Vuốt màn hình để nhìn quanh.'],
-    ['#bWalk', 'Vào kho', 'Tìm món đồ mang đúng số trong sổ, cầm về quầy rồi đưa cho khách.'],
-    ['#acts', 'Quyết định', 'Phiếu khớp thì trả đồ. Phiếu sai thì từ chối. Không phải người thì bấm chuông.'],
-    ['#hMem', 'Ký ức', 'Mỗi lần xử lý sai, bạn quên một điều. Quên hết cả năm là phải trực lại.']
+    [['#stick', '#say'], 'Đi và nhìn', ['Đẩy cần tròn để đi. Vuốt màn hình để nhìn.', 'W A S D để đi. Bấm vào cảnh rồi rê chuột để nhìn, Esc để hiện lại chuột.']],
+    ['#spots [data-id=rules]', 'Mặt bàn', 'Chạm vào đồ trên bàn để dùng. Đọc nội quy trước đã.'],
+    ['#spots [data-id=stamp]', 'Con dấu', 'Đóng dấu là từ chối khách.'],
+    ['#spots [data-id=bell]', 'Chuông', 'Chỉ dành cho thứ không phải người.'],
+    ['#hMem', 'Ký ức', 'Sai một lần, bạn quên một điều.']
   ];
   const stuck = () => $('#dlgB').classList.contains('lost'); // hộp thoại phải chọn một trong hai nút
   $('#dlgX').onclick = () => stuck() || close();
@@ -82,10 +80,10 @@
   }
   $('#s-title').addEventListener('click', () => { if (shutUp) { Sound.boot(); openUp(); } });
   for (const k of ['pointerup', 'keydown', 'click']) addEventListener(k, () => set.sound && Sound.boot(), true);
-  async function lurk() { if (shutUp || $('#gap').offsetWidth === 0) return; // thứ nằm sau cửa cuốn: tắt "cảnh giật mình" trong Cài đặt thì nó không ra
-    const g = $('#gap'); if (!g.firstChild) g.innerHTML = Art.gap(); document.querySelectorAll('#s-title .peek, #s-title .grip').forEach(e => { if (!set.scare) e.remove(); });
-    if (!set.scare) return g.classList.remove('in'), g.parentNode.classList.remove('in'); if (lurk.on) return; lurk.on = 1;
-    const [a, b] = await Promise.all([Ghost.load('grip'), Ghost.load('peek')]); lurk.on = 0; if (!a || !b || !set.scare || $('#s-title .grip')) return;
+  async function lurk() { if (shutUp || $('#gap').offsetWidth === 0) return; // thứ nằm sau cửa cuốn
+    const g = $('#gap'); if (!g.firstChild) g.innerHTML = Art.gap();
+    if (lurk.on) return; lurk.on = 1;
+    const [a, b] = await Promise.all([Ghost.load('grip'), Ghost.load('peek')]); lurk.on = 0; if (!a || !b || $('#s-title .grip')) return;
     g.insertAdjacentHTML('beforeend', `<div class="peek"><div class="sway"><img src="${b}" alt=""><b class="eye idle"><i></i></b></div></div>`);
     $('.gate').insertAdjacentHTML('beforeend', `<div class="grip" aria-hidden="true">${Ghost.GRIP.map((f, i) => `<i style="background-image:url(${a});background-position:${i / 12 * 100}% 0;left:${(f.x - 75) / 14}%;top:${f.y / 2.9}%;rotate:${f.a.toFixed(1)}deg;animation-duration:${f.h ? 11 : 8}s;animation-delay:${(f.h ? 5 + (6 - f.i) * .1 : 2.5 + f.i * .1).toFixed(1)}s"></i>`).join('')}</div>`);
     setTimeout(() => { $('#s-title').classList.add('in'); g.classList.add('in'); }, 60);
@@ -216,8 +214,8 @@
   function ends() { dialog('Các kết thúc', `<div class="ends">${Object.entries(ENDINGS).map(([k, v]) => S().endings.includes(k) ? `<div><h3>${v.t}</h3><p>${v.hint}</p></div>` : `<div class="no"><h3>Chưa tìm ra</h3><p>Gợi ý: ${v.hint}</p></div>`).join('')}</div>`); }
   function hist() { const h = S().history; dialog('Lịch sử ca trực', h.length ? `<ul class="tally">${h.map(x => `<li><span>${x.night ? 'Đêm ' + x.night : 'Ca vô tận'}${x.duo ? ' với ' + esc(x.duo) : ''}, ${new Date(x.at).toLocaleString('vi-VN', { day: 'numeric', month: 'numeric', hour: '2-digit', minute: '2-digit' })}</span><b>${num(x.pts)} điểm, đúng ${x.ok}/${x.total}${x.earned != null ? ` · ${Shift.currency(x.earned)} · Thưởng ${Shift.currency(x.bonus)}` : ''}</b></li>`).join('')}</ul>` : '<p>Chưa có ca nào.</p>'); }
   function settings() {
-    const b = dialog('Cài đặt', `<label class="sw"><input type="checkbox" id="setSnd" ${set.sound ? 'checked' : ''}>Âm thanh</label><label class="sw"><input type="checkbox" id="setMus" ${set.music ? 'checked' : ''}>Nhạc nền</label><label class="sw"><input type="checkbox" id="setScr" ${set.scare ? 'checked' : ''}>Cảnh giật mình</label><p class="small keys2"><kbd>1</kbd> Trả đồ <kbd>2</kbd> Từ chối <kbd>3</kbd> Chuông <kbd>L</kbd> Soi đèn <kbd>Cách</kbd> Bỏ qua</p>`);
-    b.onchange = () => { set.sound = $('#setSnd').checked; set.music = $('#setMus').checked; Sound.music(set.music); set.scare = $('#setScr').checked; Store.LS.set('set', set); Sound.boot(); Sound.set(set.sound); sndBtn(); if (scr === 'title') lurk(); };
+    const b = dialog('Cài đặt', `<label class="sw"><input type="checkbox" id="setSnd" ${set.sound ? 'checked' : ''}>Âm thanh</label><label class="sw"><input type="checkbox" id="setMus" ${set.music ? 'checked' : ''}>Nhạc nền</label>`);
+    b.onchange = () => { set.sound = $('#setSnd').checked; set.music = $('#setMus').checked; Sound.music(set.music); Store.LS.set('set', set); Sound.boot(); Sound.set(set.sound); sndBtn(); if (scr === 'title') lurk(); };
   }
   const ico = d => `<svg viewBox="0 0 24 24" width="24" height="24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">${d}</svg>`;
   const sndBtn = () => { for (const b of [$('#bSound'), $('#tSound')]) { b.innerHTML = ico('<path d="M4 9v6h4l5 4V5L8 9Z" fill="currentColor"/>' + (set.sound ? '<path d="M16.500 9a4 4 0 0 1 0 6M19 6.500a8 8 0 0 1 0 11"/>' : '<path d="M17 9.500l5 5M22 9.500l-5 5"/>')); b.setAttribute('aria-label', set.sound ? 'Tắt âm thanh' : 'Bật âm thanh'); } };
@@ -293,7 +291,7 @@
       const r = RULES[k]; if (r.print) return `<li class="rule print"><b>In</b><span>${r.t}</span></li>`;
       const cutd = run.mode === 'story' && struck().includes(k), his = cutd && !S().struck.includes(k), seen = run.seenR.includes(k);
       return `<li class="rule ${cutd ? 'cut' : ''} ${seen ? (r.fake ? 'float' : 'press') : ''}"><b>${r.n}</b><span style="font-family:'${r.font}',cursive">${r.t}</span><small>${r.by === 'không ký tên' ? r.by : 'ký: ' + r.by}</small>${seen ? `<em>${r.fake ? 'Mực nằm hờ trên mặt giấy.' : 'Nét chữ lún sâu xuống giấy.'}</em>` : ''}${st ? `<div class="rb">${seen ? '' : `<button data-soi="${k}" ${run.batt ? '' : 'disabled'}>Soi chữ (1 pin)</button>`}<button data-cut="${k}" ${his ? 'disabled' : ''}>${his ? 'Đồng nghiệp đã gạch' : cutd ? 'Bỏ gạch' : 'Gạch bỏ'}</button></div>` : ''}</li>`;
-    }).join('')}</ol>${run.mode === 'endless' ? `<h3>Lời người trước để lại</h3>${run.notes.length ? run.notes.map(n => `<li class="rule"><b>?</b><span style="font-family:var(--pen)">Khách ${SIGNS[n.sign]} thì ${ACTS[n.act]}.</span><small>${esc(n.nick)}: cứu ${n.saved}, hại ${n.hurt}</small></li>`).join('') : '<p class="small">Chưa có.</p>'}` : ''}<h3>Thứ tự xét</h3><p class="small">Gặp thứ không phải người, bấm chuông ngay. Với người thật, xem thẻ đỏ và tiền cọc trước khi so phiếu. Đừng chỉ nhìn mặt mà đoán.</p>${run.duo ? '<h3>Ca đôi</h3><p class="small">Tin nhắn lúc 02:17 là giả. Đồng nghiệp gõ tường ba tiếng. Nếu chỉ nghe hai tiếng, đừng gõ lại.</p>' : ''}<button class="link" data-how>Cách chơi</button>`;
+    }).join('')}</ol>${run.mode === 'endless' ? `<h3>Lời người trước để lại</h3>${run.notes.length ? run.notes.map(n => `<li class="rule"><b>?</b><span style="font-family:var(--pen)">Khách ${SIGNS[n.sign]} thì ${ACTS[n.act]}.</span><small>${esc(n.nick)}: cứu ${n.saved}, hại ${n.hurt}</small></li>`).join('') : '<p class="small">Chưa có.</p>'}` : ''}<p class="small">Đã phải bấm chuông thì khỏi xét phiếu.</p>${run.duo ? '<h3>Ca đôi</h3><p class="small">Tin nhắn lúc 02:17 là giả. Đồng nghiệp gõ tường ba tiếng. Nếu chỉ nghe hai tiếng, đừng gõ lại.</p>' : ''}<button class="link" data-how>Cách chơi</button>`;
     $('#rulesPane').innerHTML = html; if ($('#dlg').open && $('#dlgB').classList.contains('papery')) { $('#dlgB').innerHTML = `<div class="sheet" style="padding:8px 0">${html}</div>`; }
   }
   document.addEventListener('click', e => {
@@ -304,12 +302,15 @@
     keep(); hud(); rules(); toolState();
   });
 
-  /* ---------- lời thoại ---------- */
+  /* ---------- lời thoại ----------
+     Trong cảnh 3D lời nói tự tan như phụ đề. Chạm vào khách thì nghe lại. */
+  let hushT = 0;
+  const hush = () => { if (!$('#acts .opt')) $('#speech').classList.add('quiet'); };
   function say(name, text) {
-    $('#spkr').textContent = name; const el = $('#say'); if (typing) typing.stop(); el.textContent = ''; D()?.talk(!!text && name !== 'Camera số 2');
+    clearTimeout(hushT); $('#speech').classList.remove('quiet'); $('#spkr').textContent = name; const el = $('#say'); if (typing) typing.stop(); el.textContent = ''; D()?.talk(!!text && name !== 'Camera số 2');
     return new Promise(res => {
       let i = 0; const fast = matchMedia('(prefers-reduced-motion:reduce)').matches;
-      const fin = () => { clearInterval(t); el.textContent = text; typing = null; D()?.talk(false); res(); };
+      const fin = () => { clearInterval(t); el.textContent = text; typing = null; D()?.talk(false); if (D()) hushT = setTimeout(hush, 5500); res(); };
       const t = setInterval(() => { i += 2; el.textContent = text.slice(0, i); if (i % 8 === 0) Sound.play('type'); if (i >= text.length) fin(); }, 28);
       typing = { stop: fin }; if (fast || !text) fin();
     });
@@ -340,7 +341,7 @@
     if (form === 2 || !isGhost(cur) || !$('#fiend').hasAttribute('href')) return; form = 2; D()?.form(2); const st = $('#stage').classList, c = cur;
     if (quick) return st.add('fiend');
     Sound.play('turn'); Sound.fear(1); [[0, 1], [90, 0], [190, 1], [270, 0], [420, 1], [480, 0], [620, 1]].forEach(([ms, on]) => after(ms, () => st.toggle('fiend', !!on)));
-    after(620, () => { $('#hands').innerHTML = Art.hands({ ...c.look, skin: 'z', color: 'ink', fingers: c.fingers }); flash('Nó hoá quỷ rồi. Bấm chuông!'); });
+    after(620, () => { $('#hands').innerHTML = Art.hands({ ...c.look, skin: 'z', color: 'ink', fingers: c.fingers }); flash('Nó không còn là người nữa.'); });
     if (run.duo) Duo.set({ turned: run.i }); doom(c);
   }
   const tick = left => { const n = Math.ceil(left / 1000); if (left > 0 && n <= 5 && n !== tick.n) Sound.play('tick'); tick.n = n; };
@@ -362,7 +363,7 @@
       Sound.play(Math.random() < .5 ? 'thunder' : 'whisper'); st.add('haunted'); await wait(2300); st.remove('haunted');
     }
   }
-  const specter = async kind => { if (!set.scare) return; const u = await Ghost.load(kind), i = document.createElement('img'); i.className = 'specter'; i.alt = ''; i.src = u; if (scr === 'result') $('#s-result').prepend(i); };
+  const specter = async kind => { const u = await Ghost.load(kind), i = document.createElement('img'); i.className = 'specter'; i.alt = ''; i.src = u; if (scr === 'result') $('#s-result').prepend(i); };
 
   /* ---------- khách ---------- */
   function person(look, o = {}, face) {
@@ -381,12 +382,12 @@
     const pay = o.pay ? ' Khách đẩy một xấp tiền qua quầy.' : '', shelf = `${Art.item(bk.item, o.red)}<span>${o.shelf || (o.red ? 'Món đồ trong kho có buộc một tấm thẻ đỏ.' : 'Món đồ trong kho, thẻ trắng.')}`;
     $('#docs').innerHTML = seat === 'front' ? `${A}<div class="shelf tip"><span>${pay ? `<b>${pay}</b><br>` : ''}Bấm vào một dòng để gửi qua bộ đàm. Hỏi người trong kho xem khách có bóng không.</span></div>` : seat === 'back' ? `${B}<div class="shelf">${shelf}</span></div>` : `${A}${B}<div class="shelf">${shelf}${pay}</span></div>`;
   }
-  function toolState() { const l = $('#bLamp'); if (l) { l.disabled = !run.batt || busy; l.textContent = `${seat === 'back' ? 'Phóng to' : 'Soi đèn'}${D() ? ` · ${run.batt}` : ` (còn ${run.batt})`}`; } const g = $('#rGive'); if (g) g.disabled = !run?.duo || !run.batt; }
+  function toolState() { const l = $('#bLamp'); if (l) { l.disabled = !run.batt || busy; l.textContent = D() ? 'Soi' : `${seat === 'back' ? 'Phóng to' : 'Soi đèn'} (còn ${run.batt})`; } const g = $('#rGive'); if (g) g.disabled = !run?.duo || !run.batt; }
   function shine() {
     const z = seat === 'back' ? 'zoom' : 'lit', d = D(); if (!run || busy || !run.batt || !$('#bLamp') || $('#stage').classList.contains(z)) return;
-    if (d && !d.canLamp()) return d.go('desk', shine); d?.dropPapers(); shutRules();
+    if (d && !d.canLamp()) return; d?.dropPapers(); shutRules();
     run.batt--; keep(); Sound.play(z === 'zoom' ? 'zoom' : 'lamp'); hud(); rules(); toolState();
-    if (z === 'zoom') { const c = cur; $('#stage').classList.add('zoom'); frame(); Sound.play('radio'); say('Camera số 2', 'Nhìn sang phải, trên tường sau lưng khách. Có bóng không?'); if (sees(c) && !calm()) { after(2600, corrupt); after(4200, () => !busy && turn()); } clearTimeout(lamp); lamp = setTimeout(() => { $('#stage').classList.remove('zoom'); frame(); if (cur === c && !busy) say('Camera số 2', 'Camera lại nhiễu.'); }, 6500); return; }
+    if (z === 'zoom') { const c = cur; $('#stage').classList.add('zoom'); frame(); Sound.play('radio'); say('Camera số 2', 'Hình rõ lại được vài giây.'); if (sees(c) && !calm()) { after(2600, corrupt); after(4200, () => !busy && turn()); } clearTimeout(lamp); lamp = setTimeout(() => { $('#stage').classList.remove('zoom'); frame(); if (cur === c && !busy) say('Camera số 2', 'Camera lại nhiễu.'); }, 6500); return; }
     $('#torchG').setAttribute('transform', 'translate(60,30)'); $('#stage').classList.add('lit'); clearTimeout(lamp); if (sees(cur) && !calm()) { after(1300, corrupt); after(2900, () => !busy && turn()); } lamp = setTimeout(() => { $('#stage').classList.remove('lit'); Sound.play('click'); }, 6500);
   }
 
@@ -411,6 +412,13 @@
         else flash('Hết giờ tính tiền. Tiếp tục trực đến 02:17.');
       }
     }, 125);
+  }
+  // đưa nhầm món: khách lắc đầu, mất giờ. Ca đôi thì mất công đi lấy lại là đủ, vì đồng hồ theo máy chủ phòng.
+  const SLIP = 8000;
+  function wrongItem() {
+    if (!run || busy) return; if (run.duo) return hint('Không phải món này.');
+    if (run.mode === 'story') { if (run.shift.ms > 0) { Shift.tick(run, SLIP); Shift.hud(run); keep(); } } else run.fine = SLIP;
+    hint('Khách lắc đầu. Mất 8 giây.');
   }
   function moreGuests() {
     blankDesk(); empty(); busy = false; $('#tools').onclick = null;
@@ -443,19 +451,19 @@
   const advance = b => { if (!run.duo) return next(); gate(1, b, () => choreDue(run.i) ? doChore() : next()); };
 
   async function customer(c) {
-    const t = token; busy = false; cur = c; Sound.play('paper');
+    const t = token; busy = false; cur = c; Sound.play('paper'); $('#s-game').classList.remove('asking');
     person(c.look, { fingers: c.fingers, noShadow: c.noShadow, glow: c.glow, tears: c.tears }, c.face);
     setTimeout(() => t === token && cur === c && Sound.play(c.face && seat !== 'back' ? 'drag' : 'steps'), 120); armGhost(c); docs(c.tk, c.bk, { red: c.red, pay: c.pay });
     $('#tools').innerHTML = `<button class="lamp" id="bLamp"></button><div class="qs">${(c.ask || []).map((q, i) => `<button data-q="${i}">${q[0]}</button>`).join('')}</div><button id="bRules">Nội quy</button>`; if (seat === 'back') $('#tools').innerHTML = '<button class="lamp" id="bLamp"></button><button id="bRules">Nội quy</button>'; if (D()) $('#bRules').insertAdjacentHTML('beforebegin', `<button id="bDocs">${{ front: 'Phiếu', back: 'Sổ' }[seat] || 'Phiếu và sổ'}</button>`); toolState(); whisper(c);
-    $('#tools').onclick = e => { const b = e.target.closest('button'); if (!b) return; if (b.id === 'bLamp') return shine(); if (b.id === 'bRules') return openRules(); if (b.id === 'bDocs') return D()?.lift('both'); if (b.dataset.q && !busy) { say(c.name, c.ask[b.dataset.q][1]); b.disabled = true; if (![...document.querySelectorAll('#tools [data-q]')].some(x => !x.disabled)) after(900, corrupt); } };
+    $('#tools').onclick = e => { const b = e.target.closest('button'); if (!b) return; if (b.id === 'bLamp') return shine(); if (b.id === 'bRules') return openRules(); if (b.id === 'bDocs') return D()?.lift('both'); if (b.dataset.q && !busy) { $('#s-game').classList.remove('asking'); say(c.name, c.ask[b.dataset.q][1]); b.disabled = true; if (![...document.querySelectorAll('#tools [data-q]')].some(x => !x.disabled)) after(900, corrupt); } };
     $('#acts').innerHTML = `<button class="btn green" data-d="give" data-k="give">Trả đồ</button><button class="btn red" data-d="refuse" data-k="refuse">Từ chối</button><button class="btn brass" data-d="bell" data-k="bell">Bấm chuông</button>`;
-    if (seat === 'back') say('Camera số 2', 'Phóng to hình để tìm bóng khách trên tường.'); else say(c.name, c.line);
+    if (seat === 'back') say('Camera số 2', 'Hình nhiễu quá, không rõ gì.'); else say(c.name, c.line);
     serviceClock(c);
     const vote = ask(['give', 'refuse', 'bell'], k => decide(c, k)); $('#acts').onclick = e => { const b = e.target.closest('[data-d]'), k = b?.dataset.d; if (!b || busy || k === 'give' && D() && !D().give()) return; if (k === 'give' && seat === 'back' && !D()) Duo.set({ hand: run.i }); vote(k); }; giveLabel();
     const how = D() ? 'solo3' : 'solo'; if (run.night === 1 && !run.i && !run.duo && !S().nights[1] && !knows(how)) setTimeout(() => t === token && cur === c && !busy && !modal() && Guide.tour(D() ? TOUR3 : TOUR, () => learnt(how)), D() ? 3000 : 1000);
     if (run.mode === 'endless') {
       const T = (Shift.patience?.(run.i, !!run.duo, !!D()) ?? (run.duo ? Math.max(26, 60 - run.i) : Math.max(13, 34 - run.i * .7) + (D() ? 14 : 0))) * 1000; let left = T, at = performance.now(); run.left = 1; $('#timer').hidden = false;
-      clockT = setInterval(() => { const n = performance.now(); if (run?.duo ? Duo.on : !$('#dlg').open && !document.hidden) left -= n - at; at = n; if (run.hurry) { left = Math.min(left, run.duo ? 10000 : 6000); run.hurry = 0; } if (left < T * (run.duo ? .25 : .4)) corrupt(); run.left = Math.max(0, left / T); $('#timer i').style.transform = `scaleX(${run.left})`; $('#timer').classList.toggle('low', left < 5000); tick(left); if (left <= 0 && t === token) { clearInterval(clockT); timeUp(c); } }, 100);
+      clockT = setInterval(() => { const n = performance.now(); if (run?.duo ? Duo.on : !$('#dlg').open && !document.hidden) left -= n - at; at = n; if (run.fine) { left -= run.fine; run.fine = 0; } if (run.hurry) { left = Math.min(left, run.duo ? 10000 : 6000); run.hurry = 0; } if (left < T * (run.duo ? .25 : .4)) corrupt(); run.left = Math.max(0, left / T); $('#timer i').style.transform = `scaleX(${run.left})`; $('#timer').classList.toggle('low', left < 5000); tick(left); if (left <= 0 && t === token) { clearInterval(clockT); timeUp(c); } }, 100);
     }
   }
   function openRules() {
@@ -551,8 +559,8 @@
     say('Người phụ nữ xách cặp lồng', 'Đây, phiếu của cô. Cô đến nhận con cô. Nó đang ngồi ngay sau cái quầy này.');
     options([
       { t: 'Trả món đồ số 0000 cho mẹ', k: 've' }, { t: 'Từ chối bà, rồi ký hợp đồng', k: 'lai' },
-      { t: 'Nhờ Khoa giữ quầy hộ một lát', k: 'doi', lock: sum('khoa') < 0 ? 'Khoa đã về nhà, vì đêm thứ tư bạn bảo cậu về.' : '' },
-      { t: 'Đốt tờ nội quy', k: 'dot', lock: fakes < 3 || !sum('name9') ? `Cần gạch ba quy tắc giả (đã gạch ${fakes}) và nhớ ra tên Bé Số 9 (${sum('name9') ? 'đã nhớ' : 'chưa nhớ'}).` : '' }
+      { t: 'Nhờ Khoa giữ quầy hộ một lát', k: 'doi', lock: sum('khoa') < 0 ? 'Không thấy Khoa đâu.' : '' },
+      { t: 'Đốt tờ nội quy', k: 'dot', lock: fakes < 3 || !sum('name9') ? 'Tờ giấy chưa chịu cháy.' : '' }
     ], c => {
       if (c.k !== 've' || close3) return finish(c.k);
       say('Mẹ', '“Phiếu ghi con tôi đang làm ở công ty lớn. Sổ ghi trượt bốn mươi ba lần. Không khớp, phải không con?”');
@@ -638,7 +646,7 @@
   function paint() { // ai đang chọn gì
     if (!pend || pend.any) return; const a = voteOf(Duo.me), b = voteOf(M());
     document.querySelectorAll('#acts [data-k]').forEach(e => { e.setAttribute('aria-pressed', e.dataset.k === a); e.classList.toggle('hers', e.dataset.k === b); e.dataset.who = e.dataset.k === b ? Duo.mate.nick || 'Đồng nghiệp' : ''; });
-    const t = !a && !b ? 'Cùng chọn một cách xử lý để chốt lượt.' : a && b ? 'Hai người chọn khác nhau. Trao đổi qua bộ đàm rồi chọn lại.' : a ? `Đợi ${Duo.mate?.nick || 'đồng nghiệp'} chọn.` : `${Duo.mate?.nick || 'Đồng nghiệp'} đã chọn. Đến lượt bạn.`;
+    const t = !a && !b ? '' : a && b ? 'Hai người chọn khác nhau. Trao đổi qua bộ đàm rồi chọn lại.' : a ? `Đợi ${Duo.mate?.nick || 'đồng nghiệp'} chọn.` : `${Duo.mate?.nick || 'Đồng nghiệp'} ${{ give: 'muốn trả đồ', refuse: 'muốn từ chối', bell: 'muốn bấm chuông' }[b] || 'đã chọn'}. Đến lượt bạn.`;
     let e = $('#agree'); if (!e) { $('#acts').insertAdjacentHTML('afterbegin', '<p id="agree" role="status"></p>'); e = $('#agree'); } if (e.textContent !== t) { e.textContent = t; e.classList.toggle('no', !!(a && b)); }
   }
   // cổng: chỉ đi tiếp khi cả hai đã bấm
@@ -660,7 +668,7 @@
     if (m?.knock > seenK) { seenK = m.knock; Sound.play('knock3'); shakeBox(); heard({ t: `${dm.nick || 'Đồng nghiệp'} gõ tường ba tiếng.`, sys: 1 }); }
     if (m?.gave > seenP) { run.batt += Math.min(3, m.gave - seenP); seenP = m.gave; Sound.play('batt'); hud(); toolState(); heard({ t: `${dm.nick || 'Đồng nghiệp'} đưa bạn một viên pin.`, sys: 1 }); }
     if (m?.hand === run.i && seat === 'front' && cur && !busy) D()?.receive();
-    if (m?.turned === run.i && cur && !busy && run.doomed !== run.i) { if (!calm() && !form) turn(); if (run.doomed !== run.i) { doom(cur); flash('Nó hoá quỷ rồi. Bấm chuông!'); Sound.play('turn'); } }
+    if (m?.turned === run.i && cur && !busy && run.doomed !== run.i) { if (!calm() && !form) turn(); if (run.doomed !== run.i) { doom(cur); flash('Nó không còn là người nữa.'); Sound.play('turn'); } }
     if (chore) chore.see?.(m?.tk?.i === run.i ? m.tk.v : null, Duo.host1 ? chore.m.p : Math.max(0, Math.min(1, Number(m?.tp) || 0)));
     if (!pend) return;
     const own = Duo.host1, r = own ? Duo.me.res : m?.res;
@@ -830,6 +838,8 @@ new ResizeObserver(frame).observe($('#stage'));
     const g = $('#s-game').classList; if (e.key === 'Escape' && D()) { shutRules(); D().dropPapers(); }
     if (!(g.contains('reading') && /^Arrow(Up|Down)$/.test(e.key)) && !$('#tour') && D()?.key(e, true)) return e.preventDefault();
     if (e.key === ' ' && typing) { e.preventDefault(); typing.stop(); }
+    if (e.key === 'Enter' && $('#bNext') && document.activeElement !== $('#bNext')) { e.preventDefault(); $('#bNext').click(); }
+    if (D() && '123'.includes(e.key)) return document.querySelectorAll(g.contains('asking') ? '#tools [data-q]' : '#acts .opt')[e.key - 1]?.click();
     if ('123'.includes(e.key)) ($('#acts [data-d=' + ['give', 'refuse', 'bell'][e.key - 1] + ']') || document.querySelectorAll('#acts .opt')[e.key - 1])?.click();
     if (e.key.toLowerCase() === 'l') shine();
   });
@@ -838,9 +848,10 @@ new ResizeObserver(frame).observe($('#stage'));
   /* ---------- nối với quầy 3D ---------- */
   if (D()) {
     Object.assign(D().on, {
-      open: () => !!cur && !busy, cells: () => run?.batt, calm, sound: k => Sound.play(k), lamp: shine, rules: openRules, phone: () => phone.pick?.(), calling: () => !!phone.pick,
+      open: () => !!cur && !busy, cells: () => run?.batt, calm, sound: k => Sound.play(k), lamp: shine, rules: openRules, ask: () => { $('#s-game').classList.toggle('asking', !!$('#tools [data-q]:enabled') && !$('#s-game').classList.contains('asking')); if ($('#speech').classList.contains('quiet')) { $('#speech').classList.remove('quiet'); clearTimeout(hushT); hushT = setTimeout(hush, 5500); } }, skip: () => typing?.stop(), phone: () => phone.pick?.(), calling: () => !!phone.pick,
       act: k => $(`#acts [data-d=${k}]`)?.click(), knock: () => $('#rKnock').click(), pass: () => run?.duo && Duo.set({ hand: run.i }), held: giveLabel,
-      tip: k => hint({ find: 'Tìm món đồ mang đúng số trong sổ.', wrong: 'Không phải món này. Xem lại số trong sổ.', wait: `Đợi ${Duo.mate?.nick || 'đồng nghiệp'} đưa món đồ qua ô cửa.` }[k]),
+      tip: k => k === 'wrong' ? wrongItem() : hint({ wait: `Đợi ${Duo.mate?.nick || 'đồng nghiệp'} đưa món đồ qua ô cửa.` }[k] || ''),
+      papersNeedMouse: () => !!run?.duo,
       pose: p => run?.duo && Duo.pose?.(p)
     });
     Duo.onpose?.(p => D()?.pose(p));

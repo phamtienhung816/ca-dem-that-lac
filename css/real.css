@@ -1,0 +1,18 @@
+/* Chơi bằng đồ vật thật trong cảnh 3D: không có nút cho những việc đã có đồ vật trên bàn.
+   Phiếu, sổ, nội quy, chuông, con dấu, khách và món đồ đều chạm thẳng vào. Nút Soi chỉ hiện khi đang cầm đèn. */
+.atDesk #s-game :is(#tools :is(#bDocs,#bRules),#pad :is(#bWalk,#bDrop),#acts [data-d]){display:none!important}
+.atDesk #s-game #tools #bLamp{display:none}
+.atDesk #s-game.torch:not(.reading,.tasking,.radio):not(:has(#acts :is(.opt,#bNext))) #tools #bLamp{display:grid;place-content:center;justify-items:center;gap:2px;position:absolute;left:auto;right:calc(var(--edge) + var(--sr,0px) + 6px);bottom:calc(var(--edge) + var(--pb,0px) + 6px);z-index:4;box-sizing:border-box;width:84px;height:84px;min-height:0;padding:0;border-radius:50%;font-size:1.05em;font-weight:600;color:#ffe2a6;background:radial-gradient(circle,#2a2112e6 30%,#0a100ee6 74%);border:1px solid #ffd27d80;box-shadow:0 0 0 1px #000a,0 0 18px #ffb84a2e}
+.atDesk #s-game.torch #tools #bLamp:active:enabled{background:#ffd27d;color:#241505}
+.atDesk #s-game.torch #tools #bLamp:disabled{opacity:.4;box-shadow:none}
+.atDesk #s-game #tools #bLamp::before{content:'';display:block;box-sizing:content-box;width:26px;min-width:0;height:26px;padding:0;border:0;border-radius:0;opacity:.95;background:currentColor;-webkit-mask:var(--torch) 50%/contain no-repeat;mask:var(--torch) 50%/contain no-repeat;--torch:url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 24 24' fill='none' stroke='%23000' stroke-width='2' stroke-linejoin='round' stroke-linecap='round'%3E%3Cpath d='M7 9h10l-2.500 4v8h-6v-8ZM7 9V6h10v3M12 15v2M12 3V1M6 3 5 2M18 3l1-1'/%3E%3C/svg%3E")}
+/* chạm vào khách mới hiện câu hỏi */
+.atDesk #s-game:not(.asking) .qs{display:none}
+.atDesk #s-game #agree{text-align:right}
+/* biên bản: tờ giấy có sẵn lời mời, không phải bảng nút */
+.atDesk #s-game #acts .verdict+#bNext{min-height:40px;margin-top:-6px;font:600 1em/1.3 var(--body);letter-spacing:0;text-transform:none;color:#ffe2a6;background:none;border:0;box-shadow:none;text-align:right;text-shadow:0 1px 3px #000}
+.atDesk #s-game #acts .verdict+#bNext::before,.atDesk #s-game #acts .verdict+#bNext::after{display:none}
+/* phụ đề: không chắn tay chạm vào đồ phía sau, nói xong thì tan */
+.atDesk #s-game :is(#talk,#speech){pointer-events:none}
+.atDesk #s-game #speech{transition:opacity .7s}.atDesk #s-game #speech.quiet{opacity:0}
+.atDesk #s-game #hud{pointer-events:none}.atDesk #s-game #hud button{pointer-events:auto}
