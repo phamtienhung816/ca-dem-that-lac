@@ -56,7 +56,7 @@ window.Shift = (() => {
       r.shift.earned -= cut;
       return cut ? ' · Phạt ' + currency(cut) : '';
     }
-    if (r.night && !r.shift.ms) return ' · Hết giờ tính tiền';
+    if (r.night && !r.shift.ms) return ' · Đã chốt doanh thu';
     const before = bonus(r), amount = right ? 10000 : 5000;
     r.shift.earned += amount;
     const plus = bonus(r) - before;
@@ -68,7 +68,7 @@ window.Shift = (() => {
         cell = ' · +1 pin';
       }
     }
-    return ' · +' + currency(amount) + (plus ? ' · Thưởng ' + currency(plus) : '') + cell;
+    return ' · +' + currency(amount) + (plus ? ' · Thưởng tăng ' + currency(plus) : '') + cell;
   }
   function pay(save, r) {
     const award = bonus(r);
@@ -77,20 +77,20 @@ window.Shift = (() => {
     return { earned: r.shift.earned, bonus: award };
   }
   const short = n => n / 1000 + 'k';
-  function report(r) {
+  function report(r, failed = false) {
     return '<li><span>Doanh thu</span><b>' + short(r.shift.earned) + ' / ' + short(goal(r.night)) +
-      '</b></li>' + (bonus(r) ? '<li><span>Thưởng</span><b>+' + currency(bonus(r)) + '</b></li>' : '');
+      '</b></li>' + (!failed && bonus(r) ? '<li><span>Tiền thưởng</span><b>+' + currency(bonus(r)) + '</b></li>' : '');
   }
   function hud(r) {
     const cash = document.getElementById('hCash'), time = document.getElementById('hLimit');
     const { ms, earned } = r.shift, target = goal(r.night);
     cash.textContent = earned / 1000 + '/' + short(target);
-    cash.title = 'Doanh thu ' + currency(earned) + ' / ' + currency(target) + ' · Thưởng ' + currency(bonus(r));
+    cash.title = 'Doanh thu ' + currency(earned) + ' / ' + currency(target) + ' · Thưởng dự kiến ' + currency(bonus(r));
     cash.setAttribute('aria-label', cash.title);
     cash.classList.toggle('met', earned >= target);
     time.textContent = r.night ? stamp(ms) : '∞';
     time.classList.toggle('low', !!r.night && ms <= 30000);
-    time.title = r.night ? 'Giờ nhận khách còn lại' : 'Giới hạn riêng cho từng khách';
+    time.title = r.night ? 'Thời gian nhận khách còn lại' : 'Mỗi khách có thời gian chờ riêng';
     time.setAttribute('aria-label', time.title + ' ' + time.textContent);
   }
 
@@ -113,7 +113,7 @@ window.Shift = (() => {
     return q;
   }
   function prompt(r) {
-    return 'Đủ chỉ tiêu. Thưởng ' + currency(bonus(r)) + '. Cứ thêm 30.000\u00a0₫, thưởng thêm 10.000\u00a0₫.';
+    return 'Đã đạt chỉ tiêu. Chốt sổ bây giờ, bạn được thưởng ' + currency(bonus(r)) + '. Kiếm thêm ' + currency(30000 - (r.shift.earned - goal(r.night)) % 30000) + ' để tăng tiền thưởng lên ' + currency(bonus(r) + 10000) + '.';
   }
   function visitor(r, random) {
     const { date, rules, twist } = Story.NIGHTS[r.night - 1];
@@ -128,7 +128,7 @@ window.Shift = (() => {
           c.pay && !rules.includes(8) || age > 7 && !rules.includes('p2')) continue;
       if (dark && (c.noShadow || c.glow)) continue;
       c.tk.date = c.bk.date = Math.max(1, date - age);
-      if (age > 7) c.why = 'Gửi ngày ' + c.tk.date + ', nay là ngày ' + date + '. Quá 7 đêm.';
+      if (age > 7) c.why = 'Gửi ngày ' + c.tk.date + ', hôm nay là ngày ' + date + '. Đã quá hạn 7 đêm.';
       twist?.(c, date, random || Math.random, (r.i - firstOffer(r) + 1) / 2);
       c.extra = true;
       return c;

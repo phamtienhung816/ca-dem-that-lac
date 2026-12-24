@@ -364,17 +364,17 @@ window.Counter3D = (() => {
     // tag: có nhãn chữ khi lại gần. Đồ trên mặt bàn chỉ có chấm sáng, tên để cho trình đọc màn hình.
     function spot(id, o) { spots.set(id, { id, r: .1, y: 0, ...o }); }
     const front = () => seat !== 'back', shop = () => !!guest && !!call('open'); // có khách cầm phiếu đang đợi
-    spot('phone', { obj: items.phone, y: .1, r: .16, label: () => 'Điện thoại', act: () => call('phone'), show: () => front() && !!call('calling'), hot: () => stage.contains('ringing') });
+    spot('phone', { obj: items.phone, y: .1, r: .16, label: () => 'Nhấc máy', act: () => call('phone'), show: () => front() && !!call('calling'), hot: () => stage.contains('ringing') });
     spot('lamp', { pos: () => home.lamp, y: .04, r: .11, label: () => torchUp ? 'Đặt đèn pin xuống' : 'Cầm đèn pin', act: () => takeLamp(!torchUp), show: () => front() && !!home.lamp && !stage.contains('lit') });
-    spot('rules', { obj: items.rules, y: .02, r: .15, label: () => 'Nội quy', act: () => call('rules'), show: () => seat !== 'front' });
-    spot('bell', { obj: items.bell, y: .06, r: .09, label: () => 'Chuông', act: () => call('act', 'bell'), show: shop });
-    spot('stub', { pos: () => ticket?.position, y: .01, r: .11, label: () => 'Phiếu', act: () => lift('stub'), show: () => !!ticket && slip >= 1 && !heldPaper.stub && !carry });
-    spot('book', { pos: () => ledger?.position, y: .03, r: .15, label: () => 'Sổ', act: () => lift('book'), show: () => !!ledger && !heldPaper.book && !carry });
-    if (room.stamp) spot('stamp', { obj: room.stamp, y: .05, r: .08, label: () => 'Từ chối', act: () => call('act', 'refuse'), show: shop });
+    spot('rules', { obj: items.rules, y: .02, r: .15, label: () => 'Đọc nội quy', act: () => call('rules'), show: () => seat !== 'front' });
+    spot('bell', { obj: items.bell, y: .06, r: .09, label: () => 'Bấm chuông', act: () => call('act', 'bell'), show: shop });
+    spot('stub', { pos: () => ticket?.position, y: .01, r: .11, label: () => 'Xem phiếu', act: () => lift('stub'), show: () => !!ticket && slip >= 1 && !heldPaper.stub && !carry });
+    spot('book', { pos: () => ledger?.position, y: .03, r: .15, label: () => 'Tra sổ', act: () => lift('book'), show: () => !!ledger && !heldPaper.book && !carry });
+    if (room.stamp) spot('stamp', { obj: room.stamp, y: .05, r: .08, label: () => 'Đóng dấu từ chối', act: () => call('act', 'refuse'), show: shop });
     spot('guest', { pos: () => guest && v1.set(guest.m.group.position.x, 1.3, guest.m.group.position.z + .2), r: .24, label: () => carry ? 'Đưa cho khách' : 'Hỏi khách', act: () => carry ? call('act', 'give') : call('ask'), show: () => front() && shop() && guest.mode === 'stay', hot: () => !!carry });
     spot('home', { pos: () => carry?.slot && carry !== passedFrom && !carry.home ? carry.slot.pos : null, y: .1, r: .15, label: () => 'Cất lại', act: drop, show: () => seat !== 'front' && !!carry, far: 2.9 });
-    spot('hatch', { pos: () => room.at?.hatch, y: .12, r: .17, label: () => seat === 'front' ? 'Lấy món đồ' : 'Đưa qua ô cửa', act: () => seat === 'front' ? pick(passed) : call('act', 'give'), show: () => seat === 'front' ? !!passed : seat === 'back' && !!carry && shop(), hot: () => true });
-    spot('monitor', { pos: () => room.at?.monitor, r: .2, label: () => `Phóng to · ${call('cells') ?? ''}`, act: () => call('lamp'), show: () => seat === 'back' && shop() && !stage.contains('zoom') });
+    spot('hatch', { pos: () => room.at?.hatch, y: .12, r: .17, label: () => seat === 'front' ? 'Nhận đồ từ kho' : 'Chuyển đồ ra quầy', act: () => seat === 'front' ? pick(passed) : call('act', 'give'), show: () => seat === 'front' ? !!passed : seat === 'back' && !!carry && shop(), hot: () => true });
+    spot('monitor', { pos: () => room.at?.monitor, r: .2, label: () => `Phóng to · Còn ${call('cells') ?? 0} pin`, act: () => call('lamp'), show: () => seat === 'back' && shop() && !stage.contains('zoom') });
     spot('mate', { tag: 1, pos: () => mate && v1.set(mate.x, 1.35, mate.z), r: .16, label: () => mate.name, act: () => call('knock'), show: () => !!mate && (seat === 'front' || seat === 'back') && !carry && seen() });
     // chỉ thấy nhau khi tầm mắt lọt qua ô chuyền tay
     function seen() { const h = room.at?.hatch, d = mate.z - me.z; if (!h || Math.abs(d) < .1) return false; return Math.abs(me.x + (mate.x - me.x) * (h.z - me.z) / d - h.x) < .33; }

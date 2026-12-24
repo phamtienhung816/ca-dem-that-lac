@@ -2,13 +2,13 @@
    Đồ chỉ có tác dụng khi trực một mình, để hai máy trong ca đôi luôn tính giống nhau. */
 const Shop = (() => {
   const LIST = [
-    ['shoes', 'Giày vải', 'Đi nhanh hơn', 30000],
-    ['gloves', 'Găng len', 'Cầm nhầm món không mất giây', 30000],
-    ['cell', 'Pin dự phòng', 'Thêm 1 pin mỗi đêm', 40000],
-    ['watch', 'Đồng hồ cũ', 'Thêm 20 giây mỗi đêm', 60000],
-    ['charm', 'Bùa của mẹ', 'Được sai thêm một lần mỗi đêm', 80000],
-    ['cat', 'Mèo mun', 'Mỗi đêm gừ một lần, khi khách không phải người', 100000],
-    ['incense', 'Nén nhang', 'Đỡ cho một lần sai rồi tàn', 20000, 3]
+    ['shoes', 'Giày vải', 'Đi nhanh hơn giữa kho và quầy', 30000],
+    ['gloves', 'Găng len', 'Đưa nhầm đồ không bị trừ 8 giây', 30000],
+    ['cell', 'Pin dự phòng', 'Bắt đầu mỗi ca với thêm 1 pin', 40000],
+    ['watch', 'Đồng hồ cũ', 'Thêm 20 giây, trừ ca vô tận', 60000],
+    ['charm', 'Bùa của mẹ', 'Thêm 1 ký ức đầu mỗi ca', 80000],
+    ['cat', 'Mèo mun', 'Gầm gừ khi gặp quỷ đội lốt khách, mỗi ca một lần', 100000],
+    ['incense', 'Nén nhang', 'Giữ lại 1 ký ức khi xử lý sai. Dùng một lần', 20000, 3]
   ].map(([id, name, use, price, max = 1]) => ({ id, name, use, price, max }));
   const ICON = {
     shoes: '<path d="M8 40V24h12q3 8 12 10l18 4q6 2 6 10v2H8Z" fill="#c9b48a"/><path d="M8 46h48v6H8Z" fill="#efe4c6"/><path d="M24 30l5-4M29 33l5-4M34 35l5-4" stroke="#7a3328" stroke-width="2.500"/>',

@@ -24,7 +24,7 @@ for (let k = 1; k <= Story.NIGHTS.length; k++) {
   }
   late.i++;
   assert.equal(Shift.queue(late)[late.i], undefined);
-  assert.equal(Shift.record(late, true), ' · Hết giờ tính tiền');
+  assert.equal(Shift.record(late, true), ' · Đã chốt doanh thu');
   assert.equal(late.shift.earned, 0);
   assert.equal(Shift.lost(late), k !== 7);
 
@@ -116,6 +116,9 @@ assert.equal(worker.batt, 1);
 assert.equal(Shift.bonus(worker), 0);
 Shift.record(worker, true);
 assert.equal(Shift.bonus(worker), 20000);
+assert.ok(Shift.prompt(worker).includes(Shift.currency(25000)));
+assert.ok(Shift.report(worker).includes(Shift.currency(20000)));
+assert.ok(!Shift.report(worker, true).includes(Shift.currency(20000)));
 assert.ok(Shift.passed(worker) && !Shift.lost(worker));
 Shift.record(worker, false, false); // sai thì bị phạt
 assert.equal(worker.shift.earned, 35000);
