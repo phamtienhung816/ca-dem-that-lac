@@ -55,7 +55,7 @@
     ['#hMem', 'Ký ức', 'Mỗi lần xử lý sai, bạn quên một điều. Quên hết thì phải trực lại đêm nay.']
   ];
   const TOUR3 = [
-    [['#stick', '#say'], 'Đi và nhìn', ['Đẩy cần tròn để đi. Vuốt màn hình để nhìn quanh.', 'Bấm vào quầy, rê chuột để nhìn quanh. Dùng W A S D để đi. Nhìn vào vật cần dùng rồi nhấn E hoặc bấm chuột trái.']],
+    [['#stick', '#say'], 'Đi và nhìn', ['Đẩy cần tròn để đi. Vuốt màn hình để nhìn quanh.', 'Di chuột để nhìn quanh. Dùng W A S D để đi. Nhìn vào vật cần dùng rồi nhấn E hoặc bấm chuột trái.']],
     ['#spots [data-id=rules]', 'Nội quy trên bàn', 'Đọc tờ giấy này đầu mỗi ca. Có đêm, người trực trước để lại vài dòng viết tay.'],
     ['#spots [data-id=stamp]', 'Con dấu', 'Nếu phiếu sai, bấm vào con dấu trên bàn để từ chối. Dù chỉ lệch một chữ trong tên cũng đừng bỏ qua.'],
     ['#spots [data-id=bell]', 'Chuông', 'Đêm nay, nếu soi đèn mà khách không có bóng, hãy bấm chuông. Đừng đưa đồ cho họ.'],
@@ -961,7 +961,7 @@ new ResizeObserver(frame).observe($('#stage'));
       open: () => !!cur && !busy, cells: () => run?.batt, calm, speed: () => set.look, sound: k => Sound.play(k), lamp: shine, rules: openRules, ask: () => { $('#s-game').classList.toggle('asking', !!$('#tools [data-q]:enabled') && !$('#s-game').classList.contains('asking')); if ($('#speech').classList.contains('quiet')) { $('#speech').classList.remove('quiet'); clearTimeout(hushT); hushT = setTimeout(hush, 5500); } }, skip: () => typing?.stop(), phone: () => phone.pick?.(), calling: () => !!phone.pick,
       act: k => $(`#acts [data-d=${k}]`)?.click(), knock: () => $('#rKnock').click(), pass: () => run?.duo && Duo.set({ hand: run.i }), held: x => { giveLabel(); if (x) strike('shelf', x); },
       tip: k => k === 'wrong' ? wrongItem() : hint({ wait: `Đợi ${Duo.mate?.nick || 'đồng nghiệp'} đưa món đồ qua ô cửa.` }[k] || ''),
-      papersNeedMouse: () => !!run?.duo,
+      papersNeedMouse: () => !!run?.duo, pause: () => { if (run && scr === 'game' && !modal()) $('#bExit').click(); },
       pose: p => run?.duo && Duo.pose?.(p),
       scared: k => { Sound.play(k); if (k.startsWith('boo')) try { navigator.vibrate?.([120, 30, 260]); } catch { } }
     });
