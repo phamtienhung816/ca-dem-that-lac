@@ -55,7 +55,7 @@
     ['#hMem', 'Ký ức', 'Mỗi lần xử lý sai, bạn quên một điều. Quên hết thì phải trực lại đêm nay.']
   ];
   const TOUR3 = [
-    [['#stick', '#say'], 'Đi và nhìn', ['Đẩy cần tròn để đi. Vuốt màn hình để nhìn.', 'W A S D để đi. Bấm vào cảnh rồi rê chuột để nhìn, Esc để hiện lại chuột.']],
+    [['#stick', '#say'], 'Đi và nhìn', ['Đẩy cần tròn để đi. Vuốt màn hình để nhìn.', 'W A S D để đi. Di chuột để nhìn. Esc để tạm dừng.']],
     ['#spots [data-id=rules]', 'Mặt bàn', 'Chạm vào đồ trên bàn để dùng. Đọc nội quy trước đã.'],
     ['#spots [data-id=stamp]', 'Con dấu', 'Đóng dấu là từ chối khách.'],
     ['#spots [data-id=bell]', 'Chuông', 'Chỉ dành cho thứ không phải người.'],
@@ -958,7 +958,7 @@ new ResizeObserver(frame).observe($('#stage'));
       open: () => !!cur && !busy, cells: () => run?.batt, calm, speed: () => set.look, sound: k => Sound.play(k), lamp: shine, rules: openRules, ask: () => { $('#s-game').classList.toggle('asking', !!$('#tools [data-q]:enabled') && !$('#s-game').classList.contains('asking')); if ($('#speech').classList.contains('quiet')) { $('#speech').classList.remove('quiet'); clearTimeout(hushT); hushT = setTimeout(hush, 5500); } }, skip: () => typing?.stop(), phone: () => phone.pick?.(), calling: () => !!phone.pick,
       act: k => $(`#acts [data-d=${k}]`)?.click(), knock: () => $('#rKnock').click(), pass: () => run?.duo && Duo.set({ hand: run.i }), held: x => { giveLabel(); if (x) strike('shelf', x); },
       tip: k => k === 'wrong' ? wrongItem() : hint({ wait: `Đợi ${Duo.mate?.nick || 'đồng nghiệp'} đưa món đồ qua ô cửa.` }[k] || ''),
-      papersNeedMouse: () => !!run?.duo,
+      papersNeedMouse: () => !!run?.duo, pause: () => { if (run && scr === 'game' && !modal()) $('#bExit').click(); },
       pose: p => run?.duo && Duo.pose?.(p),
       scared: k => { Sound.play(k); if (k.startsWith('boo')) try { navigator.vibrate?.([120, 30, 260]); } catch { } }
     });

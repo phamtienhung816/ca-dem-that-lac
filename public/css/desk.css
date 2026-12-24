@@ -155,7 +155,7 @@
 .atDesk .spot.far{opacity:.45}.atDesk #spots .spot.far:not(:hover) span{opacity:0}
 .atDesk #s-game:is(.reading,:has(#docs:is(.stubUp,.bookUp))) #spots span{opacity:0}
 
-.atDesk #s-game.aim{cursor:none}.atDesk #s-game.aim #spots{pointer-events:none}
+.atDesk #s-game.aim{cursor:none}.atDesk #s-game.aim:not(.reading,.tasking):not(:has(#stage:is(.scare,.shut)))::before{content:'';position:absolute;z-index:3;left:50%;top:50%;width:5px;height:5px;margin:-2.500px;border-radius:50%;background:#fff4dc;box-shadow:0 0 0 1px #000a;pointer-events:none}.atDesk #s-game.aim #spots{pointer-events:none}
 
 /* ---------- bộ đàm (ca đôi) ---------- */
 .atDesk #s-game #radio{grid-area:2/1/4/2;align-self:end;z-index:5;display:flex;flex-direction:column;gap:7px;width:16em;height:min(33em,calc(100% - var(--padH) - var(--edge) - 3*var(--row) - 26px));margin:0 0 calc(var(--padH) + var(--edge) + 3*var(--row) + 16px) var(--edge);padding:10px;border:1px solid #e8dcbf33;border-radius:3px;background:radial-gradient(circle,#0a100e 1.200px,#0000 1.600px) calc(100% - 10px) 11px/6px 6px no-repeat,linear-gradient(#1b2723e8,#0f1816e8);touch-action:auto}

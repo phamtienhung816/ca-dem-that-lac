@@ -58,6 +58,7 @@ window.Counter3D = (() => {
         if (trip.t >= 1) { const g = trip.then; trip = null; g?.(); }
         return;
       }
+      if (denied && hover.on && !locked() && !needMouse()) { turn.a -= atEdge(hover.x / innerWidth * 2 - 1) * dt * 2.4; turn.p = clamp(me.p + turn.p - atEdge(hover.y / innerHeight * 2 - 1) * dt * .9, -1.25, 1.1) - me.p; }
       const q = near1(locked() ? 45 : 40, dt), da = turn.a * q, dp = turn.p * q; me.a += da; turn.a -= da; me.p += dp; turn.p -= dp;
       let f = (keys.f ? 1 : 0) - (keys.b ? 1 : 0) + push.y, s = (keys.d ? 1 : 0) - (keys.s ? 1 : 0) + push.x; const r = (keys.l ? 1 : 0) - (keys.r ? 1 : 0), far = Math.max(1, Math.hypot(f, s)), go = near1(f || s ? 13 : 11, dt);
       pace.f = mix(pace.f, f / far, go); pace.s = mix(pace.s, s / far, go); pace.r = mix(pace.r, r, near1(14, dt)); me.a += pace.r * dt * 1.9;
@@ -405,33 +406,39 @@ window.Counter3D = (() => {
 
     /* ---------- chuột, tay chạm, phím ---------- */
     /* Nhìn quanh như Minecraft: vuốt hay rê sang phải thì quay sang phải, đưa lên thì ngước lên.
-       Máy tính: bấm vào cảnh hoặc bắt đầu đi là khoá chuột, Esc để hiện chuột lại. */
-    let drag = null, moved = false, ours = false, freed = false, fresh = false; // fresh: vừa khoá chuột xong, trình duyệt có thể báo một cú giật lớn, bỏ qua
+       Máy tính: di chuột là quay, không phải giữ nút. Vào ca là khoá chuột ngay, Esc thì tạm dừng.
+       Lúc chưa khoá được (trình duyệt đòi bấm một cái đã) thì đi theo con trỏ, nếu bị từ chối hẳn (denied) thì con trỏ sát mép vẫn quay tiếp. */
+    let drag = null, moved = false, ours = false, retry = 0, fresh = 0; // fresh: vừa khoá chuột xong, trình duyệt có thể báo vài cú giật lớn, bỏ qua tới lúc này
     const locked = () => document.pointerLockElement === game;
     const look = (dx, dy, k) => { trip = null; turn.a -= dx * k; turn.p = clamp(me.p + turn.p - dy * k, -1.25, 1.1) - me.p; };
-    const needMouse = () => !!document.querySelector('dialog[open]') || ['reading', 'tasking'].some(c => game.classList.contains(c)) || on.papersNeedMouse?.() && (heldPaper.stub || heldPaper.book) || !!document.activeElement?.matches?.('input,textarea');
-    const lock = () => { if (locked() || !game.requestPointerLock || !matchMedia('(pointer:fine)').matches) return; try { game.requestPointerLock()?.catch?.(() => { }); } catch { } };
+    const needMouse = () => !!document.querySelector('dialog[open]') || ['reading', 'tasking', 'asking'].some(c => game.classList.contains(c)) || !!$('#acts .opt') || on.papersNeedMouse?.() && (heldPaper.stub || heldPaper.book) || !!document.activeElement?.matches?.('input,textarea');
+    let denied = false; const lock = () => { if (locked() || !game.requestPointerLock || !matchMedia('(pointer:fine)').matches) return; try { game.requestPointerLock()?.catch?.(() => { denied = true; }); } catch { denied = true; } };
+    const hover = { on: false, x: 0, y: 0 }, atEdge = v => Math.sign(v) * clamp((Math.abs(v) - .84) / .14, 0, 1);
     function pointerLock() { // mỗi khung hình: chỗ nào cần con trỏ thì thả ra, xong việc thì khoá lại
       if (locked() && (!shown || needMouse())) { ours = shown; document.exitPointerLock(); }
-      else if (ours && shown && !needMouse() && !locked()) { ours = false; lock(); }
+      else if (ours && shown && !needMouse() && !locked() && time > retry && navigator.userActivation?.isActive !== false) { retry = time + .4; lock(); }
     }
-    document.addEventListener('pointerlockchange', () => { const l = locked(); fresh = l; game.classList.toggle('aim', l); mouse.x = mouse.y = 0; if (l) freed = ours = false; else if (!ours) freed = true; });
-    document.addEventListener('mousemove', e => { if (!locked()) return; if (Math.abs(e.movementX) + Math.abs(e.movementY) > (fresh ? 60 : 400)) { fresh = false; return; } fresh = false; look(clamp(e.movementX, -160, 160), clamp(e.movementY, -160, 160), .0023 * (call('speed') || 1)); });
+    document.addEventListener('pointerlockchange', () => { const l = locked(); fresh = l ? performance.now() + 250 : 0; game.classList.toggle('aim', l); mouse.x = mouse.y = 0; hover.on = false; if (l) ours = denied = false; else if (!ours && shown) { ours = true; retry = time + 1.3; call('pause'); } }); // bấm Esc: trình duyệt chỉ cho khoá lại sau hơn một giây
+    document.addEventListener('mousemove', e => { if (!locked()) return; if (Math.abs(e.movementX) + Math.abs(e.movementY) > (performance.now() < fresh ? 60 : 400)) return; look(clamp(e.movementX, -160, 160), clamp(e.movementY, -160, 160), .0023 * (call('speed') || 1)); });
     game.addEventListener('mousedown', e => { if (locked() && !e.button) { e.preventDefault(); const n = $('#bNext'); if (n) n.click(); else if (best) best.act(); else if (heldPaper.stub || heldPaper.book) api.dropPapers(); else setDown(); } else if (locked() && e.button === 2) call('lamp'); });
     game.addEventListener('contextmenu', e => e.preventDefault());
     game.addEventListener('pointerdown', e => {
-      if (!shown || locked() || drag || e.target.closest('button:not(.spot),input,a,#rulesPane,#radio,#task,#stick')) return;
+      if (!shown || locked() || drag || e.pointerType === 'mouse' || e.target.closest('button:not(.spot),input,a,#rulesPane,#radio,#task,#stick')) return;
       drag = { id: e.pointerId, x: e.clientX, y: e.clientY, sx: e.clientX, sy: e.clientY }; moved = false;
     });
     addEventListener('pointermove', e => {
       if (!shown || locked() || push.id === e.pointerId) return;
-      if (e.pointerType === 'mouse') { mouse.x = e.clientX / innerWidth * 2 - 1; mouse.y = e.clientY / innerHeight * 2 - 1; }
+      if (e.pointerType === 'mouse') {
+        const was = hover.on, dx = e.clientX - hover.x, dy = e.clientY - hover.y; hover.x = e.clientX; hover.y = e.clientY;
+        hover.on = !needMouse() && !e.target.closest?.('button:not(.spot),#acts,#hud,#radio,#docs .doc'); if (was && hover.on) look(dx, dy, .0023 * (call('speed') || 1)); return;
+      }
       if (!drag || drag.id !== e.pointerId) return;
       if (!moved && Math.hypot(e.clientX - drag.sx, e.clientY - drag.sy) > 5) { moved = true; drag.x = e.clientX; drag.y = e.clientY; } if (!moved) return;
       look(e.clientX - drag.x, e.clientY - drag.y, clamp(6 / innerWidth, .0052, .008) * (call('speed') || 1)); drag.x = e.clientX; drag.y = e.clientY;
     });
+    document.documentElement.addEventListener('mouseleave', () => { hover.on = false; });
     // vuốt để nhìn thì đừng tính là bấm; bấm vào khoảng trống trong cảnh thì khoá chuột
-    game.addEventListener('click', e => { if (moved) { e.stopPropagation(); e.preventDefault(); } else if (shown && !needMouse() && !e.target.closest('button,input,a,#docs .doc,#acts,#radio,#hud,#speech')) { if (heldPaper.stub || heldPaper.book) api.dropPapers(); else if (!setDown(e.clientX / Fit.w * 2 - 1, 1 - e.clientY / Fit.h * 2)) call('skip'); lock(); } }, true);
+    game.addEventListener('click', e => { if (moved) { e.stopPropagation(); e.preventDefault(); } else if (shown && game.classList.contains('asking') && !e.target.closest('button,#acts,#radio,#hud,#speech')) call('ask'); else if (shown && !needMouse() && !e.target.closest('button,input,a,#docs .doc,#acts,#radio,#hud,#speech')) { if (heldPaper.stub || heldPaper.book) api.dropPapers(); else if (!setDown(e.clientX / Fit.w * 2 - 1, 1 - e.clientY / Fit.h * 2)) call('skip'); lock(); } }, true);
     const letGo = e => { if (drag?.id === e.pointerId) { drag = null; setTimeout(() => moved = false); } };
     addEventListener('pointerup', letGo); addEventListener('pointercancel', letGo);
     const stick = $('#stick'), knob = stick?.querySelector('i');
@@ -446,7 +453,7 @@ window.Counter3D = (() => {
     $('#pad')?.addEventListener('contextmenu', e => e.preventDefault());
     const MOVE = { KeyW: 'f', ArrowUp: 'f', KeyS: 'b', ArrowDown: 'b', KeyA: 's', KeyD: 'd', ArrowLeft: 'l', ArrowRight: 'r' };
     function key(e, down) {
-      if (!shown) return false; const m = MOVE[e.code]; if (m) { if (down && trip) trip = null; if (down && !e.repeat && !freed && !needMouse()) lock(); keys[m] = down ? 1 : 0; return true; } if (!down || e.repeat) return false;
+      if (!shown) return false; const m = MOVE[e.code]; if (m) { if (down && trip) trip = null; keys[m] = down ? 1 : 0; return true; } if (!down || e.repeat) return false;
       switch (e.code) { case 'KeyL': if (seat !== 'back' && !torchUp) { takeLamp(true); return true; } return false; case 'KeyQ': if (!setDown()) drop(); return true; case 'KeyC': lift('both'); return true; case 'KeyR': call('rules'); return true; case 'KeyE': best?.act(); return true; }
       return false;
     }
@@ -501,7 +508,7 @@ window.Counter3D = (() => {
 
     /* ---------- mặt ngoài ---------- */
     function show(v) {
-      if (shown === v) return; shown = v; lay(v ? tall() ? NARROW : SPREAD : null); live.visible = rig.visible = v; room.show(v);
+      if (shown === v) return; shown = v; ours = v && !locked(); retry = 0; hover.on = false; lay(v ? tall() ? NARROW : SPREAD : null); live.visible = rig.visible = v; room.show(v);
       items.stub.visible = items.book.visible = items.parcel.visible = !v; items.rules.visible = items.lamp.visible = true; for (const k in keys) keys[k] = 0;
       if (!v) { endProwl(); sweep(); papers(null); setStill(null); setMate(null); game.classList.remove('reading'); $('#hint') && ($('#hint').textContent = ''); beam.intensity = 0; camera.rotation.order = 'YXZ'; }
     }
