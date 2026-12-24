@@ -18,23 +18,23 @@ const Tasks = (() => {
 
   const LIST = {
     fuse: {
-      t: 'Cúp điện', sec: 55, a: 'Đọc các ký hiệu từ trái sang phải cho người giữ cầu dao.', b: 'Gạt từng cầu dao theo thứ tự đồng nghiệp đọc.',
+      t: 'Mất điện', sec: 55, a: 'Đọc lần lượt bốn ký hiệu trên sơ đồ, từ trái sang phải.', b: 'Nghe đồng nghiệp đọc ký hiệu nào, gạt cầu dao mang ký hiệu đó.',
       make(r) { const g = mix(r, G.map((_, i) => i)).slice(0, 8); return { box: g, order: mix(r, g).slice(0, 4) }; },
       ui(el, d, p, x) {
         if (p === 'a') { el.innerHTML = `<div class="tPaper"><b>Sơ đồ tủ điện</b><div class="gl">${d.order.map((g, i) => `<span data-g="${i}">${glyph(g)}</span>`).join('')}</div></div>`; return o => el.querySelectorAll('[data-g]').forEach((e, i) => e.classList.toggle('ok', i < (o?.q || []).length)); }
         let q = []; el.innerHTML = `<div class="tFuse">${d.box.map((g, i) => `<button data-b="${i}" aria-label="Cầu dao ${i + 1}">${glyph(g)}<i></i></button>`).join('')}</div>`;
         el.onclick = e => {
           const b = e.target.closest('[data-b]'); if (!b || q.length >= 4 || b.classList.contains('up') || el.classList.contains('zap')) return; const g = d.box[b.dataset.b];
-          if (g === d.order[q.length]) { q = [...q, g]; b.classList.add('up'); Sound.play('click'); } else { q = []; Sound.play('spark'); el.classList.add('zap'); setTimeout(() => el.classList.remove('zap'), 1200); el.querySelectorAll('.up').forEach(u => u.classList.remove('up')); x.say('Sai cầu dao, cả hàng sập lại. Hỏi lại từ ký hiệu đầu tiên.'); }
+          if (g === d.order[q.length]) { q = [...q, g]; b.classList.add('up'); Sound.play('click'); } else { q = []; Sound.play('spark'); el.classList.add('zap'); setTimeout(() => el.classList.remove('zap'), 1200); el.querySelectorAll('.up').forEach(u => u.classList.remove('up')); x.say('Cả dãy cầu dao vừa sập xuống. Làm lại từ ký hiệu đầu tiên.'); }
           x.send({ q });
         };
       },
       done: (d, a, b) => Array.isArray(b?.q) && b.q.length === 4 && b.q.every((g, i) => g === d.order[i])
     },
     door: {
-      t: 'Có thứ đẩy cửa', sec: 26, a: 'Cả hai cùng nhấn giữ cho đến khi cửa đứng yên.', b: 'Cả hai cùng nhấn giữ cho đến khi cửa đứng yên.', make: () => ({}),
+      t: 'Có thứ đang đẩy cửa', sec: 26, a: 'Cả hai cùng nhấn giữ nút bên dưới. Đừng buông tay cho đến khi cửa khép hẳn.', b: 'Cả hai cùng nhấn giữ nút bên dưới. Đừng buông tay cho đến khi cửa khép hẳn.', make: () => ({}),
       ui(el, d, p, x) {
-        el.innerHTML = `<div class="tDoor"><div class="gap"><img alt=""></div><div class="leaf"></div></div><button class="btn red hold">Đè giữ cửa</button><p class="who2"><span>Bạn</span><span>${x.mate}</span></p>`;
+        el.innerHTML = `<div class="tDoor"><div class="gap"><img alt=""></div><div class="leaf"></div></div><button class="btn red hold">Giữ chặt cửa</button><p class="who2"><span>Bạn</span><span>${x.mate}</span></p>`;
         Ghost.load('claw').then(u => { const i = el.querySelector('img'); if (i && u) i.src = u; });
         const b = el.querySelector('.hold'), [m, h] = el.querySelectorAll('.who2 span'); let v = false; const put = n => { if (n === v) return; v = n; b.classList.toggle('on', n); m.classList.toggle('on', n); if (n) Sound.play('thud'); x.send({ h: n }); };
         b.onpointerdown = e => { e.preventDefault(); try { b.setPointerCapture(e.pointerId); } catch { } put(true); }; b.onpointerup = b.onpointercancel = b.onlostpointercapture = () => put(false); b.oncontextmenu = e => e.preventDefault();
@@ -44,10 +44,10 @@ const Tasks = (() => {
       done(d, a, b, m, dt) { m.p = num(m.p + (a?.h && b?.h ? dt / 4500 : -dt / 5000), 0, 1); return m.p >= 1; }
     },
     tune: {
-      t: 'Đài bị nhiễu', sec: 45, a: 'Nhìn kim dò. Nếu kim nhích sang phải, bảo đồng nghiệp vặn tiếp.', b: 'Vặn từng nấc. Hỏi đồng nghiệp xem kim đang đi về phía nào.',
+      t: 'Đài bị nhiễu', sec: 45, a: 'Kim càng lệch sang phải, tín hiệu càng rõ. Báo cho đồng nghiệp khi nào cần đổi chiều hoặc dừng lại.', b: 'Kéo núm để dò đài. Khi gần đúng, chỉnh từng nấc theo lời đồng nghiệp rồi giữ yên.',
       make: r => { const f = 89 + Math.round(r() * 170) / 10; return { f, s: (f > 98 ? 88 : 103) + Math.round(r() * 50) / 10 }; }, // núm luôn bắt đầu ở nửa bên kia
       ui(el, d, p, x) {
-        if (p === 'a') { el.innerHTML = '<div class="tMeter"><svg viewBox="0 0 220 130" aria-hidden="true"><path d="M20,116 A92,92 0 0 1 200,116" fill="none" stroke="#1d1210" stroke-width="5"/><path d="M174,52 A92,92 0 0 1 200,116" fill="none" stroke="#d8432f" stroke-width="11"/><g id="ndl"><path d="M110,116 V34" stroke="#1d1210" stroke-width="5" stroke-linecap="round"/></g><circle cx="110" cy="116" r="10" fill="#1d1210"/></svg><b>Độ rõ của đài</b></div>'; const n = el.querySelector('#ndl'); return o => { const g = Math.max(0, 1 - Math.abs(num(o?.f ?? d.s, 88, 108) - d.f) / 7); n.style.transform = `rotate(${-76 + g * g * 152}deg)`; }; }
+        if (p === 'a') { el.innerHTML = '<div class="tMeter"><svg viewBox="0 0 220 130" aria-hidden="true"><path d="M20,116 A92,92 0 0 1 200,116" fill="none" stroke="#1d1210" stroke-width="5"/><path d="M174,52 A92,92 0 0 1 200,116" fill="none" stroke="#d8432f" stroke-width="11"/><g id="ndl"><path d="M110,116 V34" stroke="#1d1210" stroke-width="5" stroke-linecap="round"/></g><circle cx="110" cy="116" r="10" fill="#1d1210"/></svg><b>Độ mạnh tín hiệu</b></div>'; const n = el.querySelector('#ndl'); return o => { const g = Math.max(0, 1 - Math.abs(num(o?.f ?? d.s, 88, 108) - d.f) / 7); n.style.transform = `rotate(${-76 + g * g * 152}deg)`; }; }
         el.innerHTML = `<div class="tRadio"><output>${d.s.toFixed(1)}</output><input type="range" min="88" max="108" step="0.1" value="${d.s}" aria-label="Núm dò đài"><div class="row"><button class="btn green" data-s="-0.1" aria-label="Xuống một nấc">Xuống</button><button class="btn green" data-s="0.1" aria-label="Lên một nấc">Lên</button></div></div>`;
         const i = el.querySelector('input'), o = el.querySelector('output'), go = () => { o.textContent = (+i.value).toFixed(1); x.send({ f: +i.value }); };
         i.oninput = go; el.onclick = e => { const b = e.target.closest('[data-s]'); if (b) { i.value = +i.value + +b.dataset.s; Sound.play('type'); go(); } };
@@ -55,21 +55,21 @@ const Tasks = (() => {
       done(d, a, b, m, dt) { m.p = Math.abs(num(b?.f ?? d.s, 88, 108) - d.f) < .35 ? num(m.p + dt / 1300, 0, 1) : 0; return m.p >= 1; }
     },
     shelf: {
-      t: 'Lấy hộp trên kệ', sec: 50, a: 'Đọc màu thẻ, hình vẽ và số lỗ cho đồng nghiệp.', b: 'Nghe mô tả từng thẻ rồi chọn hai hộp tương ứng.',
+      t: 'Tìm hai hộp trong kho', sec: 50, a: 'Lần lượt mô tả hai thẻ. Nhớ đọc đủ màu, hình vẽ và số lỗ trên mỗi thẻ.', b: 'Chọn hộp có thẻ khớp với mô tả. Lấy đúng hộp đầu rồi mới tìm hộp thứ hai.',
       make(r) {
         const all = []; for (let c = 0; c < 4; c++) for (let s = 0; s < 4; s++) for (let h = 0; h < 3; h++) all.push([c, s, h]);
         const t = mix(r, all).slice(0, 2), near = mix(r, all.filter(x => !t.includes(x) && t.some(y => x.filter((v, i) => v === y[i]).length === 2)));
         return { t, box: mix(r, [...t, ...near.slice(0, 10)]) };
       },
       ui(el, d, p, x) {
-        if (p === 'a') { el.innerHTML = '<div class="tTag"></div>'; let k = -1; return o => { const n = Math.min(1, num(o?.k, 0, 2)); if (n !== k) { k = n; el.firstChild.innerHTML = tag(d.t[n]) + `<b>Hộp ${n + 1} trong 2</b>`; } }; }
+        if (p === 'a') { el.innerHTML = '<div class="tTag"></div>'; let k = -1; return o => { const n = Math.min(1, num(o?.k, 0, 2)); if (n !== k) { k = n; el.firstChild.innerHTML = tag(d.t[n]) + `<b>Hộp ${n + 1}/2</b>`; } }; }
         let k = 0; el.innerHTML = `<div class="tShelf">${d.box.map((t, i) => `<button data-b="${i}" aria-label="Hộp ${i + 1}">${tag(t)}</button>`).join('')}</div>`;
-        el.onclick = e => { const b = e.target.closest('[data-b]'); if (!b || k > 1 || el.classList.contains('zap')) return; if (d.box[b.dataset.b] === d.t[k]) { k++; b.classList.add('got'); Sound.play('good'); if (k < 2) x.say('Đúng hộp rồi. Còn một hộp nữa.'); x.send({ k }); } else { el.classList.add('zap'); Sound.play('thud'); x.say('Trong hộp có thứ gì đó cựa quậy. Không phải hộp này.'); setTimeout(() => el.classList.remove('zap'), 1500); } };
+        el.onclick = e => { const b = e.target.closest('[data-b]'); if (!b || k > 1 || el.classList.contains('zap')) return; if (d.box[b.dataset.b] === d.t[k]) { k++; b.classList.add('got'); Sound.play('good'); if (k < 2) x.say('Đúng rồi. Giờ tìm hộp thứ hai.'); x.send({ k }); } else { el.classList.add('zap'); Sound.play('thud'); x.say('Có tiếng cào từ trong hộp. Đặt xuống, tìm hộp khác.'); setTimeout(() => el.classList.remove('zap'), 1500); } };
       },
       done: (d, a, b) => num(b?.k, 0, 2) >= 2
     },
     wipe: {
-      t: 'Chữ trên kính', sec: 55, a: 'Lau kính rồi đọc bốn chữ số cho đồng nghiệp. Coi chừng chữ viết ngược.', b: 'Nhập bốn chữ số đồng nghiệp đọc để mở két.',
+      t: 'Chữ trên kính', sec: 55, a: 'Kéo để lau lớp hơi nước. Đọc bốn chữ số cho người mở két. Coi chừng chữ viết ngược.', b: 'Đợi người bên kia lau kính rồi nhập bốn chữ số họ đọc.',
       make: r => ({ c: Array.from({ length: 4 }, () => pick(r, '2345679')).join('') }),
       ui(el, d, p, x) {
         if (p === 'a') {
@@ -82,7 +82,7 @@ const Tasks = (() => {
           return;
         }
         let q = ''; el.innerHTML = `<div class="tSafe"><output>····</output>${[1, 2, 3, 4, 5, 6, 7, 8, 9, 'Xoá', 0].map(n => `<button data-k="${n}">${n}</button>`).join('')}</div>`; const out = el.querySelector('output');
-        el.onclick = e => { const b = e.target.closest('[data-k]'); if (!b || el.classList.contains('zap')) return; Sound.play('type'); q = b.dataset.k === 'Xoá' ? '' : (q + b.dataset.k).slice(0, 4); out.textContent = q.padEnd(4, '·'); if (q.length === 4) { x.send({ c: q }); if (q !== d.c) { el.classList.add('zap'); Sound.play('spark'); x.say('Két không mở. Hỏi lại xem có số nào bị đọc ngược không.'); q = ''; setTimeout(() => { el.classList.remove('zap'); out.textContent = '····'; }, 1100); } } };
+        el.onclick = e => { const b = e.target.closest('[data-k]'); if (!b || el.classList.contains('zap')) return; Sound.play('type'); q = b.dataset.k === 'Xoá' ? '' : (q + b.dataset.k).slice(0, 4); out.textContent = q.padEnd(4, '·'); if (q.length === 4) { x.send({ c: q }); if (q !== d.c) { el.classList.add('zap'); Sound.play('spark'); x.say('Két vẫn khoá. Nhờ đồng nghiệp kiểm tra xem có số nào bị đọc ngược.'); q = ''; setTimeout(() => { el.classList.remove('zap'); out.textContent = '····'; }, 1100); } } };
       },
       done: (d, a, b) => b?.c === d.c
     }
