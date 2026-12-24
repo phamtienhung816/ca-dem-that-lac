@@ -58,7 +58,7 @@ window.Counter3D = (() => {
         if (trip.t >= 1) { const g = trip.then; trip = null; g?.(); }
         return;
       }
-      if (denied && hover.on && !locked() && !needMouse()) { turn.a -= atEdge(hover.x / innerWidth * 2 - 1) * dt * 2.4; turn.p = clamp(me.p + turn.p - atEdge(hover.y / innerHeight * 2 - 1) * dt * .9, -1.25, 1.1) - me.p; }
+      if (hover.on && !locked() && (asking() || !needMouse())) { turn.a -= atEdge(hover.x / innerWidth * 2 - 1) * dt * 2.4; turn.p = clamp(me.p + turn.p - atEdge(hover.y / innerHeight * 2 - 1) * dt * .9, -1.25, 1.1) - me.p; }
       const q = near1(locked() ? 45 : 40, dt), da = turn.a * q, dp = turn.p * q; me.a += da; turn.a -= da; me.p += dp; turn.p -= dp;
       let f = (keys.f ? 1 : 0) - (keys.b ? 1 : 0) + push.y, s = (keys.d ? 1 : 0) - (keys.s ? 1 : 0) + push.x; const r = (keys.l ? 1 : 0) - (keys.r ? 1 : 0), far = Math.max(1, Math.hypot(f, s)), go = near1(f || s ? 13 : 11, dt);
       pace.f = mix(pace.f, f / far, go); pace.s = mix(pace.s, s / far, go); pace.r = mix(pace.r, r, near1(14, dt)); me.a += pace.r * dt * 1.9;
@@ -385,7 +385,7 @@ window.Counter3D = (() => {
     }
     function button(s) {
       const b = document.createElement('button'); b.type = 'button'; b.className = 'spot'; b.dataset.id = s.id; b.innerHTML = '<i></i>' + (s.tag ? '<span></span>' : ''); layer.append(b); s.el = b;
-      b.onclick = e => { e.stopPropagation(); if (!moved) s.act(); if (e.detail) b.blur(); }; return b;
+      b.onclick = e => { e.stopPropagation(); if (!moved) use(s); if (e.detail) b.blur(); }; return b;
     }
     function layout() {
       if (!layer) return; const W = Fit.w, H = Fit.h, f = H / 2 / Math.tan(camera.fov * PI / 360), touch = matchMedia('(pointer:coarse)').matches; let near = null, nd = 1e9; const aim3 = locked(), busy = trip || stage.contains('scare') || haunter && (haunter.kind !== 'behind' || haunter.lunge) || guest?.mode === 'lunge' || game.classList.contains('tasking') || game.classList.contains('reading');
@@ -394,7 +394,7 @@ window.Counter3D = (() => {
         let ok = !busy && s.show(), p = null;
         if (ok) { p = s.obj ? s.obj.getWorldPosition(v2) : (p = s.pos()) && v2.copy(p); ok = !!p; }
         if (ok) { v2.y += s.y; const d = v2.distanceTo(camera.position); v2.applyMatrix4(camera.matrixWorldInverse); const z = -v2.z; ok = z > .2 && d < (s.far || 3.4); if (ok) { const x = W / 2 + v2.x / z * f, y = H / 2 - v2.y / z * f, r = Math.max(touch ? 24 : 16, s.r / z * f); ok = x > -r * .4 && x < W + r * .4 && y > 0 && y < H; if (ok) {
-          const el = s.el || button(s), gap = Math.hypot(x - W / 2, y - H * .5), q = gap + (s.hot?.() && !aim3 ? -400 : 0); if (q < nd && (!aim3 || gap < r + 26)) { nd = q; near = s; }
+          const el = s.el || button(s), gap = Math.hypot(x - W / 2, y - H * .5), q = gap + (s.hot?.() && !aim3 ? -400 : 0); if (q < nd && (!aim3 || gap < r + (carry ? 2 : 26))) { nd = q; near = s; }
           if (Math.abs(x - (s.x || 0)) + Math.abs(y - (s.yy || 0)) + Math.abs(r - (s.rr || 0)) > .6 || s.off) { s.x = x; s.yy = y; s.rr = r; el.style.transform = `translate(${(x - r).toFixed(1)}px,${(y - r).toFixed(1)}px)`; const px = Math.round(2 * r) + 'px'; if (s.px !== px) el.style.width = el.style.height = s.px = px; }
           const l = s.label(); if (s.text !== l) { s.text = l; if (s.tag) el.lastChild.textContent = l; el.setAttribute('aria-label', s.thing ? `Món số ${s.thing.no}: ${Art.ITEMS[s.thing.item][0]}` : l); } el.classList.toggle('hot', !!s.hot?.()); el.classList.toggle('far', !!s.thing && s !== best);
           if (s.off !== false) { s.off = false; el.hidden = false; }
@@ -407,20 +407,29 @@ window.Counter3D = (() => {
     /* ---------- chuột, tay chạm, phím ---------- */
     /* Nhìn quanh như Minecraft: vuốt hay rê sang phải thì quay sang phải, đưa lên thì ngước lên.
        Máy tính: di chuột là quay, không phải giữ nút. Vào ca là khoá chuột ngay, Esc thì tạm dừng.
-       Lúc chưa khoá được (trình duyệt đòi bấm một cái đã) thì đi theo con trỏ, nếu bị từ chối hẳn (denied) thì con trỏ sát mép vẫn quay tiếp. */
+       Lúc chưa khoá được (trình duyệt đòi bấm một cái đã, hoặc cấm hẳn) thì con trỏ vẫn hiện để bấm thẳng vào đồ, đưa ra gần mép thì màn hình quay theo. */
     let drag = null, moved = false, ours = false, retry = 0, fresh = 0; // fresh: vừa khoá chuột xong, trình duyệt có thể báo vài cú giật lớn, bỏ qua tới lúc này
     const locked = () => document.pointerLockElement === game;
     const look = (dx, dy, k) => { trip = null; turn.a -= dx * k; turn.p = clamp(me.p + turn.p - dy * k, -1.25, 1.1) - me.p; };
     const needMouse = () => !!document.querySelector('dialog[open]') || ['reading', 'tasking', 'asking'].some(c => game.classList.contains(c)) || !!$('#acts .opt') || on.papersNeedMouse?.() && (heldPaper.stub || heldPaper.book) || !!document.activeElement?.matches?.('input,textarea');
-    let denied = false; const lock = () => { if (locked() || !game.requestPointerLock || !matchMedia('(pointer:fine)').matches) return; try { game.requestPointerLock()?.catch?.(() => { denied = true; }); } catch { denied = true; } };
-    const hover = { on: false, x: 0, y: 0 }, atEdge = v => Math.sign(v) * clamp((Math.abs(v) - .84) / .14, 0, 1);
+    const lock = () => { if (locked() || !game.requestPointerLock || !matchMedia('(pointer:fine)').matches) return; try { game.requestPointerLock()?.catch?.(() => { }); } catch { } };
+    const hover = { on: false, x: 0, y: 0 }, atEdge = v => Math.sign(v) * clamp((Math.abs(v) - .62) / .36, 0, 1) ** 1.5;
+    const asking = () => game.classList.contains('asking');
+    function use(s) { if (asking() && s.id !== 'guest') call('ask'); s.act(); } // làm việc khác thì cất bảng câu hỏi đi
     function pointerLock() { // mỗi khung hình: chỗ nào cần con trỏ thì thả ra, xong việc thì khoá lại
+      if (asking() && (keys.f || keys.b || keys.s || keys.d || spots.get('guest')?.off)) call('ask'); // quay đi hoặc bước đi cũng vậy
       if (locked() && (!shown || needMouse())) { ours = shown; document.exitPointerLock(); }
-      else if (ours && shown && !needMouse() && !locked() && time > retry && navigator.userActivation?.isActive !== false) { retry = time + .4; lock(); }
+      else if (ours && shown && !needMouse() && !locked() && time > retry && time > down && navigator.userActivation?.isActive !== false) { retry = time + .4; lock(); }
     }
-    document.addEventListener('pointerlockchange', () => { const l = locked(); fresh = l ? performance.now() + 250 : 0; game.classList.toggle('aim', l); mouse.x = mouse.y = 0; hover.on = false; if (l) ours = denied = false; else if (!ours && shown) { ours = true; retry = time + 1.3; call('pause'); } }); // bấm Esc: trình duyệt chỉ cho khoá lại sau hơn một giây
+    document.addEventListener('pointerlockchange', () => { const l = locked(); fresh = l ? performance.now() + 250 : 0; game.classList.toggle('aim', l); mouse.x = mouse.y = 0; hover.on = false; hover.x = NaN; if (l) ours = false; else if (!ours && shown) { ours = true; retry = time + 1.3; call('pause'); } }); // bấm Esc: trình duyệt chỉ cho khoá lại sau hơn một giây
     document.addEventListener('mousemove', e => { if (!locked()) return; if (Math.abs(e.movementX) + Math.abs(e.movementY) > (performance.now() < fresh ? 60 : 400)) return; look(clamp(e.movementX, -160, 160), clamp(e.movementY, -160, 160), .0023 * (call('speed') || 1)); });
-    game.addEventListener('mousedown', e => { if (locked() && !e.button) { e.preventDefault(); const n = $('#bNext'); if (n) n.click(); else if (best) best.act(); else if (heldPaper.stub || heldPaper.book) api.dropPapers(); else setDown(); } else if (locked() && e.button === 2) call('lamp'); });
+    /* Lúc khoá chuột, nhấn xuống là dùng món đồ ngay. Nhả ra trình duyệt còn gửi thêm một cú click: bỏ nó đi, không thì món vừa cầm bị đặt xuống liền.
+       Lúc chưa khoá thì đợi bấm xong mới khoá, để cú click còn trúng đúng món đang trỏ. */
+    let used = false, down = 0;
+    addEventListener('pointerdown', e => { used = false; if (e.pointerType === 'mouse') down = Infinity; }, true);
+    for (const k of ['pointerup', 'pointercancel', 'blur']) addEventListener(k, () => { if (down) down = time + .08; }, true);
+    addEventListener('click', e => { if (used && e.isTrusted) { used = false; e.stopImmediatePropagation(); e.preventDefault(); } }, true);
+    game.addEventListener('mousedown', e => { if (locked() && !e.button) { e.preventDefault(); used = true; const n = $('#bNext'); if (n) n.click(); else if (best) use(best); else if (heldPaper.stub || heldPaper.book) api.dropPapers(); else setDown(); } else if (locked() && e.button === 2) call('lamp'); });
     game.addEventListener('contextmenu', e => e.preventDefault());
     game.addEventListener('pointerdown', e => {
       if (!shown || locked() || drag || e.pointerType === 'mouse' || e.target.closest('button:not(.spot),input,a,#rulesPane,#radio,#task,#stick')) return;
@@ -429,8 +438,8 @@ window.Counter3D = (() => {
     addEventListener('pointermove', e => {
       if (!shown || locked() || push.id === e.pointerId) return;
       if (e.pointerType === 'mouse') {
-        const was = hover.on, dx = e.clientX - hover.x, dy = e.clientY - hover.y; hover.x = e.clientX; hover.y = e.clientY;
-        hover.on = !needMouse() && !e.target.closest?.('button:not(.spot),#acts,#hud,#radio,#docs .doc'); if (was && hover.on) look(dx, dy, .0023 * (call('speed') || 1)); return;
+        const still = e.clientX === hover.x && e.clientY === hover.y, near = Math.hypot(e.clientX - hover.x, e.clientY - hover.y) < innerWidth / 2; hover.x = e.clientX; hover.y = e.clientY; // lúc khoá và nhả, trình duyệt báo con trỏ nhảy về góc (0,0)
+        hover.on = (asking() || !needMouse()) && !e.target.closest?.('button:not(.spot),#acts,#hud,#radio,#docs .doc'); if (still || !near) hover.on = false; mouse.x = hover.on ? hover.x / innerWidth * 2 - 1 : 0; mouse.y = hover.on ? hover.y / innerHeight * 2 - 1 : 0; return;
       }
       if (!drag || drag.id !== e.pointerId) return;
       if (!moved && Math.hypot(e.clientX - drag.sx, e.clientY - drag.sy) > 5) { moved = true; drag.x = e.clientX; drag.y = e.clientY; } if (!moved) return;
@@ -454,7 +463,7 @@ window.Counter3D = (() => {
     const MOVE = { KeyW: 'f', ArrowUp: 'f', KeyS: 'b', ArrowDown: 'b', KeyA: 's', KeyD: 'd', ArrowLeft: 'l', ArrowRight: 'r' };
     function key(e, down) {
       if (!shown) return false; const m = MOVE[e.code]; if (m) { if (down && trip) trip = null; keys[m] = down ? 1 : 0; return true; } if (!down || e.repeat) return false;
-      switch (e.code) { case 'KeyL': if (seat !== 'back' && !torchUp) { takeLamp(true); return true; } return false; case 'KeyQ': if (!setDown()) drop(); return true; case 'KeyC': lift('both'); return true; case 'KeyR': call('rules'); return true; case 'KeyE': best?.act(); return true; }
+      switch (e.code) { case 'KeyL': if (seat !== 'back' && !torchUp) { takeLamp(true); return true; } return false; case 'KeyQ': if (!setDown()) drop(); return true; case 'KeyC': lift('both'); return true; case 'KeyR': call('rules'); return true; case 'KeyE': if (best) use(best); return true; }
       return false;
     }
     // nút bám theo cảnh nằm sát mép: đừng để trình duyệt tự cuộn màn chơi tới nút đang chọn
@@ -508,7 +517,7 @@ window.Counter3D = (() => {
 
     /* ---------- mặt ngoài ---------- */
     function show(v) {
-      if (shown === v) return; shown = v; ours = v && !locked(); retry = 0; hover.on = false; lay(v ? tall() ? NARROW : SPREAD : null); live.visible = rig.visible = v; room.show(v);
+      if (shown === v) return; shown = v; ours = v && !locked(); retry = 0; hover.on = false; hover.x = NaN; mouse.x = mouse.y = 0; lay(v ? tall() ? NARROW : SPREAD : null); live.visible = rig.visible = v; room.show(v);
       items.stub.visible = items.book.visible = items.parcel.visible = !v; items.rules.visible = items.lamp.visible = true; for (const k in keys) keys[k] = 0;
       if (!v) { endProwl(); sweep(); papers(null); setStill(null); setMate(null); game.classList.remove('reading'); $('#hint') && ($('#hint').textContent = ''); beam.intensity = 0; camera.rotation.order = 'YXZ'; }
     }
