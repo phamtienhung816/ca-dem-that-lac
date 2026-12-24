@@ -251,17 +251,17 @@
     bind();
   }
   board.n = 0;
-  const page = (p, h = 'h2') => `<${h}>${p.t}</${h}><small>Từ câu chuyện: ${p.from}</small><ul>${p.b.map(x => `<li>${x}</li>`).join('')}</ul><p class="quote">“${p.say}”</p><button class="link" data-copy="${esc(p.say)}">Sao chép</button>`;
+  const page = (p, h = 'h2') => `<${h}>${p.t}</${h}><small>Ghi chép sau ca · ${p.from}</small><ul>${p.b.map(x => `<li>${x}</li>`).join('')}</ul><p class="quote">“${p.say}”</p><button class="link" data-copy="${esc(p.say)}">Sao chép lời nhắn</button>`;
   document.addEventListener('click', async e => { const b = e.target.closest('[data-copy]'); if (!b) return; try { await navigator.clipboard.writeText(b.dataset.copy); b.textContent = 'Đã sao chép'; } catch { b.textContent = 'Chưa sao chép được. Hãy chọn và sao chép đoạn chữ trên.'; } });
   function book() {
     const got = BOOK.map((p, i) => S().book.includes(i + 1) ? p : null), all = got.filter(Boolean);
-    const txt = 'NỘI QUY ĐỜI THẬT\n\n' + all.map(p => `${p.t}\n${p.b.map(x => '- ' + x).join('\n')}\nCâu mẫu: ${p.say}`).join('\n\n');
+    const txt = 'CẨM NANG TÌM VIỆC\n\n' + all.map(p => `${p.t}\n${p.b.map(x => '- ' + x).join('\n')}\nCâu mẫu: ${p.say}`).join('\n\n');
     return `${all.length ? `<div><button class="btn red" data-copy="${esc(txt)}">Sao chép ${all.length} trang</button></div>` : ''}
-      ${got.map((p, i) => p ? `<article class="page">${page(p, 'h3')}</article>` : `<p>Trang ${i + 1}: mở sau đêm ${i + 1}</p>`).join('')}
+      ${got.map((p, i) => p ? `<article class="page">${page(p, 'h3')}</article>` : `<p>Trang ${i + 1} · Hoàn thành đêm ${i + 1} để đọc</p>`).join('')}
       <p class="small">Theo Bộ luật Lao động 2019, chỉ để tham khảo.</p>`;
   }
   function ends() { return `<div class="ends">${Object.entries(ENDINGS).map(([k, v]) => S().endings.includes(k) ? `<div><h3>${v.t}</h3><p>${v.hint}</p></div>` : `<div class="no"><h3>Chưa tìm ra</h3><p>Gợi ý: ${v.hint}</p></div>`).join('')}</div>`; }
-  function hist() { const h = S().history; return h.length ? `<ul class="tally">${h.map(x => `<li><span>${x.night ? 'Đêm ' + x.night : 'Ca vô tận'}${x.duo ? ' với ' + esc(x.duo) : ''}, ${new Date(x.at).toLocaleString('vi-VN', { day: 'numeric', month: 'numeric', hour: '2-digit', minute: '2-digit' })}</span><b>${x.fail ? '' : num(x.pts) + ' điểm, '}${x.fail ? 'trượt, ' : ''}đúng ${x.ok}/${x.total}${x.bonus ? `, thưởng ${Shift.currency(x.bonus)}` : ''}</b></li>`).join('')}</ul>` : '<p>Chưa có ca nào.</p>'; }
+  function hist() { const h = S().history; return h.length ? `<ul class="tally">${h.map(x => `<li><span>${x.night ? 'Đêm ' + x.night : 'Ca vô tận'}${x.duo ? ' với ' + esc(x.duo) : ''}, ${new Date(x.at).toLocaleString('vi-VN', { day: 'numeric', month: 'numeric', hour: '2-digit', minute: '2-digit' })}</span><b>${x.fail ? '' : num(x.pts) + ' điểm, '}${x.fail ? 'trượt, ' : ''}đúng ${x.ok}/${x.total}${x.bonus ? `, thưởng ${Shift.currency(x.bonus)}` : ''}</b></li>`).join('')}</ul>` : '<p>Sau ca đầu tiên, kết quả sẽ được ghi ở đây.</p>'; }
   const soundRows = () => `<label class="sw">Âm thanh<input type="checkbox" id="setSnd" ${set.sound ? 'checked' : ''}></label><label class="sw">Nhạc nền<input type="checkbox" id="setMus" ${set.music ? 'checked' : ''}></label><label class="sw">Độ nhạy<input type="range" id="setLook" min=".4" max="2" step=".1" value="${set.look}"></label>`;
   const bindSound = b => { b.onchange = () => { set.sound = $('#setSnd').checked; set.music = $('#setMus').checked; set.look = +$('#setLook').value || 1; Sound.music(set.music); Store.LS.set('set', set); Sound.boot(); Sound.set(set.sound); sndBtn(); if (scr === 'title') lurk(); }; };
   function settings() {
@@ -345,7 +345,7 @@
     const html = `<h2>Nội quy quầy</h2><p class="small">Ngày ${date} tháng 11</p><ol>${activeRules().map(k => {
       const r = RULES[k]; if (r.print) return `<li class="rule print"><b>In</b><span>${r.t}</span></li>`;
       const cutd = run.mode === 'story' && struck().includes(k), his = cutd && !S().struck.includes(k), seen = run.seenR.includes(k);
-      return `<li class="rule ${cutd ? 'cut' : ''} ${seen ? (r.fake ? 'float' : 'press') : ''}"><b>${r.n}</b><span style="font-family:'${r.font}',cursive">${r.t}</span><small>${r.by === 'không ký tên' ? r.by : 'ký: ' + r.by}</small>${seen ? `<em>${r.fake ? 'Mực nổi trên mặt giấy. Lật ra sau, không có vết hằn.' : 'Nét bút hằn rõ sang tận mặt sau.'}</em>` : ''}${st ? `<div class="rb">${seen ? '' : `<button data-soi="${k}" ${run.batt ? '' : 'disabled'}>Soi chữ (1 pin)</button>`}<button data-cut="${k}" ${his ? 'disabled' : ''}>${his ? 'Bạn trực đã gạch' : cutd ? 'Khôi phục' : 'Gạch bỏ'}</button></div>` : ''}</li>`;
+      return `<li class="rule ${cutd ? 'cut' : ''} ${seen ? (r.fake ? 'float' : 'press') : ''}"><b>${r.n}</b><span style="font-family:'${r.font}',cursive">${r.t}</span><small>${r.by === 'không ký tên' ? r.by : 'ký: ' + r.by}</small>${seen ? `<em>${r.fake ? 'Mực nổi trên mặt giấy. Lật ra sau, không có vết hằn.' : 'Nét bút hằn rõ sang tận mặt sau.'}</em>` : ''}${st ? `<div class="rb">${seen ? '' : `<button data-soi="${k}" ${run.batt ? '' : 'disabled'}>Soi chữ (1 pin)</button>`}<button data-cut="${k}" ${his ? 'disabled' : ''}>${his ? 'Đồng nghiệp đã gạch' : cutd ? 'Khôi phục' : 'Gạch bỏ'}</button></div>` : ''}</li>`;
     }).join('')}</ol>${run.mode === 'endless' ? `<h3>Lời người trước để lại</h3>${run.notes.length ? run.notes.map(n => `<li class="rule"><b>?</b><span style="font-family:var(--pen)">Khách ${SIGNS[n.sign]} thì ${ACTS[n.act]}.</span><small>${esc(n.nick)}: cứu ${n.saved}, hại ${n.hurt}</small></li>`).join('') : '<p class="small">Chưa có.</p>'}` : ''}<p class="small">${run.night === 20 ? 'Đọc kỹ những dòng cuối trước khi đưa tay về phía chuông.' : run.night === 11 ? 'Đêm nay, nhớ kiểm cả tay lẫn mắt trước khi kết luận.' : run.night === 7 ? 'Chỉ còn một dòng. Bạn vẫn nhớ những dòng đã mất chứ?' : 'Xét dấu hiệu phải bấm chuông trước, rồi mới so phiếu.'}</p>${run.duo ? '<h3>Ca đôi</h3><p class="small">Tin nhắn lúc 02:17 là giả. Đồng nghiệp gõ tường ba tiếng. Nếu chỉ nghe hai tiếng, đừng gõ lại.</p>' : ''}<button class="link" data-how>Cách chơi</button>`;
     $('#rulesPane').innerHTML = html; if ($('#dlg').open && $('#dlgB').classList.contains('papery')) { $('#dlgB').innerHTML = `<div class="sheet" style="padding:8px 0">${html}</div>`; }
   }
@@ -589,7 +589,7 @@
       out = a === 'late' ? WRONG.late : exceptionText(run.night, c, a, false) || (c.sol === 'bell' ? (a === 'give' ? WRONG.ghost : WRONG.ghost2) : a === 'bell' ? WRONG.live : a === 'give' ? WRONG.give : WRONG.keep);
       if (isGhost(c) && !run.duo && run.mem) { run.loose = run.i; run.way = fresh([...STORE, ...DESK]); setTimeout(() => t === token && run && D()?.mark({ ...c.look, kid: c.kid }), 2600); out += ' Nó chưa rời bến.'; } // ca đôi hai máy phải đi cùng nhịp nên nó không quay lại
       if (isGhost(c) && !calm()) { if (!form) { busy = false; corrupt(); busy = true; } setTimeout(() => { if (t !== token || cur !== c) return; st.add('scare'); st.remove('here', 'fiend'); jump(Ghost.kind(c), 1).then(() => st.remove('scare')); }, 480); } else { Sound.play('bad'); }
-      if (!saved) { setTimeout(() => Sound.play('lose'), 500); flash('Bạn vừa quên: ' + MEM5[run.mem].toLowerCase()); }
+      if (!saved) { setTimeout(() => Sound.play('lose'), 500); flash('Bạn vừa quên mất ' + MEM5[run.mem].toLowerCase() + '.'); }
     }
     if (right && c.extra && run.night <= LAST) gain = 0; // ca khuya chỉ có khách ngẫu nhiên nên vẫn tính điểm
     head += Shift.record(run, right, mercy, c.extra);
@@ -609,7 +609,7 @@
     cur = null; form = 0; unpeek(); $('#fiend').removeAttribute('href'); busy = false; blankDesk(); $('#tools').onclick = null; const off4 = struck().includes(4);
     if (e.look) person(e.look, { kid: e.kid, prop: e.prop }); else empty(e.still);
     if (e.still) $('#docs').innerHTML = `<div class="shelf">${Art.item(e.still)}<span>${Art.ITEMS[e.still][0]}</span></div>`;
-    const card = e.mom ? ['lunch', 'Bà không có phiếu. Chỉ có một cặp lồng cơm còn ấm.'] : e.kid ? ['bear', 'Món số 9. Dòng ngày gửi trong sổ đã nhoè hết.'] : e.look ? ['letter', 'Không có phiếu. Chỉ có một tờ đơn xin việc gấp tư.'] : null;
+    const card = e.card || (e.mom ? ['lunch', 'Bà không có phiếu. Chỉ có một cặp lồng cơm còn ấm.'] : e.kid ? ['bear', 'Thẻ số 9. Mực ở ô ngày gửi đã nhoè hết.'] : e.look ? ['letter', 'Một tờ đơn xin việc gấp tư. Khoa vuốt mãi vẫn còn nếp.'] : null);
     if (card) $('#docs').innerHTML = `<div class="shelf">${Art.item(card[0])}<span>${card[1]}</span></div>`;
     let ch = e.ch; if (e.mom && off4) ch = [{ ...ch[1], t: 'Mời bà ngồi, nghe bà nói' }, { ...ch[0], t: 'Từ chối' }];
     if (e.guess) { const n = clues(); if (n) $('#docs').innerHTML = `<div class="shelf"><span>${['Tên em ở trên trời.', 'Phải đợi trời tối. Có hôm tròn vành vạnh.', 'Mẹ gọi hai tiếng. Tiếng sau có dấu nặng.'].slice(0, n).join(' ')}</span></div>`; }
@@ -625,7 +625,7 @@
     });
     say(e.who, e.line);
   }
-  function lose() { if (run.mem > 1) run.mem--; run.lost++; flash('Bạn vừa quên: ' + MEM5[run.mem].toLowerCase()); Sound.play('lose'); }
+  function lose() { if (run.mem > 1) run.mem--; run.lost++; flash('Bạn vừa quên mất ' + MEM5[run.mem].toLowerCase() + '.'); Sound.play('lose'); }
   const clues = () => Object.entries(S().nf).filter(([k]) => +k < 6).reduce((t, [, f]) => t + (f.clue || 0), 0);
 
   /* ---------- điện thoại bàn: đợi đủ ba hồi ---------- */

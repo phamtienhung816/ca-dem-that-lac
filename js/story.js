@@ -131,7 +131,7 @@ const Story = (() => {
       title: 'Hai nét chữ', date: 12,
       intro: ['Hai dòng mới nằm sát nhau. Làm theo dòng trên, có khi bạn sẽ phạm dòng dưới.', 'Dưới đáy ngăn kéo có một cuộn băng. Trên nhãn ghi “Gửi em trực ca sau”.'],
       tape: ['(Tiếng băng rè.) Chị Thu đây. Em lấy tay vuốt mặt sau tờ nội quy thử xem.', 'Tay chị nặng, viết có khi thủng giấy. Mấy người trước cũng thế. Sợ người sau đọc sót một chữ.', 'Em soi đèn nhé. Dòng nào mực chỉ nằm trên mặt giấy, bên dưới phẳng lì… thì gạch đi. Kể cả có chữ ký của chị.'],
-      sms: { from: 'Mẹ', t: 'Có lương tháng đầu chưa con? Để dành mà ăn, đừng gửi về.', ch: [{ t: 'Có rồi ạ. Thế con giữ lại nhé.', lie: 1, r: 'Ừ. Mua lấy đôi giày, đôi cũ há mõm rồi còn gì.' }, { t: 'Chưa có lương đâu mẹ. Con đang thử việc ở bến xe.', truth: 1, r: 'Bến xe nào? Khuya thế này mà con ở bến xe à?' }, { t: 'Không trả lời', r: 'Mai mẹ gọi lại nhé.' }] },
+      sms: { from: 'Mẹ', t: 'Có lương tháng đầu chưa con? Để dành mà ăn, đừng gửi về.', ch: [{ t: 'Có rồi ạ. Để con mua đôi giày mới.', lie: 1, r: 'Ừ, đôi cũ há mõm rồi còn gì.' }, { t: 'Chưa có lương đâu mẹ. Con đang thử việc ở bến xe.', truth: 1, r: 'Bến xe nào? Khuya thế này mà con ở bến xe à?' }, { t: 'Không trả lời', r: 'Mai mẹ gọi lại nhé.' }] },
       rules: ['p1', 'p2', 2, 3, 4, 5, 6, 7], strike: 1,
       q: [
         c('Cô Lan', { hair: 'bob', hairc: '#33221f', age: 47, cloth: 'baba', color: 'plum', skin: 'a', brow: 'sad', mouth: 'sad' }, T('0451', 'Bùi Thị Lan', 'clock', 10), {
@@ -152,8 +152,8 @@ const Story = (() => {
           sol: 'bell', why: 'Không có bóng trên tường. Dù khách khóc, dòng 2 vẫn yêu cầu bấm chuông.', out: 'Chuông ngân. Bức thư tự mở, bay theo chị ra cửa.' }),
         c('Cô Sương', { hair: 'long', cloth: 'aodai', color: 'mint', skin: 'a', mouth: 'smile' }, T('0449', 'Hà Thu Sương', 'photo', 9), {
           face: 'blank', line: 'Chỗ đáng lẽ là miệng chỉ có một khoảng da nhẵn. Từ lồng ngực cô vọng ra tiếng nói. “Khoan đã, cho cô tìm cái phiếu.”',
-          ask: [['Sao cô lại gửi khuôn mặt?', 'Để đi làm. Chỗ tôi làm bảo phải tươi cười mười tiếng một ngày. Tôi gửi luôn cho đỡ mỏi.'], ['Cô có nhìn thấy em không?', 'Không. Nhưng tôi nghe thấy em đang run.']],
-          sol: 'give', why: 'Cô có bóng, tay đủ năm ngón, phiếu khớp sổ. Khuôn mặt ấy không phải dấu hiệu để bấm chuông.', out: 'Cô úp tấm ảnh lên chỗ trống. Mắt, mũi, miệng hiện ra từng nét. “Lâu lắm rồi tôi mới được cau mày.”' }),
+          ask: [['Sao cô lại gửi khuôn mặt?', 'Để đi làm. Người ta bắt cô cười suốt mười tiếng một ngày. Cô gửi luôn cho đỡ mỏi.'], ['Cô có nhìn thấy cháu không?', 'Không. Nhưng cô nghe thấy cháu đang run.']],
+          sol: 'give', why: 'Cô có bóng, tay đủ năm ngón, phiếu khớp sổ. Khuôn mặt ấy không phải dấu hiệu để bấm chuông.', out: 'Cô úp tấm ảnh lên chỗ trống. Mắt, mũi, miệng hiện ra từng nét. “Lâu lắm rồi cô mới được cau mày.”' }),
         c('Bà Sáu', { hair: 'bun', hairc: '#b9b2a8', hairl: '#e3ddd2', age: 71, cloth: 'baba', color: 'navy', skin: 'b', brow: 'sad', mouth: 'smile' }, T('0460', 'Nguyễn Thị Sáu', 'cage', 10), {
           tears: 1, line: 'Chim bay rồi cháu ạ. Bà đến lấy cái lồng. Để đây, nhỡ có người nhốt con khác vào.',
           ask: [['Bà định làm gì với cái lồng?', 'Bà trồng cây trầu cho nó leo.'], ['Bà có cần cháu gọi ai không?', 'Cháu gọi cho mẹ cháu ấy.']],
@@ -191,7 +191,7 @@ const Story = (() => {
     },
     {
       title: 'Lời trăn trối', date: 14,
-      intro: ['Bạn lục túi tìm tiền ăn sáng. Trong túi có ba tờ vé xe, cùng một ngày.', 'Cuộn băng của chị Thu đáng lẽ đã hết. Hai cái trục vẫn quay.'],
+      intro: ['Bạn lục túi tìm tiền ăn sáng, rút ra ba tấm vé xe. Cả ba đều ghi cùng một ngày.', 'Cuộn băng của chị Thu đáng lẽ đã hết. Hai cái trục vẫn quay.'],
       tape: ['(Tiếng rè.) Em còn nghe được à? Chị cứ mong đoạn này chẳng ai nghe.', 'Mỗi dòng viết tay là lời cuối của một người từng ngồi ghế em. Anh Toản quên đếm ngón tay. Ông Kính soi đèn muộn một giây.', 'Còn Hậu… Chị biết em định hỏi gì. Hậu chưa bao giờ viết một chữ nào về đồng phục.'],
       sms: { from: 'Mẹ', t: 'Mẹ đang ở bến. Cô bán vé bảo ở đây làm gì có quầy thất lạc.', ch: [{ t: 'Mẹ nhầm bến rồi, con ổn mà.', lie: 1, r: 'Chắc thế. Mà mẹ thấy cái áo vàng giống của con lắm.' }, { t: 'Mẹ đừng về. Con ở đây thật mà.', truth: 1, r: 'Ừ, mẹ ngồi ngay hàng ghế đầu. Con cứ làm đi.' }, { t: 'Không trả lời', r: 'Mẹ ở chỗ có mái che. Nhìn thấy mẹ thì vẫy nhé.' }] },
       rules: ['p1', 'p2', 2, 3, 4, 5, 6, 7, 8, 9, 10], strike: 1,
@@ -258,7 +258,7 @@ const Story = (() => {
     {
       title: 'Người đến nhận', date: 16,
       intro: ['Đêm cuối cùng của kỳ thử việc. Mọi nét chữ viết tay đã biến mất. Tờ nội quy chỉ còn một dòng in.', 'Hợp đồng của bạn nằm sẵn trên bàn. Ở ô thời hạn, ai đó đã viết bằng mực đỏ hai chữ “mãi mãi”.'],
-      sms: { from: 'Mẹ', t: 'Mẹ tới bến rồi. Con ở quầy số mấy?', ch: [{ t: 'Quầy thất lạc, mẹ ơi.', truth: 1, r: 'Ừ, mẹ thấy đèn rồi.' }, { t: 'Mẹ về đi, con đang bận họp.', lie: 1, r: 'Họp muộn thế con? Mẹ đợi được.' }, { t: 'Không trả lời', r: 'Mẹ đi theo dãy đèn vàng nhé. Con cứ làm đi.' }] },
+      sms: { from: 'Mẹ', t: 'Mẹ tới bến rồi. Con ở quầy số mấy?', ch: [{ t: 'Quầy thất lạc, mẹ ơi.', truth: 1, r: 'Ừ, mẹ thấy đèn rồi.' }, { t: 'Mẹ về đi, con đang bận họp.', lie: 1, r: 'Họp muộn thế con? Mẹ đợi được.' }, { t: 'Không trả lời', r: 'Mẹ thấy một dãy đèn vàng rồi. Để mẹ đi theo thử xem.' }] },
       rules: ['p1'], strike: 0,
       q: [
         { type: 'phone', who: 'Quản lý Lộc', call: ['Chúc mừng em. Qua đêm nay, em là nhân viên chính thức.', 'Chỉ còn thiếu chữ ký của em. Mai mẹ hỏi, em cứ bảo có việc rồi. Lần này là thật.', 'Lát nữa có người đến nhận đồ. Tôi tin em biết phải làm gì.'] },
@@ -285,20 +285,20 @@ const Story = (() => {
         if (!c.tears && c.sol !== 'bell' && r() < .3) { c.tears = 1; c.look.mouth = 'sad'; }
         if (c.tears && c.sol !== 'bell') { c.sol = 'bell'; c.why = 'Khách đã rơi nước mắt. Theo dòng 14, phải bấm chuông.'; }
       },
-      q: [{ type: 'talk', who: 'Khoa', look: LOOK.khoa, time: '02:17', line: 'Em đến sớm một tí, đợi thay ca. Cho em xin tờ giấy được không? Tự nhiên nước mắt cứ chảy.', ch: [{ t: 'Lau đi, đừng để người trong quầy thấy.', r: '“Dạ.” Khoa đổi tay áo. Cả hai bên đều ướt sũng.' }, { t: 'Ngồi đây với tôi một lát.', r: 'Khoa ngồi xuống. Từng giọt nước rơi từ gầm ghế.' }] }]
+      q: [{ type: 'talk', who: 'Khoa', look: LOOK.khoa, time: '02:17', card: ['letter', 'Một tờ giấy thấm nước. Mực loang thành hai vệt dài.'], line: 'Em đến sớm một tí, đợi thay ca. Cho em xin tờ giấy được không? Tự nhiên nước mắt cứ chảy.', ch: [{ t: 'Lau đi, đừng để người trong quầy thấy.', r: '“Dạ.” Khoa đổi tay áo. Cả hai bên đều ướt sũng.' }, { t: 'Ngồi đây với tôi một lát.', r: 'Khoa ngồi xuống. Từng giọt nước rơi từ gầm ghế.' }] }]
     },
     {
       title: 'Hết chỗ', date: 19, strike: 1, rules: ['p1', 'p2', 2, 5, 7, 8, 9, 16, 17],
       intro: ['Kệ đã sát trần. Người ta buộc dây, treo những món còn lại lên quạt.', 'Cô Diệp gạch đi con số trên tờ nội quy. Bên cạnh là một con số nhỏ hơn.'],
       twist(c, date) { if (c.sol === 'give' && date - c.tk.date > 3) { c.sol = 'refuse'; c.why = `Đã gửi ${date - c.tk.date} đêm. Dòng 16 chỉ cho giữ 3 đêm, nên phải từ chối.`; } },
       q: [{ type: 'phone', who: 'Quản lý Lộc', call: ['Em xếp kho khéo đấy. Chật quá thì cứ bỏ món nào cũ nhất đi.', 'Em thử lật mặt dưới cái ghế lên xem.', 'Thấy ngày ghi trên ấy chưa?'] },
-        { type: 'talk', who: 'Cô Diệp', look: { hair: 'bun', hairc: '#2d2022', age: 45, cloth: 'uniform', color: 'plum', skin: 'b', brow: 'sad' }, time: '02:17', line: 'Hồi ấy ở đây chỉ có thẻ trắng. Cái thẻ đỏ đầu tiên là cô tự cắt, tự buộc vào đồ của mình.', ch: [{ t: 'Cô gửi gì thế ạ?', r: '“Cái ngày cô được nghỉ việc. Cô sợ tới ngày ấy lại chẳng biết đi đâu.”' }, { t: 'Cháu không được trả đồ có thẻ đỏ.', r: '“Ừ, cháu nhớ là tốt.” Cô Diệp thử kéo một đầu dây rồi buông tay.' }] }]
+        { type: 'talk', who: 'Cô Diệp', look: { hair: 'bun', hairc: '#2d2022', age: 45, cloth: 'uniform', color: 'plum', skin: 'b', brow: 'sad' }, time: '02:17', card: ['name', 'Một tấm thẻ đỏ. Nút thắt đã sờn cả hai đầu.'], line: 'Hồi ấy ở đây chỉ có thẻ trắng. Cái thẻ đỏ đầu tiên là cô tự cắt, tự buộc vào đồ của mình.', ch: [{ t: 'Cô gửi gì thế ạ?', r: '“Cái ngày cô được nghỉ việc. Cô sợ tới ngày ấy lại chẳng biết đi đâu.”' }, { t: 'Cháu không được trả đồ có thẻ đỏ.', r: '“Ừ, cháu nhớ là tốt.” Cô Diệp thử kéo một đầu dây rồi buông tay.' }] }]
     },
     {
       title: 'Vết nứt', date: 20, strike: 1, rules: ['p1', 'p2', 5, 7, 8, 9, 18, 19],
       intro: ['Một đường nứt chạy từ đỉnh chuông xuống tận vành. Chạm nhẹ thôi, nó cũng ngân thành hai tiếng.', 'Góc giấy có chữ ký của Thu bị xé mất. Dòng số 2 cũng mất theo.'],
       twist(c) { if (c.noShadow && !(c.fingers > 5) && !c.glow) { c.sol = 'give'; c.why = 'Khách chỉ thiếu bóng. Đêm nay, dòng 18 cho phép trả đồ.'; } },
-      q: [{ type: 'talk', who: 'Chị Thu', look: LOOK.thu, time: '02:17', line: 'Dòng mới là chị viết đấy. Có người gửi cả cái bóng vào kho. Em đuổi họ đi thì ai trả lại cho họ?', ch: [{ t: 'Sao chị biết ạ?', r: 'Thu bước vào dưới đèn. Trên tường vẫn chỉ có bóng của bạn.' }, { t: 'Em tin chị.', r: '“Em cứ soi chữ đi.” Thu cười. “Nhất là những dòng có tên chị.”' }] }]
+      q: [{ type: 'talk', who: 'Chị Thu', look: LOOK.thu, time: '02:17', card: ['name', 'Chữ ký của Thu. Vết bút hằn sang cả trang sau.'], line: 'Dòng mới là chị viết đấy. Có người gửi cả cái bóng vào kho. Em đuổi họ đi thì ai trả lại cho họ?', ch: [{ t: 'Sao chị biết ạ?', r: 'Thu bước vào dưới đèn. Trên tường vẫn chỉ có bóng của bạn.' }, { t: 'Em tin chị.', r: '“Em cứ soi chữ đi.” Thu cười. “Nhất là những dòng có tên chị.”' }] }]
     },
     {
       title: 'Mặt sau tờ phiếu', date: 21, strike: 1, rules: ['p1', 'p2', 2, 5, 7, 8, 9, 20, 21],
@@ -308,15 +308,15 @@ const Story = (() => {
         const off = ['no', 'name', 'item'].some(k => c.tk[k] !== c.bk[k]);
         c.sol = off ? 'give' : 'refuse'; c.why = off ? 'Phiếu lệch sổ. Theo dòng 20, phải trả đúng món ghi trong sổ.' : 'Phiếu khớp sổ. Đêm nay, dòng 20 yêu cầu từ chối.';
       },
-      q: [{ type: 'talk', who: '{ten}', look: LOOK.an, time: '02:17', line: 'Tôi đến xin việc. Ngoài cột đèn ghi thiếu một người trực đêm.', ch: [{ t: 'Đừng nhận. Về đi.', r: 'Người ấy bước lùi ra cửa. Cái bóng dưới chân bạn cũng bước lùi theo.' }, { t: 'Ghế đây. Ngồi đi.', r: 'Bạn nhường ghế. Người kia ngồi xuống, đưa tay chỉnh lại thẻ tên. Bạn cũng vừa làm thế.' }] }]
+      q: [{ type: 'talk', who: '{ten}', look: LOOK.an, time: '02:17', card: ['letter', 'Một tờ đơn xin việc. Ảnh thẻ của bạn dán ở góc trên.'], line: 'Tôi đến xin việc. Ngoài cột đèn ghi thiếu một người trực đêm.', ch: [{ t: 'Đừng nhận. Về đi.', r: 'Người ấy bước lùi ra cửa. Cái bóng dưới chân bạn cũng bước lùi theo.' }, { t: 'Ghế đây. Ngồi đi.', r: 'Bạn nhường ghế. Người kia ngồi xuống, đưa tay chỉnh lại thẻ tên. Bạn cũng vừa làm thế.' }] }]
     },
     /* Đêm 13 đến 20: mỗi đêm một người cũ rời bến. Luật mới bắt nhìn người, cộng số, đếm khách, rồi đảo cả chuông lẫn dấu.
        nth là khách thứ mấy trong đêm, đếm từ 1. */
     {
       title: 'Dưới vành nón', date: 22, strike: 1, rules: ['p1', 'p2', 2, 5, 7, 8, 9, 22, 23],
-      intro: ['Sau quầy có thêm một cái móc. Chiếc nón treo trên đó vẫn nhỏ nước.', 'Có ai lấy phấn viết lên mặt trong vành nón. Bạn phải cúi xuống mới đọc được.'],
+      intro: ['Sau quầy có thêm một cái móc. Nước từ vành nón nhỏ xuống thành vũng.', 'Có ai viết mấy chữ bằng phấn bên trong nón. Phải cúi xuống mới đọc được.'],
       twist(c, date, r) { const k = r(); if (k < .26) nonla(c); else if (k < .44) wear(c, 'scarf'); },
-      q: [{ type: 'talk', who: 'Toản', look: { hair: 'short', hairc: '#1f1718', age: 38, cloth: 'uniform', color: 'olive', skin: 'c', jaw: 6 }, time: '02:17', line: 'Mười năm nay anh đếm tay người khác. Hôm nay mới dám đếm tay mình. Em xem hộ anh, có đúng năm không?', ch: [{ t: 'Đủ năm rồi. Anh về đi.', r: 'Toản nắm tay lại. Ra đến cổng, anh xoè cả năm ngón vẫy bạn.' }, { t: 'Đưa tay kia em xem nữa.', r: 'Toản rụt rè đưa nốt bàn tay giấu sau lưng. “Bên này cũng đủ à?”' }] }]
+      q: [{ type: 'talk', who: 'Toản', look: { hair: 'short', hairc: '#1f1718', age: 38, cloth: 'uniform', color: 'olive', skin: 'c', jaw: 6 }, time: '02:17', card: ['mirror', 'Toản đặt gương nằm ngửa để nhìn cả hai bàn tay.'], line: 'Mười năm nay anh đếm tay người khác. Hôm nay mới dám đếm tay mình. Em xem hộ anh, có đúng năm không?', ch: [{ t: 'Đủ năm rồi. Anh về đi.', r: 'Toản nắm tay lại. Ra đến cổng, anh xoè cả năm ngón vẫy bạn.' }, { t: 'Đưa tay kia em xem nữa.', r: 'Toản rụt rè đưa nốt bàn tay giấu sau lưng. “Bên này cũng đủ à?”' }] }]
     },
     {
       title: 'Bốn phút một lần', date: 23, strike: 1, rules: ['p1', 'p2', 2, 5, 7, 8, 9, 24, 25],
@@ -327,7 +327,7 @@ const Story = (() => {
         if (c.look.cloth === 'rain') { c.look.color = 'mustard'; } else if (c.look.color === 'mustard') c.look.color = 'navy';
         if (c.look.cloth === 'rain' && c.sol !== 'bell') { c.sol = 'bell'; c.why = 'Áo mưa vàng giữa cơn mưa giả. Theo dòng 24, phải bấm chuông.'; }
       },
-      q: [{ type: 'talk', who: 'Hậu', look: { hair: 'bob', hairc: '#2d2022', age: 26, cloth: 'hoodie', color: 'sky', skin: 'a', brow: 'sad' }, time: '02:17', line: 'Mưa là em bật đấy. Hôm thu băng em bị ho, nghe ra không? Ông Lộc bảo cứ để mưa thì chẳng ai đòi về.', ch: [{ t: 'Tắt đi. Để mọi người về.', r: 'Tách. Mưa tắt. Trong khoảng im vừa đủ một nhịp, cả phòng chờ cùng thở ra.' }, { t: 'Cứ để mưa thêm một lát.', r: 'Hậu kéo khoá áo. “Thế em về trước nhé. Băng chạy hết một vòng thì tự quay lại.”' }] }]
+      q: [{ type: 'talk', who: 'Hậu', look: { hair: 'bob', hairc: '#2d2022', age: 26, cloth: 'hoodie', color: 'sky', skin: 'a', brow: 'sad' }, time: '02:17', card: ['tape', 'Trên nhãn băng, Hậu ghi “Mưa ở bến, 4 phút”.'], line: 'Mưa là em bật đấy. Hôm thu băng em bị ho, nghe ra không? Ông Lộc bảo cứ để mưa thì chẳng ai đòi về.', ch: [{ t: 'Tắt đi. Để mọi người về.', r: 'Tách. Mưa tắt. Trong khoảng im vừa đủ một nhịp, cả phòng chờ cùng thở ra.' }, { t: 'Cứ để mưa thêm một lát.', r: 'Hậu kéo khoá áo. “Thế em về trước nhé. Băng chạy hết một vòng thì tự quay lại.”' }] }]
     },
     {
       title: 'Sổ nợ', date: 24, strike: 1, rules: ['p1', 'p2', 2, 5, 7, 8, 9, 26, 27],
@@ -336,7 +336,7 @@ const Story = (() => {
         const sum = [...c.tk.no].reduce((t, d) => t + +d, 0);
         if (c.sol === 'give' && sum > 15) { c.sol = 'refuse'; c.why = `Phiếu ${c.tk.no} có tổng các chữ số là ${sum}, vượt 15. Theo dòng 26, phải từ chối.`; }
       },
-      q: [{ type: 'talk', who: 'Phát', look: { hair: 'part', hairc: '#1f1718', age: 29, cloth: 'shirt', color: 'cream', skin: 'b', brow: 'sad' }, time: '02:17', line: 'Tiền cọc, tiền áo, tiền phạt đi muộn. Trừ hết từng ấy, anh còn được lĩnh đúng bằng hôm chưa đi làm.', ch: [{ t: 'Anh giữ biên lai không?', r: 'Phát vỗ túi áo. “Đủ mười hai tháng. Tối nay anh đi đòi.”' }, { t: 'Để em cộng lại cho.', r: 'Bạn cộng từ dưới lên. Vẫn tròn một năm lương. Phát kéo ghế ngồi. “Thế là anh không tính nhầm.”' }] }]
+      q: [{ type: 'talk', who: 'Phát', look: { hair: 'part', hairc: '#1f1718', age: 29, cloth: 'shirt', color: 'cream', skin: 'b', brow: 'sad' }, time: '02:17', card: ['letter', 'Mười hai tờ biên lai. Tờ nào cũng có chữ ký của Lộc.'], line: 'Tiền cọc, tiền áo, tiền phạt đi muộn. Trừ hết từng ấy, anh còn được lĩnh đúng bằng hôm chưa đi làm.', ch: [{ t: 'Anh giữ biên lai không?', r: 'Phát vỗ túi áo. “Đủ mười hai tháng. Tối nay anh đi đòi.”' }, { t: 'Để em cộng lại cho.', r: 'Bạn cộng từ dưới lên. Vẫn tròn một năm lương. Phát kéo ghế ngồi. “Thế là anh không tính nhầm.”' }] }]
     },
     {
       title: 'Tiếng trong kho', date: 25, strike: 1, rules: ['p1', 'p2', 2, 5, 7, 8, 9, 28, 29],
@@ -345,7 +345,7 @@ const Story = (() => {
         if (c.sol === 'give' && !LOUD.includes(c.tk.item) && r() < .2) c.tk.item = c.bk.item = LOUD[Math.floor(r() * LOUD.length)];
         if (c.sol === 'give' && LOUD.includes(c.tk.item)) { c.sol = 'refuse'; c.why = `${Art.ITEMS[c.tk.item][0]} thuộc bốn món ghi ở dòng 28. Phải giữ lại.`; }
       },
-      q: [{ type: 'talk', who: 'Ông Kính', look: { hair: 'thin', hairc: '#b9b2a8', hairl: '#e3ddd2', age: 72, cloth: 'wool', color: 'brown', skin: 'b', acc: ['glasses'] }, time: '02:17', line: 'Hồi trước hễ ai soi đèn là mắt ông sáng lên. Ông phải đeo kính cả lúc ngủ. Cháu xem giúp ông, còn sáng không?', ch: [{ t: 'Ông bỏ kính ra để cháu soi.', r: 'Đôi mắt nâu đục chớp lia lịa. “Chói quá, cháu ơi.” Ông Kính vừa dụi mắt vừa cười.' }, { t: 'Cháu tin ông.', r: 'Ông Kính gấp hai càng kính, đặt lên quầy. “Thế thì ông gửi lại cái này.”' }] }]
+      q: [{ type: 'talk', who: 'Ông Kính', look: { hair: 'thin', hairc: '#b9b2a8', hairl: '#e3ddd2', age: 72, cloth: 'wool', color: 'brown', skin: 'b', acc: ['glasses'] }, time: '02:17', card: ['mirror', 'Một chiếc gương nhỏ. Ông Kính cứ tránh nhìn vào đó.'], line: 'Hồi trước hễ ai soi đèn là mắt ông sáng lên. Ông phải đeo kính cả lúc ngủ. Cháu xem giúp ông, còn sáng không?', ch: [{ t: 'Ông bỏ kính ra để cháu soi.', r: 'Đôi mắt nâu đục chớp lia lịa. “Chói quá, cháu ơi.” Ông Kính vừa dụi mắt vừa cười.' }, { t: 'Cháu tin ông.', r: 'Ông Kính gấp hai càng kính, đặt lên quầy. “Thế thì ông gửi lại cái này.”' }] }]
     },
     {
       title: 'Ngày gửi', date: 26, strike: 1, rules: ['p1', 'p2', 2, 5, 7, 8, 9, 22, 30, 31],
@@ -354,13 +354,13 @@ const Story = (() => {
         const k = r(); if (k < .15) nonla(c); else if (k < .36 && date - c.tk.date <= 7) c.tk.date = c.bk.date = k < .27 ? date : date - 7;
         if (c.tk.date === date && c.sol !== 'bell') { c.sol = 'bell'; c.why = `Phiếu ghi ngày ${date}. Hôm nay quầy không nhận gửi đồ. Theo dòng 30, phải bấm chuông.`; }
       },
-      q: [{ type: 'talk', who: 'Cô Diệp', look: { hair: 'bun', hairc: '#2d2022', age: 45, cloth: 'uniform', color: 'plum', skin: 'b', brow: 'sad' }, time: '02:17', line: 'Cô tháo được cái thẻ đỏ rồi. Buồn cười thật. Mấy năm nay cứ tưởng phải có kéo.', ch: [{ t: 'Giờ cô đi đâu ạ?', r: '“Cô đi nộp đơn xin nghỉ.” Ra đến cửa, cô Diệp còn nhẩm lại câu ấy một lần.' }, { t: 'Cháu buộc lại giúp cô nhé?', r: 'Cô Diệp khép tay bạn lại. “Đừng. Sau này có ai đưa cháu sợi dây như thế, cháu cũng đừng cầm.”' }] }]
+      q: [{ type: 'talk', who: 'Cô Diệp', look: { hair: 'bun', hairc: '#2d2022', age: 45, cloth: 'uniform', color: 'plum', skin: 'b', brow: 'sad' }, time: '02:17', card: ['name', 'Sợi dây đỏ vẫn nguyên vẹn. Nút thắt đã tuột ra.'], line: 'Cô tháo được cái thẻ đỏ rồi. Buồn cười thật. Mấy năm nay cứ tưởng phải có kéo.', ch: [{ t: 'Giờ cô đi đâu ạ?', r: '“Cô đi nộp đơn xin nghỉ.” Ra đến cửa, cô Diệp còn nhẩm lại câu ấy một lần.' }, { t: 'Cháu buộc lại giúp cô nhé?', r: 'Cô Diệp khép tay bạn lại. “Đừng. Sau này có ai đưa cháu sợi dây như thế, cháu cũng đừng cầm.”' }] }]
     },
     {
       title: 'Cứ ba người', date: 27, strike: 1, rules: ['p1', 'p2', 2, 5, 7, 8, 9, 32, 33],
       intro: ['Đêm qua có chín lượt khách. Trong sổ chỉ có sáu cái tên.', 'Để khỏi quên, bạn đặt một que diêm lên bàn sau mỗi lượt. Cứ đến que thứ ba, nó lại tự cháy.'],
       twist(c, date, r, nth) { if (c.sol === 'give' && nth % 3 === 0) { c.sol = 'refuse'; c.why = `Đây là lượt thứ ${nth}. Dòng 32 dặn cứ ba lượt phải từ chối lượt thứ ba.`; } },
-      q: [{ type: 'talk', who: 'Chị Thu', look: LOOK.thu, time: '02:17', line: 'Đến lượt thứ ba là chị đấy. Cứ bước qua cổng bến là chị lại thấy gáy người đứng cuối hàng.', ch: [{ t: 'Lần này chị cứ đi, để em đếm.', r: 'Bạn đếm đến ba. Rồi sáu. Rồi chín. Cả ba que diêm vẫn còn nguyên đầu đỏ.' }, { t: 'Để em tiễn chị ra cổng.', r: 'Hai người sóng vai dưới mái hiên. Trên tường chỉ có một cái bóng. Nó giơ tay chào cả hai.' }] }]
+      q: [{ type: 'talk', who: 'Chị Thu', look: LOOK.thu, time: '02:17', card: ['clock', 'Kim phút chạm tới số 3 rồi giật lùi.'], line: 'Đến lượt thứ ba là chị đấy. Cứ bước qua cổng bến là chị lại thấy gáy người đứng cuối hàng.', ch: [{ t: 'Lần này chị cứ đi, để em đếm.', r: 'Bạn đếm đến ba. Rồi sáu. Rồi chín. Cả ba que diêm vẫn còn nguyên đầu đỏ.' }, { t: 'Để em tiễn chị ra cổng.', r: 'Hai người sóng vai dưới mái hiên. Trên tường chỉ có một cái bóng. Nó giơ tay chào cả hai.' }] }]
     },
     {
       title: 'Nét chữ cũ', date: 28, strike: 1, rules: ['p1', 'p2', 2, 5, 7, 8, 9, 14, 16, 22, 34],
@@ -380,7 +380,7 @@ const Story = (() => {
         const was = c.sol; if (was === 'give') return;
         c.sol = was === 'bell' ? 'refuse' : 'bell'; c.why = `${c.why.split(':')[0].replace(/\.$/, '')}. Dòng 35 đổi cách xử lý. ${c.sol === 'bell' ? 'Lẽ ra phải từ chối, đêm nay hãy bấm chuông' : 'Lẽ ra phải bấm chuông, đêm nay hãy đóng dấu từ chối'}.`;
       },
-      q: [{ type: 'talk', who: 'Quản lý Lộc', look: { hair: 'part', hairc: '#1c1718', age: 52, cloth: 'jacket', color: 'ink', skin: 'z', mouth: 'smile', jaw: 6 }, time: '02:17', line: 'Em làm tốt lắm. Đúng hai mươi đêm trước khi em đến, tôi cũng đứng bên này, cầm một tờ đơn. Hôm nay nhờ em ký giúp tôi.', ch: [{ t: 'Đóng dấu cho Lộc nghỉ việc.', r: 'Lộc đợi mực khô mới gấp đơn. Ông tháo thẻ quản lý, luồn xuống dưới ô kính. Lần đầu tiên bạn nhìn thấy nắng trên mặt quầy.' }, { t: 'Bấm chuông.', r: 'Tiếng chuông dứt. Trên ghế chỉ còn xấp đơn xin việc ướt sũng. Một bàn tay ấm luồn vào tay bạn. “Đủ hai đứa rồi. Về thôi.”' }] }]
+      q: [{ type: 'talk', who: 'Quản lý Lộc', look: { hair: 'part', hairc: '#1c1718', age: 52, cloth: 'jacket', color: 'ink', skin: 'z', mouth: 'smile', jaw: 6 }, time: '02:17', card: ['letter', 'Đơn xin nghỉ việc. Ô dành cho người duyệt vẫn bỏ trống.'], line: 'Em làm tốt lắm. Đêm đầu em vào làm, tôi cũng cầm một tờ đơn như em. Tôi đợi hai mươi đêm mới có người ký cho mình.', ch: [{ t: 'Đóng dấu cho Lộc nghỉ việc.', r: 'Lộc đợi mực khô mới gấp đơn. Ông tháo thẻ quản lý, luồn xuống dưới ô kính. Lần đầu tiên bạn nhìn thấy nắng trên mặt quầy.' }, { t: 'Bấm chuông.', r: 'Tiếng chuông dứt. Trên ghế chỉ còn xấp đơn xin việc ướt sũng. Một bàn tay ấm luồn vào tay bạn. “Đủ hai đứa rồi. Về thôi.”' }] }]
     }
   ];
 
@@ -388,20 +388,20 @@ const Story = (() => {
     ve: { t: 'Được nhận về', d: 'Số phiếu 0000. Ở ô “Món đồ”, mẹ chỉ viết hai chữ “con tôi”. Bạn đóng dấu, đặt tờ phiếu vào tay mẹ rồi trèo qua quầy.\n\n“Con vẫn chưa có việc, mẹ ạ.”\n“Ừ. Về ăn cơm đã.”\n\nChuyến 02:17 vào bến. Lần này xe dừng lại.', hint: 'Trả đúng món đồ cho đúng người.' },
     lai: { t: 'Nhân viên chính thức', d: 'Mẹ đặt cặp lồng xuống. Bà đứng thêm một lát rồi hỏi bạn đường ra bến. Bà đã quên mất mình đến đây tìm ai.\n\nBạn ký hợp đồng. Trên tờ nội quy hiện thêm một dòng, nét bút hằn sâu đến rách giấy. Bạn nhận ra chữ mình.\n\n“Nếu mẹ đến, đừng từ chối.”', hint: 'Tuân thủ nội quy đến phút cuối.' },
     doi: { t: 'Đổi ca', d: '“Em trông quầy hộ một lát nhé.” Khoa gật đầu. Bạn vừa đeo thẻ cho cậu, cậu đã rút điện thoại ra khoe với mẹ.\n\nNgoài trời đã tạnh. Mẹ ôm bạn. Cửa cuốn sập xuống sau lưng.\n\nĐêm hôm sau, một người phụ nữ khác đến quầy. Bà tìm con trai, hai mươi mốt tuổi, mới đi làm hôm qua.', hint: 'Tìm một người ngồi thay ghế của bạn.' },
-    dot: { t: 'Đốt nội quy', d: 'Những dòng giả bén lửa trước, cháy sạch cả tro. Từng dòng chữ còn lại rời khỏi mặt giấy, bay về với người đã viết ra nó.\n\nCửa kho bật mở. Minh Nguyệt chạy ra đầu tiên. Theo sau là anh Toản, cô Diệp, ông Kính, Phát, Hậu.\n\nĐiện thoại vừa reo một hồi, bạn rút dây. Ngoài cửa, mẹ đếm đi đếm lại từng người. “Đông thế này, phải nấu thêm cơm rồi.”', hint: 'Gạch ít nhất ba quy tắc giả và nhớ ra tên của Bé Số 9.' }
+    dot: { t: 'Đốt nội quy', d: 'Những dòng giả bén lửa trước, cháy chẳng còn một hạt tro. Từng dòng chữ còn lại rời khỏi mặt giấy, bay về với người đã viết ra nó.\n\nCửa kho bật mở. Minh Nguyệt chạy ra đầu tiên. Theo sau là anh Toản, cô Diệp, ông Kính, Phát, Hậu.\n\nĐiện thoại vừa reo một hồi, bạn rút dây. Ngoài cửa, mẹ đếm đi đếm lại từng người. “Đông thế này, phải nấu thêm cơm rồi.”', hint: 'Gạch ít nhất ba quy tắc giả và nhớ ra tên của Bé Số 9.' }
   };
 
   const MEM = ['Mùi cơm cháy bếp nhà', 'Số điện thoại của mẹ', 'Tên con phố mình lớn lên', 'Khuôn mặt của bố', 'Tên của chính mình'];
 
   /* Cẩm nang: thông tin thật theo Bộ luật Lao động 2019 */
   const BOOK = [
-    { t: 'Việc nhẹ lương cao, không cần phỏng vấn', from: 'Tờ giấy trên cột đèn', b: ['Tin tuyển dụng không ghi tên công ty, mã số thuế hoặc địa chỉ rõ ràng là dấu hiệu cần dừng lại.', 'Tra mã số thuế và tên doanh nghiệp trên Cổng thông tin quốc gia về đăng ký doanh nghiệp trước khi đến.', 'Không đi phỏng vấn một mình ở nơi vắng, vào ban đêm. Gửi địa chỉ cho một người bạn tin tưởng.'], say: 'Anh/chị cho em xin tên công ty và mã số thuế để em tìm hiểu trước buổi phỏng vấn ạ.' },
-    { t: 'Lương tính sau nhé em', from: 'Cuộc gọi đầu tiên của ông Lộc', b: ['Lương thử việc do hai bên thoả thuận, nhưng ít nhất bằng 85% lương của công việc đó (Điều 26).', 'Hỏi rõ ba con số trước khi nhận việc: lương thử việc, lương chính thức, ngày trả lương.', '“Tính sau” bằng lời nói thì không có gì để đối chiếu. Hãy xin xác nhận qua email hoặc tin nhắn.'], say: 'Em cảm ơn anh/chị. Anh/chị gửi giúp em mức lương thử việc, lương chính thức và ngày trả lương qua email nhé.' },
-    { t: 'Quy tắc nào không ai ký tên?', from: 'Chữ thật thì lún xuống giấy', b: ['Đọc kỹ nội quy và hợp đồng. Điều khoản mâu thuẫn nhau hoặc chỉ nói miệng thì hỏi lại ngay, trước khi ký.', 'Chụp lại hoặc giữ một bản của mọi thứ bạn đã ký.', 'Bạn có quyền xin mang hợp đồng về đọc. Nơi ép ký ngay thường có lý do để ép.'], say: 'Em xin phép mang hợp đồng về đọc kỹ và phản hồi trong ngày mai ạ.' },
-    { t: 'Đặt cọc thôi mà, ai cũng cọc cả', from: 'Quy tắc số 8 của Phát', b: ['Người sử dụng lao động không được giữ bản chính giấy tờ tuỳ thân, văn bằng, chứng chỉ của bạn (Điều 17).', 'Cũng không được bắt bạn đặt cọc bằng tiền hay tài sản để được làm việc (Điều 17).', 'Phí đồng phục, phí đào tạo, phí giữ chỗ thu trước khi đi làm là dạng lừa đảo phổ biến.'], say: 'Theo Điều 17 Bộ luật Lao động, bên mình không được giữ bản gốc hay thu cọc ạ. Em xin gửi bản sao công chứng.' },
-    { t: 'Thử việc mãi chưa xong', from: 'Lời trăn trối của người đi trước', b: ['Thử việc chỉ một lần cho một công việc: tối đa 60 ngày với việc cần trình độ từ cao đẳng, 30 ngày với việc cần trung cấp hoặc công nhân kỹ thuật, 6 ngày làm việc với việc khác (Điều 25). Riêng chức danh quản lý doanh nghiệp là 180 ngày.', 'Trong thời gian thử việc, bạn có quyền nghỉ mà không cần báo trước và không phải bồi thường (Điều 27).', 'Hết thử việc mà đạt, công ty phải ký hợp đồng lao động.'], say: 'Em đã hết thời gian thử việc theo thoả thuận. Anh/chị cho em xin kết quả và thời điểm ký hợp đồng chính thức ạ.' },
-    { t: 'Một người, chưa có ai nhận', from: 'Ngăn số 0', b: ['Trượt nhiều nơi không nói lên giá trị của bạn. Hãy ghi lại từng lần nộp: vị trí, ngày, phản hồi, một điều cần sửa.', 'Nói với một người thân rằng bạn đang tìm việc. Giấu thì mệt hơn, và dễ bị lừa hơn vì không có ai hỏi lại.', 'Nếu nhiều ngày liền mất ngủ, bỏ bữa hoặc thấy tuyệt vọng, hãy tìm gặp bác sĩ hoặc chuyên gia tâm lý.'], say: 'Mẹ ơi, con chưa có việc. Con đang tìm, con kể mẹ nghe chuyện hôm nay nhé.' },
-    { t: 'Từ chối cũng là một kỹ năng', from: 'Người đến nhận', b: ['Bạn được phép từ chối một lời mời làm việc, kể cả khi đã thất nghiệp lâu.', 'Đã lỡ chuyển tiền cho nơi lừa đảo: lưu tin nhắn và biên lai, báo ngân hàng, trình báo công an nơi bạn ở.', 'Bị nợ lương hoặc giữ giấy tờ: hỏi công đoàn, hoặc cơ quan quản lý lao động ở địa phương.'], say: 'Em cảm ơn anh/chị đã dành thời gian. Sau khi cân nhắc, em xin phép không nhận vị trí này ạ.' }
+    { t: 'Trước khi đến phỏng vấn', from: 'Tờ giấy trên cột đèn', b: ['Tin tuyển dụng không ghi tên công ty, mã số thuế hoặc địa chỉ rõ ràng là dấu hiệu cần dừng lại.', 'Tra mã số thuế và tên doanh nghiệp trên Cổng thông tin quốc gia về đăng ký doanh nghiệp trước khi đến.', 'Không đi phỏng vấn một mình ở nơi vắng, vào ban đêm. Gửi địa chỉ cho một người bạn tin tưởng.'], say: 'Anh/chị cho em xin tên đầy đủ của công ty, mã số thuế và địa chỉ phỏng vấn để em tìm hiểu trước được không ạ?' },
+    { t: 'Khi nhà tuyển dụng hẹn “lương tính sau”', from: 'Cuộc gọi đầu tiên của ông Lộc', b: ['Lương thử việc do hai bên thoả thuận, nhưng ít nhất bằng 85% lương của công việc đó (Điều 26).', 'Trước khi nhận việc, hãy hỏi rõ lương thử việc, lương chính thức và ngày trả lương.', 'Xin xác nhận qua email hoặc tin nhắn để sau này có thể đối chiếu.'], say: 'Anh/chị xác nhận giúp em qua email mức lương thử việc, mức lương chính thức và ngày trả lương hằng tháng nhé. Em cảm ơn ạ.' },
+    { t: 'Trước khi đặt bút ký', from: 'Những nét bút hằn sau tờ nội quy', b: ['Đọc kỹ nội quy và hợp đồng. Nếu lời hứa khi phỏng vấn khác với điều ghi trên giấy, hãy hỏi lại trước khi ký.', 'Chụp lại hoặc giữ một bản của mọi thứ bạn đã ký.', 'Bạn có quyền xin mang hợp đồng về đọc. Nơi ép ký ngay thường có lý do để ép.'], say: 'Em xin phép mang hợp đồng về đọc kỹ và phản hồi trong ngày mai ạ.' },
+    { t: 'Khi nơi làm việc yêu cầu đặt cọc', from: 'Dòng số 8 của Phát', b: ['Người sử dụng lao động không được giữ bản chính giấy tờ tuỳ thân, văn bằng, chứng chỉ của bạn (Điều 17).', 'Cũng không được bắt bạn đặt cọc bằng tiền hay tài sản để được làm việc (Điều 17).', 'Phí đồng phục, phí đào tạo, phí giữ chỗ thu trước khi đi làm là dạng lừa đảo phổ biến.'], say: 'Theo Điều 17 Bộ luật Lao động, bên mình không được giữ bản gốc hay thu cọc ạ. Em xin gửi bản sao công chứng.' },
+    { t: 'Đã đến ngày kết thúc thử việc', from: 'Lời trăn trối của người đi trước', b: ['Thử việc chỉ một lần cho một công việc: tối đa 60 ngày với việc cần trình độ từ cao đẳng, 30 ngày với việc cần trung cấp hoặc công nhân kỹ thuật, 6 ngày làm việc với việc khác (Điều 25). Riêng chức danh quản lý doanh nghiệp là 180 ngày.', 'Trong thời gian thử việc, bạn có quyền nghỉ mà không cần báo trước và không phải bồi thường (Điều 27).', 'Hết thử việc mà đạt, công ty phải ký hợp đồng lao động.'], say: 'Em đã hoàn thành thời gian thử việc theo thoả thuận. Anh/chị cho em xin kết quả và thời điểm ký hợp đồng chính thức được không ạ?' },
+    { t: 'Sau những lần bị từ chối', from: 'Ngăn số 0', b: ['Một lá thư từ chối chỉ cho biết kết quả của một lần ứng tuyển. Bạn có thể ghi lại vị trí, ngày nộp, phản hồi và một điều muốn thử ở lần sau.', 'Thử kể với một người bạn tin tưởng. Nếu một lời mời khiến bạn băn khoăn, hãy nhờ họ đọc cùng.', 'Nếu nhiều ngày liền mất ngủ, bỏ bữa hoặc thấy tuyệt vọng, hãy tìm gặp bác sĩ hoặc chuyên gia tâm lý.'], say: 'Mẹ ơi, con vẫn đang tìm việc. Hôm nay hơi khó nói. Mẹ nghe con kể một lát nhé?' },
+    { t: 'Khi bạn muốn từ chối lời mời', from: 'Người đến nhận', b: ['Bạn được phép từ chối một lời mời làm việc, kể cả khi đã thất nghiệp lâu.', 'Đã lỡ chuyển tiền cho nơi lừa đảo: lưu tin nhắn và biên lai, báo ngân hàng, trình báo công an nơi bạn ở.', 'Bị nợ lương hoặc giữ giấy tờ: hỏi công đoàn, hoặc cơ quan quản lý lao động ở địa phương.'], say: 'Em cảm ơn anh/chị đã dành thời gian trao đổi. Em đã cân nhắc kỹ và xin phép từ chối lời mời lần này ạ.' }
   ];
 
   /* ---------- Tên người chơi ---------- */

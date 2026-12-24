@@ -113,7 +113,7 @@ window.Shift = (() => {
     return q;
   }
   function prompt(r) {
-    return 'Đã đạt chỉ tiêu. Chốt sổ bây giờ, bạn được thưởng ' + currency(bonus(r)) + '. Còn ' + currency(30000 - (r.shift.earned - goal(r.night)) % 30000) + ' doanh thu nữa là thêm 10.000\u00a0₫ tiền thưởng.';
+    return 'Đã đạt chỉ tiêu. Chốt sổ bây giờ, bạn được thưởng ' + currency(bonus(r)) + '. Kiếm thêm ' + currency(30000 - (r.shift.earned - goal(r.night)) % 30000) + ' để tăng tiền thưởng lên ' + currency(bonus(r) + 10000) + '.';
   }
   function visitor(r, random) {
     const { date, rules, twist } = Story.NIGHTS[r.night - 1];
