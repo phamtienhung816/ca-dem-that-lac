@@ -13,16 +13,16 @@
 <link rel="manifest" href="app.webmanifest">
 <link rel="apple-touch-icon" href="icon/180.png">
 <link rel="icon" href="icon/192.png">
-<script src="js/fit.js?v=24"></script>
-<link rel="stylesheet" href="css/fonts.css?v=24">
+<script src="js/fit.js?v=25"></script>
+<link rel="stylesheet" href="css/fonts.css?v=25">
 <link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Be+Vietnam+Pro:wght@400;600;700&family=Saira+Stencil+One&family=Patrick+Hand&family=Mali:wght@500&family=Itim&family=Sriracha&family=Charm:wght@700&family=Dancing+Script:wght@600&family=Pangolin&display=swap">
-<link rel="stylesheet" href="css/style.css?v=24">
-<link rel="stylesheet" href="css/shift.css?v=24">
-<link rel="stylesheet" href="css/night.css?v=24">
-<link rel="stylesheet" href="css/desk.css?v=24">
-<link rel="stylesheet" href="css/touch.css?v=24">
-<link rel="stylesheet" href="css/real.css?v=24">
-<link rel="stylesheet" href="css/menu.css?v=24">
+<link rel="stylesheet" href="css/style.css?v=25">
+<link rel="stylesheet" href="css/shift.css?v=25">
+<link rel="stylesheet" href="css/night.css?v=25">
+<link rel="stylesheet" href="css/desk.css?v=25">
+<link rel="stylesheet" href="css/touch.css?v=25">
+<link rel="stylesheet" href="css/real.css?v=25">
+<link rel="stylesheet" href="css/menu.css?v=25">
 </head>
 <body>
 <canvas id="world" hidden aria-hidden="true"></canvas>
@@ -57,12 +57,12 @@
     <div id="side">
       <aside id="rulesPane" class="sheet" aria-label="Nội quy"></aside>
       <svg id="clip" viewBox="0 0 180 62" aria-hidden="true"><defs><linearGradient id="clipG" x2="0" y2="1"><stop stop-color="#c3c4b8"/><stop offset=".35" stop-color="#84887f"/><stop offset=".55" stop-color="#a9aca1"/><stop offset="1" stop-color="#4a4d48"/></linearGradient></defs><path d="M58 30V16Q58 3 71 3h38q13 0 13 13v14Z" fill="none" stroke="#5c5f59" stroke-width="7"/><path d="M8 26h164l6 26q1 6-5 6H7q-6 0-5-6Z" fill="url(#clipG)" stroke="#2a2c29" stroke-width="1.500"/><path d="M12 31h156" stroke="#e6e7dc" stroke-opacity=".6"/><circle cx="34" cy="43" r="4.500" fill="#3a3c38"/><circle cx="146" cy="43" r="4.500" fill="#3a3c38"/><path d="M98 38l14 3-9 5 20 4" fill="none" stroke="#7a3f22" stroke-opacity=".55" stroke-width="3"/></svg>
-      <button id="rulesX">Đóng</button>
+      <button id="rulesX">Cất nội quy</button>
       <section id="radio" aria-label="Bộ đàm" hidden>
-        <header><b id="rT"></b><button id="rKnock">Gõ tường</button><button id="rGive">Đưa pin</button></header>
+        <header><b id="rT"></b><button id="rKnock">Gõ tường</button><button id="rGive">Chuyển pin</button></header>
         <ol id="rLog" aria-live="polite"></ol>
         <div id="rQ"></div>
-        <form id="rF"><input id="rI" maxlength="80" autocomplete="off" placeholder="Nói qua bộ đàm" aria-label="Nói qua bộ đàm"><button>Gửi</button></form>
+        <form id="rF"><input id="rI" maxlength="80" autocomplete="off" placeholder="Nhắn qua bộ đàm" aria-label="Nhắn qua bộ đàm"><button>Gửi</button></form>
       </section>
     </div>
     <div id="stage"><div id="sceneBox"></div><div id="cam" hidden aria-hidden="true"><i></i><b>CAM 02</b><u></u></div><div id="task" hidden></div><div id="timer" hidden><i></i></div><div id="flash" aria-live="assertive"></div></div>
@@ -88,25 +88,25 @@
 </main>
 <div id="jump" hidden aria-hidden="true"><img alt=""></div>
 <dialog id="dlg" aria-labelledby="dlgT"><div class="dhead"><h2 id="dlgT"></h2><button class="ico" id="dlgX" aria-label="Đóng"></button></div><div id="dlgB"></div></dialog>
-<script src="js/art.js?v=24"></script>
-<script src="js/ghost.js?v=24"></script>
-<script src="js/story.js?v=24"></script>
-<script src="js/audio.js?v=24"></script>
-<script src="js/config.js?v=24"></script>
-<script src="js/store.js?v=24"></script>
-<script src="js/shop.js?v=24"></script>
-<script src="js/duo.js?v=24"></script>
-<script src="js/tasks.js?v=24"></script>
-<script src="js/guide.js?v=24"></script>
-<script src="js/shift.js?v=24"></script>
+<script src="js/art.js?v=25"></script>
+<script src="js/ghost.js?v=25"></script>
+<script src="js/story.js?v=25"></script>
+<script src="js/audio.js?v=25"></script>
+<script src="js/config.js?v=25"></script>
+<script src="js/store.js?v=25"></script>
+<script src="js/shop.js?v=25"></script>
+<script src="js/duo.js?v=25"></script>
+<script src="js/tasks.js?v=25"></script>
+<script src="js/guide.js?v=25"></script>
+<script src="js/shift.js?v=25"></script>
 <script src="js/vendor/three.js"></script>
-<script src="js/people3d.js?v=24"></script>
-<script src="js/props3d.js?v=24"></script>
-<script src="js/station3d.js?v=24"></script>
-<script src="js/items3d.js?v=24"></script>
-<script src="js/room3d.js?v=24"></script>
-<script src="js/counter3d.js?v=24"></script>
-<script src="js/world.js?v=24"></script>
-<script src="js/game.js?v=24"></script>
+<script src="js/people3d.js?v=25"></script>
+<script src="js/props3d.js?v=25"></script>
+<script src="js/station3d.js?v=25"></script>
+<script src="js/items3d.js?v=25"></script>
+<script src="js/room3d.js?v=25"></script>
+<script src="js/counter3d.js?v=25"></script>
+<script src="js/world.js?v=25"></script>
+<script src="js/game.js?v=25"></script>
 </body>
 </html>
