@@ -649,14 +649,14 @@
     const nf = { ...S().nf, 7: run.f }, sum = k => Object.values(nf).reduce((t, f) => t + (f[k] || 0), 0);
     const fakes = FAKES.filter(k => S().struck.includes(k)).length, close3 = sum('truth') >= 3 || sum('heard') >= 3;
     const mine = { no: '0000', name: Story.NAME || 'An', item: 'you', date: 9 }; docs(mine, mine, { itemT: 'Con tôi', itemB: 'Một người', shelf: 'Tìm thấy lúc 2 giờ 17, đêm bạn lỡ xe. Chưa có người nhận.' });
-    say('Người phụ nữ xách cặp lồng', 'Đây, phiếu của cô. Cô đến nhận con cô. Nó đang ngồi ngay sau cái quầy này.');
+    say('Người phụ nữ xách cặp lồng', 'Cô đến đón con. Phiếu đây cháu. Nó ngồi ngay chỗ cháu đang ngồi ấy.');
     options([
-      { t: 'Trả món đồ số 0000 cho mẹ', k: 've' }, { t: 'Từ chối bà, rồi ký hợp đồng', k: 'lai' },
+      { t: 'Trả món đồ số 0000 cho mẹ', k: 've' }, { t: 'Từ chối mẹ và ký hợp đồng', k: 'lai' },
       { t: 'Nhờ Khoa giữ quầy hộ một lát', k: 'doi', lock: sum('khoa') < 0 ? 'Không thấy Khoa đâu.' : '' },
       { t: 'Đốt tờ nội quy', k: 'dot', lock: fakes < 3 || !sum('name9') ? 'Tờ giấy chưa chịu cháy.' : '' }
     ], c => {
       if (c.k !== 've' || close3) return finish(c.k);
-      say('Mẹ', '“Phiếu ghi con tôi đang làm ở công ty lớn. Sổ ghi trượt bốn mươi ba lần. Không khớp, phải không con?”');
+      say('Mẹ', 'Hôm ấy con bảo mẹ là con có việc rồi. Trong sổ lại ghi con trượt cả bốn mươi ba lần. Thế là không khớp, hả con?');
       options([{ t: 'Con nói dối mẹ. Con chưa có việc.', k: 've' }, { t: 'Vâng, không khớp. Mời bác về.', k: 'lai' }], x => finish(x.k), 1);
     }, 1);
   }
